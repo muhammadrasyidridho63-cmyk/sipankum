@@ -1,6 +1,7 @@
-/* SIPANKUM Modern v2.2.1 — dashboard Ruang Petugas (blok akhir berkas:
-   sidebar/bilah atas/KPI/grafik/kalender hijau-emas, terang+gelap,
-   rel ikon tablet, laci menu HP); sebelumnya tipografi footer;
+/* SIPANKUM Modern v2.2.2 — footer publik rapat ala referensi PTUN
+   (blok akhir berkas: judul berikon tautan + garis tipis, tautan
+   berchevron, kontak berikon, hak cipta tengah; spesifikasi Laras);
+   sebelumnya dashboard Ruang Petugas + tipografi footer;
    gaya referensi hijau-emas pengadilan:
    kop putih lengket, hero pola hijau-emas + S raksasa,
    strip overlap, seksi serif berlabel emas, banner CTA, footer kaya.
@@ -1678,7 +1679,7 @@ body[data-rute="beranda"] .strip-layanan.strip-jumlah-4{grid-template-columns:re
    tinggi yang sama. Tombol utama Buat janji tetap hijau agar aksi utama
    mudah dikenali; Status Janji tetap tombol sekunder di sampingnya. */
 .strip-layanan,.layanan-tiga{align-items:stretch}
-/* v2.2.1: latar/border/bayangan krem HANYA tema terang (scope
+/* v2.2.2: latar/border/bayangan krem HANYA tema terang (scope
    html:not gelap), agar aturan gelap di bawah tidak lagi kalah
    perang !important (card WA/Dokumen krem dengan
    teks putih pada tema gelap). Nilai terang persis sama seperti
@@ -1856,7 +1857,7 @@ html:not([data-tema="gelap"]) .kartu-layanan.kartu-belum .ikon-lengkung{
 .hero-posbakum .pengantar{max-width:min(52ch,100%);overflow-wrap:break-word}
 @media(max-width:560px){.hero-posbakum h1{font-size:clamp(32px,10vw,40px);line-height:1.08}.hero-posbakum .pengantar{font-size:16px;line-height:1.58}}
 
-/* v2.2.1 Turbo: bilah progres klik menu — umpan balik seketika selagi
+/* v2.2.2 Turbo: bilah progres klik menu — umpan balik seketika selagi
    data menu baru diambil; hilang begitu render selesai. */
 body[data-memuat="1"]::after{content:"";position:fixed;inset:0 auto auto 0;height:3px;width:40%;
   background:linear-gradient(90deg,var(--utama,#0b3d2a),#c9a227);z-index:9999;pointer-events:none;
@@ -1864,13 +1865,13 @@ body[data-memuat="1"]::after{content:"";position:fixed;inset:0 auto auto 0;heigh
 @keyframes bilah-memuat{from{transform:translateX(-60%)}to{transform:translateX(220%)}}
 @media (prefers-reduced-motion:reduce){body[data-memuat="1"]::after{animation:none;width:100%}}
 
-/* v2.2.1 logo SI-PANKUM: simbol transparan tanpa kotak huruf S;
+/* v2.2.2 logo SI-PANKUM: simbol transparan tanpa kotak huruf S;
    wadah lama (header/footer/login/bilah/pratinjau) menentukan ukuran. */
 .penanda.penanda-logo{border:0;background:transparent;box-shadow:none;overflow:visible}
 .penanda.penanda-logo img{width:100%;height:100%;object-fit:contain;background:transparent}
 .merek .penanda.penanda-logo,.pratinjau-header .penanda.penanda-logo{background:transparent}
 
-/* ================= tema terang/gelap v2.2.1 =================
+/* ================= tema terang/gelap v2.2.2 =================
    Tombol tema di kanan atas header, dekat Masuk Petugas. Tema terang
    persis tampilan hijau-emas sebelumnya; tema gelap memakai latar
    hijau sangat tua, card gelap, teks terang, aksen emas. Pilihan
@@ -1906,7 +1907,7 @@ body[data-memuat="1"]::after{content:"";position:fixed;inset:0 auto auto 0;heigh
   body,.kop,.kartu,.modal,.nav-bawah,.dash-kepala,
   .field input,.field select,.field textarea,.kotak-cari input{
     transition:background-color .25s ease,color .25s ease,border-color .25s ease}
-  /* v2.2.1: transisi card digabung agar hover (transform/bayangan)
+  /* v2.2.2: transisi card digabung agar hover (transform/bayangan)
      tidak hilang tertimpa transisi ganti tema. */
   .sel-strip,.kartu-layanan{
     transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease,background-color .25s ease,color .25s ease}
@@ -2117,7 +2118,7 @@ html[data-tema="gelap"] .sisi{background:linear-gradient(180deg,#052015,#03170f)
 /* Footer tetap hijau tua, diperdalam pada tema gelap */
 html[data-tema="gelap"] .kaki-publik{background:linear-gradient(180deg,#052015,#03170f)}
 
-/* ================= perbaikan v2.2.1 (audit Laras) =================
+/* ================= perbaikan v2.2.2 (audit Laras) =================
    1) Card layanan satu set di kedua tema: latar krem terang hanya
       untuk tema terang; tema gelap selalu card hijau tua dengan teks
       terang terbaca (beranda 4 card, Layanan 3 card, aktif maupun
@@ -2218,7 +2219,7 @@ html[data-tema="gelap"] .tombol-tema{
   html[data-tema="gelap"] .kartu-layanan:hover{transform:none}
 }
 
-/* ================= tipografi footer v2.2.1 (penilaian Laras) =================
+/* ================= tipografi footer v2.2.2 (penilaian Laras) =================
    Font sistem dipertahankan tanpa unduhan baru: brand SI-PANKUM saja
    memakai serif, semua teks footer lain sans sistem. Perbaikan pada
    skala/ritme: hierarki ukuran-jarak jelas, baseline brand sejajar
@@ -2322,7 +2323,7 @@ html[data-tema="gelap"] .tombol-tema{
   body[data-rute="janji"] .kaki-publik{padding-bottom:0}
 }
 
-/* ================= dashboard Ruang Petugas v2.2.1 (Laras) =================
+/* ================= dashboard Ruang Petugas v2.2.2 (Laras) =================
    Shell sidebar+topbar semua rute staf. Sidebar 264px desktop, 224px
    tablet, drawer HP. Token hijau-emas yang ada; tema gelap memakai
    token gelap yang ada. Panel radius 20px, bayangan lembut, target
@@ -2516,7 +2517,7 @@ html[data-tema="gelap"] .kal-sel.hari-ini{background:#143d27;color:#8fe6b8}
   a.kpi-kartu{transition:border-color .2s ease,box-shadow .2s ease}
 }
 
-/* ================= sidebar Ruang Petugas rapi v2.2.1 =================
+/* ================= sidebar Ruang Petugas rapi v2.2.2 =================
    Kepala sidebar seperti header depan: logo simbol + SI-PANKUM satu
    baris utuh (nowrap, tidak pecah kata) + subjudul ringkas
    "Ruang Petugas POSBAKUM" + versi kecil di bawahnya. Badge versi
@@ -2588,4 +2589,82 @@ html[data-tema="gelap"] .sisi-versi{color:#9db8a8}
   .sisi-kop .penanda{width:38px;height:38px}
   .sisi-kop .nama{font-size:19px}
   .sisi-kop .unit{font-size:11.5px}
+}
+
+/* ================= footer rapat v2.2.2 (spesifikasi Laras) =================
+   Ala referensi footer PTUN yang rapat: spasi vertikal dipadatkan
+   berirama tanpa sesak. Judul semua kolom berikon tautan + garis
+   bawah tipis, tautan berikon chevron di kiri (pengganti ikon tautan
+   luar lama), kontak berikon lokasi/telepon/surat sejajar teks,
+   garis pemisah bawah + hak cipta tengah. Isi tetap dari Pengaturan
+   Footer; brand SI-PANKUM + logo tetap; hijau tua di tema terang
+   maupun gelap; pratinjau Pengaturan Footer ikut rapat karena memakai
+   render + kelas yang sama. Blok akhir berkas agar menang cascade. */
+.kaki-kolom{padding-top:36px;padding-bottom:28px;gap:32px}
+.kaki-nama{font-size:21px}
+.kaki-nama .penanda{width:36px;height:36px}
+.kaki-merek .kaki-sub{font-size:14.5px;line-height:1.45;margin:10px 0 0}
+.kaki-kolom p{font-size:14px;line-height:1.55;margin:6px 0 0}
+.kaki-kolom .kaki-kontak{display:grid;gap:6px;margin:14px 0 0;
+  font-size:14px;line-height:1.55}
+.kaki-kontak-baris{display:flex;align-items:flex-start;gap:9px;min-width:0}
+.kaki-kontak-baris>span{min-width:0;overflow-wrap:anywhere}
+.kaki-ikon-kontak{width:16px;height:16px;flex:none;margin-top:3px;
+  color:var(--emas-terang)}
+/* Judul kolom: ikon tautan + garis bawah tipis emas. */
+.kaki-judul{display:flex;align-items:center;gap:8px;
+  font-size:13.5px;letter-spacing:.12em;
+  margin:2px 0 10px;padding-bottom:8px;
+  border-bottom:1px solid rgba(227,179,65,.35)}
+.kaki-judul>span{min-width:0}
+.kaki-ikon-judul{width:17px;height:17px;flex:none;color:var(--emas-terang)}
+/* Tautan rapat berchevron kiri; target ketuk cukup di tablet/HP. */
+.kaki-kolom nav a,.kaki-petugas{min-height:32px;padding:5px 0;gap:7px;
+  font-size:14.5px;line-height:1.4}
+.kaki-ikon-chevron{width:14px;height:14px;flex:none;margin-top:3px;
+  stroke-width:2.4;color:var(--emas)}
+.kaki-tautan-tidak-valid{min-height:32px;padding:5px 0;gap:7px;
+  font-size:14.5px;line-height:1.4}
+.kaki-kolom .kaki-kecil{margin-top:4px}
+.kaki-kolom .kaki-jam{margin-top:6px;font-size:14px}
+.kaki-publik .btn-emas-garis{margin-top:10px;min-height:40px;
+  padding:7px 16px;font-size:14.5px}
+/* Baris bawah: garis pemisah + hak cipta (dan teks kanan) di tengah. */
+.kaki-bawah{flex-direction:column;align-items:center;text-align:center;
+  gap:2px;border-top:1px solid rgba(255,255,255,.16);
+  padding-top:14px;padding-bottom:18px;font-size:13px;line-height:1.55}
+/* Footer hijau tua di kedua tema; garis judul tetap terbaca di gelap. */
+html[data-tema="gelap"] .kaki-publik{background:linear-gradient(180deg,#052015,#03170f)}
+html[data-tema="gelap"] .kaki-judul{border-bottom-color:rgba(227,179,65,.45)}
+/* Pratinjau Pengaturan Footer ikut rapat. */
+.pratinjau-footer .kaki-kolom{padding-top:26px;padding-bottom:20px;gap:24px}
+.pratinjau-footer .kaki-bawah{padding-top:12px;padding-bottom:16px}
+/* Tablet: dua kolom, tautan min-height 36px. */
+@media (min-width:561px) and (max-width:900px){
+  .kaki-kolom{grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:28px 32px;padding-top:32px;padding-bottom:24px}
+  .kaki-kolom-1{grid-template-columns:minmax(0,1fr)}
+  .kaki-kolom nav a,.kaki-petugas,.kaki-tautan-tidak-valid{min-height:36px}
+  .kaki-publik{padding-bottom:104px}
+  body[data-rute="janji"] .kaki-publik{padding-bottom:0}
+}
+/* HP: satu kolom, tautan min-height 40px padding 8px font 15px;
+   ruang 104px di bawah agar tidak tertutup nav ponsel. */
+@media (max-width:640px){
+  .kaki-kolom,.kaki-kolom-5,.kaki-kolom-3,.kaki-kolom-2,.kaki-kolom-1{
+    grid-template-columns:minmax(0,1fr);gap:24px;
+    padding-top:28px;padding-bottom:22px}
+  .kaki-kolom nav{justify-items:stretch}
+  .kaki-kolom nav a,.kaki-petugas{width:100%;min-height:40px;
+    padding:8px 0;font-size:15px}
+  .kaki-tautan-tidak-valid{width:100%;min-height:40px;padding:8px 0;
+    font-size:15px}
+  .kaki-publik{padding-bottom:104px}
+  body[data-rute="janji"] .kaki-publik{padding-bottom:0}
+  .pratinjau-footer .kaki-publik{padding-bottom:0}
+}
+@media (prefers-reduced-motion:no-preference){
+  .kaki-ikon-chevron{transition:transform .15s ease}
+  .kaki-kolom nav a:hover .kaki-ikon-chevron,
+  .kaki-petugas:hover .kaki-ikon-chevron{transform:translateX(2px)}
 }
