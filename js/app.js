@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v1.3.7 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+/* SIPANKUM Modern v1.3.8 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
    payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
@@ -209,20 +209,26 @@ function tautanWA() {
 document.addEventListener('click', e => {
   if (e.target.closest('[data-konsultasi]')) API.panggil('publik.konsultasiKlik', {}).catch(() => {});
 });
+const ALUR_BAWAAN = [
+  ['Buat janji temu','Pilih hari dan jam yang tersedia, lalu simpan kode permohonan Anda.'],
+  ['Datang dan melapor','Datang sesuai janji dan sampaikan kode permohonan Anda.'],
+  ['Ceritakan keperluan Anda','Sampaikan keperluan Anda kepada petugas, lalu petugas memeriksa keperluan dan kelengkapan Anda.'],
+  ['Penjelasan bantuan','Petugas menjelaskan bantuan dan langkah yang dapat Anda lakukan.'],
+  ['Tindak lanjut','Anda menerima penjelasan mengenai hasil dan tindak lanjutnya.']
+];
 function alurLangkah() {
   try {
     const a = JSON.parse(set_('ALUR_JSON') || '[]');
-    if (Array.isArray(a) && a.length) return a.map(x => typeof x === 'string'
-      ? { judul: saringJudul(x, 'Langkah di POSBAKUM'), teks: '' }
-      : { judul: saringJudul(x.judul || x.Judul || '', 'Langkah di POSBAKUM'), teks: saringKlaimLayanan(x.teks || x.Teks || x.keterangan || '') });
+    if (Array.isArray(a) && a.length) return a.slice(0, 5).map((x, i) => {
+      const judul = typeof x === 'string' ? x : (x.judul || x.Judul || '');
+      const teks = typeof x === 'string' ? '' : saringKlaimLayanan(x.teks || x.Teks || x.keterangan || '');
+      // Satu kalimat penjelasan tiap langkah; cadangan hanya dari teks bawaan
+      // di atas (konten yang sudah ada), bukan prosedur baru.
+      return { judul: saringJudul(judul, ALUR_BAWAAN[i] ? ALUR_BAWAAN[i][0] : 'Langkah di POSBAKUM'),
+        teks: teks || (ALUR_BAWAAN[i] ? ALUR_BAWAAN[i][1] : '') };
+    });
   } catch (e) {}
-  return [
-    ['Buat janji temu','Pilih hari dan jam yang tersedia, lalu simpan kode permohonan Anda.'],
-    ['Datang dan melapor','Datang sesuai janji dan sampaikan kode permohonan Anda.'],
-    ['Ceritakan keperluan Anda','Sampaikan keperluan Anda kepada petugas. Petugas memeriksa keperluan dan kelengkapan Anda.'],
-    ['Penjelasan bantuan','Petugas menjelaskan bantuan dan langkah yang dapat Anda lakukan.'],
-    ['Tindak lanjut','Anda menerima penjelasan mengenai hasil dan tindak lanjutnya.']
-  ].map(([judul, teks]) => ({ judul, teks }));
+  return ALUR_BAWAAN.map(([judul, teks]) => ({ judul, teks }));
 }
 const blokAlur = () => `<section class="seksi" aria-labelledby="judul-alur">
   <div class="kepala-seksi"><p class="label-seksi">ALUR LAYANAN</p><h2 id="judul-alur">Lima langkah di POSBAKUM</h2>
@@ -263,8 +269,8 @@ function papanJam() {
   const tm = st.TATAP_MUKA || {};
   const barisDatang = (() => {
     const nama = CARA_LABEL.TATAP_MUKA;
-    if (tm.aktif === false) return `<li class="baris-cara baris-belum"><span class="ikon-cara" aria-hidden="true">${ikon('orang')}</span><div class="isi-cara"><strong>${nama}</strong></div>
-      <span class="pil pil-belum">Belum tersedia</span></li>`;
+    if (tm.aktif === false) return `<li class="baris-cara baris-belum"><span class="ikon-cara" aria-hidden="true">${ikon('orang')}</span><div class="isi-cara"><strong>${nama}</strong>
+      <span class="jadwal">Layanan datang langsung belum dibuka.</span></div></li>`;
     const jadwal = jamAturan('TATAP_MUKA');
     const jamHariIni = tm.jamHariIni ? jamHariIniTampil(tm.jamHariIni).replace(/\s*WIB$/,'') + ' WIB' : '';
     const keterangan = tm.keterangan && !generik.includes(tm.keterangan)
@@ -272,8 +278,7 @@ function papanJam() {
     const rincian = jadwal || (jamHariIni ? 'Hari ini ' + jamHariIni : '');
     return `<li class="baris-cara ${tm.buka ? 'baris-buka' : 'baris-tutup'}"><span class="ikon-cara" aria-hidden="true">${ikon('orang')}</span><div class="isi-cara"><strong>${nama}</strong>
       ${rincian ? `<span class="jadwal">${esc(rincian)}</span>` : ''}
-      ${keterangan ? `<span class="jadwal">${esc(keterangan)}</span>` : ''}</div>
-      <span class="pil ${tm.buka ? 'pil-buka' : 'pil-tutup'}">${tm.buka ? 'Buka hari ini' : (tm.jamHariIni ? 'Di luar jam layanan' : 'Tutup hari ini')}</span></li>`;
+      ${keterangan ? `<span class="jadwal">${esc(keterangan)}</span>` : ''}</div></li>`;
   })();
   const barisStatus = `<li class="baris-cara baris-status"><a class="baris-status-tautan" href="#status" aria-label="Lihat Status Janji">
     <span class="ikon-cara" aria-hidden="true">${ikon('status')}</span>
@@ -329,22 +334,22 @@ function kartuLayanan(templateDiketahuiKosong) {
       judul:'Janji Temu Datang Langsung',
       teks:janjiAktif ? 'Pilih hari dan jam, lalu tunggu konfirmasi petugas.'
         : 'Pembuatan janji datang langsung sedang ditutup.',
-      aksi:janjiAktif ? '<a class="btn btn-hijau" href="#janji">Buat janji</a>' : '' },
+      aksi:janjiAktif ? '<a class="btn btn-hijau btn-kecil" href="#janji">Buat janji</a>' : '' },
     { ikon:'chat', aktif:waSiap(), status:waSiap() ? 'Dibuka' : 'Belum tersedia',
       judul:'Konsultasi WhatsApp',
       teks:waSiap() ? 'Tanya petugas sebelum datang melalui WhatsApp.'
         : 'Nomor layanan belum dibuka untuk publik.',
-      aksi:waSiap() ? `<a class="btn btn-garis" href="${esc(tautanWA())}" target="_blank" rel="noopener" data-konsultasi="1">${ikon('chat')}Tanya WhatsApp</a>` : '' },
+      aksi:waSiap() ? `<a class="btn btn-garis btn-kecil" href="${esc(tautanWA())}" target="_blank" rel="noopener" data-konsultasi="1">${ikon('chat')}Tanya WhatsApp</a>` : '' },
     { ikon:'dokumen', aktif:templateAktif, status:templateAktif ? 'Dibuka' : 'Belum tersedia',
       judul:'Contoh Dokumen',
       teks:templateAktif ? 'Unduh contoh format dokumen tanpa mengisi data pribadi.'
         : 'Contoh format belum dapat diunduh di sini.',
-      aksi:templateAktif ? '<a class="btn btn-garis" href="#template">Lihat dokumen</a>'
+      aksi:templateAktif ? '<a class="btn btn-garis btn-kecil" href="#template">Lihat dokumen</a>'
         : '<a class="tautan-aksi" href="#template" aria-label="Lihat keterangan Contoh Dokumen">Lihat keterangan →</a>' },
     { ikon:'layar', aktif:onlineAktif, status:onlineAktif ? 'Dibuka' : 'Belum tersedia',
       judul:'Layanan Lewat Internet',
       teks:onlineAktif ? ringkasOnline : 'Layanan jarak jauh belum dibuka untuk publik.',
-      aksi:onlineAktif ? '<a class="btn btn-garis" href="#janji">Buat janji</a>' : '' }
+      aksi:onlineAktif ? '<a class="btn btn-garis btn-kecil" href="#janji">Buat janji</a>' : '' }
   ];
   return `<div class="layanan-tiga layanan-empat">${kartu.map(k => `
     <article class="kartu kartu-layanan ${k.utama ? 'utama' : k.aktif ? 'kartu-aktif' : 'kartu-belum'}">
@@ -401,7 +406,7 @@ function saringKlaimLayanan(teks) {
   }).join(' ').trim();
 }
 /* Judul/label CMS: klaim ketersediaan yang tersaring habis diganti label
-   netral, bukan ditampilkan apa adanya (temuan QA Tania v1.3.7 #1). */
+   netral, bukan ditampilkan apa adanya (temuan QA Tania v1.3.8 #1). */
 const saringJudul = (teks, cadangan) => saringKlaimLayanan(teks || '') || cadangan;
 const kotakKonsultasiJujur = () => waSiap()
   ? `<div class="kartu panel-info" style="margin-top:18px"><h2 style="font-size:21px">Konsultasi WhatsApp</h2>
@@ -412,7 +417,7 @@ const kotakKonsultasiJujur = () => waSiap()
      <a class="btn btn-hijau" href="#janji">Buat Janji Temu</a></div>`;
 
 /* Status per cara dari boot saja: tanpa jam gabungan/buka-lagi karangan.
-   Hero menampilkannya sebagai satu strip ramping sejak v1.3.7. */
+   Hero menampilkannya sebagai satu strip ramping sejak v1.3.8. */
 function statusCara(cara) {
   const st = (S.boot && S.boot.layananStatus) || {};
   const x = st[cara] || {};
@@ -462,7 +467,10 @@ function stripLayanan(templateDiketahuiKosong) {
         : 'Contoh format belum dapat diunduh di sini.',
       templateAktif ? '<a class="btn btn-garis btn-kecil" href="#template">Lihat dokumen</a>'
         : '<a class="tautan-aksi" href="#template" aria-label="Lihat keterangan Contoh Dokumen">Lihat keterangan →</a>')}
-  </section>`;
+  </section>
+  <p class="catatan-online">${caraAktif('ONLINE')
+    ? 'Layanan lewat internet juga tersedia — <a href="#layanan">lihat di halaman Layanan</a>.'
+    : 'Layanan lewat internet belum tersedia. Keterangan lengkap ada di <a href="#layanan">halaman Layanan</a>.'}</p>`;
 }
 
 /* Jam Layanan beranda: card Tentang POSBAKUM dihapus dari beranda atas
@@ -473,6 +481,27 @@ function blokJamBeranda() {
   </section>`;
 }
 
+/* Prodeo dan Pro Bono: hanya menata teks CMS yang sudah ada menjadi
+   pengantar + poin ringkas; tidak menambah klaim gratis/syarat apa pun.
+   Bila teksnya satu kalimat, kartu dipersempit agar tidak kosong. */
+function blokProdeo(prodeo) {
+  const ringkasan = saringKlaimLayanan(prodeo.Ringkasan || '');
+  const isi = saringKlaimLayanan(prodeo.Isi || '');
+  const teks = isi.length > ringkasan.length ? isi : ringkasan;
+  if (!teks) return '';
+  const kalimat = teks.split(/(?<=[.!?])\s+/).map(k => k.trim()).filter(Boolean);
+  const pengantar = kalimat[0] || teks;
+  const poin = kalimat.slice(1, 5);
+  const sisa = kalimat.slice(5).join(' ');
+  return `<section class="seksi seksi-prodeo" aria-labelledby="judul-prodeo">
+    <div class="kepala-seksi"><p class="label-seksi">INFORMASI</p><h2 id="judul-prodeo">${esc(saringJudul(prodeo.Judul, 'Prodeo dan Pro Bono'))}</h2></div>
+    <div class="kartu panel-prodeo${poin.length ? '' : ' sempit'}">
+      <div class="prodeo-isi"><p class="teks-isi">${esc(pengantar)}</p>
+      ${sisa ? `<p class="teks-isi">${esc(sisa)}</p>` : ''}
+      <a class="btn btn-garis btn-kecil" href="#informasi">Baca informasi lengkap</a></div>
+      ${poin.length ? `<ul class="prodeo-poin">${poin.map(k => `<li>${esc(k)}</li>`).join('')}</ul>` : ''}
+    </div></section>`;
+}
 async function layarBeranda() {
   const [konten, daftarDokumen] = await Promise.all([
     API.panggil('publik.konten', {}).catch(() => null),
@@ -484,8 +513,8 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.3.7">
-        <img src="./assets/hero-posbakum.webp?v=1.3.7" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.3.8">
+        <img src="./assets/hero-posbakum.webp?v=1.3.8" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -498,17 +527,11 @@ async function layarBeranda() {
     </section>
     <div class="wrap">${stripLayanan(templateKosong)}
     ${blokJamBeranda()}
-    <section class="seksi" aria-labelledby="judul-layanan">
-      <div class="kepala-seksi"><p class="label-seksi">LAYANAN POSBAKUM</p><h2 id="judul-layanan">Pilih yang Anda butuhkan</h2>
-      <p class="antar">Layanan yang dapat dipakai sekarang adalah membuat janji temu datang langsung. Layanan lain ditandai apa adanya bila belum tersedia.</p></div>
-      ${kartuLayanan(templateKosong)}</section>
     </div>
     <div class="pita-gading"><div class="wrap">${blokAlur()}</div></div>
     <div class="wrap">
     ${blokSyarat()}
-    ${prodeo && (prodeo.Ringkasan || prodeo.Isi) ? `<section class="seksi" aria-labelledby="judul-prodeo"><div class="kepala-seksi"><p class="label-seksi">INFORMASI</p><h2 id="judul-prodeo">${esc(saringJudul(prodeo.Judul, 'Prodeo dan Pro Bono'))}</h2></div>
-      <div class="kartu panel-info"><p class="teks-isi" style="margin-top:0">${esc(saringKlaimLayanan(prodeo.Ringkasan || prodeo.Isi || ''))}</p>
-      <a class="btn btn-garis" href="#informasi">Baca informasi lengkap</a></div></section>` : ''}
+    ${prodeo ? blokProdeo(prodeo) : ''}
     ${faq.length ? `<section class="seksi" aria-labelledby="judul-faq"><div class="kepala-seksi"><p class="label-seksi">PERTANYAAN UMUM</p><h2 id="judul-faq">Pertanyaan yang Sering Ditanyakan</h2></div>
       <div class="faq">${faq.map(f => `<details><summary>${esc(saringJudul(f.Pertanyaan, 'Pertanyaan umum'))}</summary><p class="teks-isi">${esc(saringKlaimLayanan(f.Jawaban))}</p></details>`).join('')}</div></section>` : ''}
     ${blokKontak()}
@@ -1212,7 +1235,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.3.7')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.3.8')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -1763,9 +1786,9 @@ async function stafPengguna() {
 const GRUP_PENGATURAN = [
   ['Identitas & Beranda', [
     ['NAMA_APLIKASI','Nama aplikasi'],['NAMA_LEMBAGA','Nama lembaga'],['SLOGAN','Kepanjangan / slogan'],
-    ['JUDUL_BERANDA','Judul beranda (tidak lagi menimpa H1 terkunci v1.3.7)','penuh'],['DESKRIPSI_BERANDA','Deskripsi beranda (tidak lagi menimpa penjelasan terkunci v1.3.7)','textarea'],
+    ['JUDUL_BERANDA','Judul beranda (tidak lagi menimpa H1 terkunci v1.3.8)','penuh'],['DESKRIPSI_BERANDA','Deskripsi beranda (tidak lagi menimpa penjelasan terkunci v1.3.8)','textarea'],
     ['LOGO_URL','URL lambang resmi (kosong = penanda S sementara)','penuh'],
-    ['FOOTER_TEKS','Teks footer (tidak lagi menimpa footer terkunci v1.3.7)','textarea'],['ALUR_JSON','Alur layanan (JSON [{"judul":"…","teks":"…"}])','textarea']]],
+    ['FOOTER_TEKS','Teks footer (tidak lagi menimpa footer terkunci v1.3.8)','textarea'],['ALUR_JSON','Alur layanan (JSON [{"judul":"…","teks":"…"}])','textarea']]],
   ['Saklar Fitur', [
     ['SAKLAR_JANJI_TATAP_MUKA','Janji tatap muka','saklar'],['SAKLAR_JANJI_ONLINE','Janji online','saklar'],
     ['SAKLAR_KONSULTASI','Konsultasi WhatsApp','saklar'],['SAKLAR_TEMPLATE','Contoh Dokumen','saklar'],
