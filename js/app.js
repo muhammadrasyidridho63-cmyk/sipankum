@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v1.3.5 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+/* SIPANKUM Modern v1.3.6 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
    payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
@@ -162,7 +162,7 @@ function kakiPublik() {
       <a href="#template">Contoh Dokumen</a><a href="#informasi">Informasi POSBAKUM</a></nav>
     <nav aria-label="Bantuan di kaki halaman"><h2 class="kaki-judul">Bantuan</h2>
       <a href="#status">Lihat Status Janji</a><a href="#layanan">Layanan Bantuan Hukum</a>
-      <a href="#beranda" data-gulir="tentang">Tentang POSBAKUM</a>
+      <a href="#informasi" data-gulir="tentang-informasi">Tentang POSBAKUM</a>
       ${belumTersedia.length ? `<p class="kaki-kecil">${belumTersedia.join(' dan ')} belum tersedia.</p>` : ''}</nav>
     <div><h2 class="kaki-judul">Akses</h2>
       <p>Masyarakat tidak perlu akun untuk membuat janji temu.</p>
@@ -186,7 +186,7 @@ function kerangkaPublik(aktif, isi, opsi) {
     <a class="merek" href="#beranda" aria-label="SIPANKUM — kembali ke Beranda">${penanda()}<span class="merek-teks"><span class="merek-nama">${esc(set_('NAMA_APLIKASI','SIPANKUM'))}</span><span class="merek-sub">Sistem Informasi Pelayanan Bantuan Hukum</span><span class="merek-sub2">POSBAKUM PTUN Palembang</span></span></a>
     <nav class="nav-atas" aria-label="Menu utama">
       ${NAV.map(([k,l]) => k === 'tentang'
-        ? `<a href="#beranda" data-gulir="tentang">${l}</a>`
+        ? `<a href="#informasi" data-gulir="tentang-informasi">${l}</a>`
         : `<a href="#${k}" class="${aktif===k?'aktif':''}" ${aktif===k?'aria-current="page"':''}>${l}</a>`).join('')}
     </nav>
     <span class="header-penyeimbang" aria-hidden="true"></span>
@@ -397,7 +397,7 @@ function saringKlaimLayanan(teks) {
   }).join(' ').trim();
 }
 /* Judul/label CMS: klaim ketersediaan yang tersaring habis diganti label
-   netral, bukan ditampilkan apa adanya (temuan QA Tania v1.3.5 #1). */
+   netral, bukan ditampilkan apa adanya (temuan QA Tania v1.3.6 #1). */
 const saringJudul = (teks, cadangan) => saringKlaimLayanan(teks || '') || cadangan;
 const kotakKonsultasiJujur = () => waSiap()
   ? `<div class="kartu panel-info" style="margin-top:18px"><h2 style="font-size:21px">Konsultasi WhatsApp</h2>
@@ -408,7 +408,7 @@ const kotakKonsultasiJujur = () => waSiap()
      <a class="btn btn-hijau" href="#janji">Buat Janji Temu</a></div>`;
 
 /* Status per cara dari boot saja: tanpa jam gabungan/buka-lagi karangan.
-   Hero menampilkannya sebagai satu strip ramping sejak v1.3.5. */
+   Hero menampilkannya sebagai satu strip ramping sejak v1.3.6. */
 function statusCara(cara) {
   const st = (S.boot && S.boot.layananStatus) || {};
   const x = st[cara] || {};
@@ -461,50 +461,12 @@ function stripLayanan(templateDiketahuiKosong) {
   </section>`;
 }
 
-/* Split Tentang POSBAKUM + papanJam (copy Dita §5; isi petugas bila ada,
-   teks cadangan bila kosong — tidak ditumpuk). */
-function blokTentangJam(konten) {
-  const tentang = konten && (konten.konten || []).find(k => /tentang|sejarah/i.test((k.Kunci || '') + ' ' + (k.Judul || '')));
-  const isiCms = tentang ? saringKlaimLayanan(tentang.Ringkasan || tentang.Isi || '').replace(/\s+/g, ' ').trim() : '';
-  let paragraf = [];
-  if (isiCms && isiCms.length <= 420) {
-    const kalimat = isiCms.split(/(?<=[.!?])\s+/).filter(Boolean);
-    paragraf = kalimat.length > 1
-      ? [kalimat[0], kalimat.slice(1, 3).join(' ')]
-      : [isiCms];
-  }
-  if (!paragraf.length) paragraf = [
-    'Pos Bantuan Hukum (POSBAKUM) adalah layanan bantuan hukum di Pengadilan Tata Usaha Negara Palembang. Melalui SIPANKUM, Anda dapat membuat janji temu dan melihat status permohonan.',
-    'Sampaikan keperluan Anda kepada petugas pada hari janji. Petugas akan memeriksa keperluan tersebut dan menjelaskan bantuan serta langkah yang dapat Anda lakukan.'
-  ];
-  return `<section class="seksi split-jam" aria-labelledby="judul-tentang">
-    <div class="tentang-teks"><p class="label-seksi">TENTANG POSBAKUM</p>
-      <h2 id="judul-tentang" tabindex="-1">Tempat memulai bantuan hukum di PTUN Palembang</h2>
-      ${paragraf.slice(0, 2).map(p => `<p class="antar">${esc(p)}</p>`).join('')}
-      <div class="deret tentang-aksi"><a class="btn btn-garis" href="#informasi">Baca selengkapnya</a>
-      <a class="tautan-aksi" href="#janji">Buat janji →</a></div>
-    </div>
+/* Jam Layanan beranda: card Tentang POSBAKUM dihapus dari beranda atas
+   permintaan Raihan; isi Tentang tetap hidup di halaman Informasi. */
+function blokJamBeranda() {
+  return `<section class="seksi jam-beranda" aria-label="Jam layanan POSBAKUM">
     <div class="split-papan">${papanJam()}</div>
   </section>`;
-}
-
-/* Banner CTA (copy Dita §9). Bila janji ditutup: turun jadi informasi jujur. */
-function bannerCta() {
-  const adaCaraAktif = ['TATAP_MUKA', 'ONLINE'].some(c => aktifNilai(set_('SAKLAR_JANJI_' + c, '1'))
-    && !(S.boot && S.boot.layananStatus && S.boot.layananStatus[c] && S.boot.layananStatus[c].aktif === false));
-  return `<section class="banner-cta" aria-labelledby="judul-banner-cta">
-    <div class="hero-pola" aria-hidden="true"><span class="hero-s">S</span></div>
-    <div class="wrap banner-in"><p class="label-seksi label-gelap label-tengah">MULAI DARI POSBAKUM</p>
-    ${adaCaraAktif ? `<h2 id="judul-banner-cta">Sampaikan keperluan Anda, mulai dengan <em class="kata-emas">janji temu</em></h2>
-    <p class="banner-isi">Pilih hari dan jam yang tersedia untuk datang langsung. Petugas akan memeriksa permohonan Anda dan mengonfirmasi janji Anda.</p>
-    <div class="aksi-utama aksi-tengah"><a class="btn btn-emas btn-besar" href="#janji">Buat Janji Temu</a>
-    <a class="btn btn-garis-putih btn-besar" href="#status">Lihat Status Janji</a></div>
-    <p class="catatan-gelap">Masyarakat tidak perlu akun. Simpan kode permohonan yang Anda terima.</p>`
-    : `<h2 id="judul-banner-cta">Pembuatan janji temu sedang ditutup</h2>
-    <p class="banner-isi">Silakan periksa kembali pada jam layanan. Status janji yang sudah dibuat tetap dapat dilihat.</p>
-    <div class="aksi-utama aksi-tengah"><a class="btn btn-emas btn-besar" href="#status">Lihat Status Janji</a></div>
-    <p class="catatan-gelap">Masyarakat tidak perlu akun. Simpan kode permohonan yang Anda terima.</p>`}
-    </div></section>`;
 }
 
 async function layarBeranda() {
@@ -518,8 +480,8 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.3.5">
-        <img src="./assets/hero-posbakum.webp?v=1.3.5" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.3.6">
+        <img src="./assets/hero-posbakum.webp?v=1.3.6" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -531,7 +493,7 @@ async function layarBeranda() {
       </div>
     </section>
     <div class="wrap">${stripLayanan(templateKosong)}
-    ${blokTentangJam(konten)}
+    ${blokJamBeranda()}
     <section class="seksi" aria-labelledby="judul-layanan">
       <div class="kepala-seksi"><p class="label-seksi">LAYANAN POSBAKUM</p><h2 id="judul-layanan">Pilih yang Anda butuhkan</h2>
       <p class="antar">Layanan yang dapat dipakai sekarang adalah membuat janji temu datang langsung. Layanan lain ditandai apa adanya bila belum tersedia.</p></div>
@@ -547,7 +509,7 @@ async function layarBeranda() {
       <div class="faq">${faq.map(f => `<details><summary>${esc(saringJudul(f.Pertanyaan, 'Pertanyaan umum'))}</summary><p class="teks-isi">${esc(saringKlaimLayanan(f.Jawaban))}</p></details>`).join('')}</div></section>` : ''}
     ${blokKontak()}
     </div>
-    ${bannerCta()}`, { bleed: true });
+`, { bleed: true });
 }
 async function layarLayanan() {
   const daftarDokumen = aktifNilai(set_('SAKLAR_TEMPLATE','1'))
@@ -575,7 +537,7 @@ async function layarLayanan() {
       <div class="kartu panel-info"><p>Syarat dan biaya belum diumumkan di aplikasi ini. Anda dapat menanyakannya kepada petugas saat janji temu.</p></div></section>`}
     ${blokAlur()}${blokKontak()}
     </div>
-    ${bannerCta()}`, { bleed: true });
+`, { bleed: true });
 }
 
 /* ---------- Janji temu publik: wizard 3 langkah ---------- */
@@ -1159,7 +1121,16 @@ async function layarInformasi() {
   const profil = (d.profil || []).slice().sort((a,b) => (+a.Urutan||0) - (+b.Urutan||0));
   const faq = d.faq || [];
   const prodeo = konten.filter(k => /prodeo/i.test((k.Kunci||'') + ' ' + (k.Judul||'')));
-  const kontenUmum = konten.filter(k => !prodeo.includes(k));
+  const tentang = konten.find(k => /tentang|sejarah/i.test((k.Kunci||'') + ' ' + (k.Judul||'')));
+  const kontenUmum = konten.filter(k => !prodeo.includes(k) && k !== tentang);
+  const tentangRingkasan = tentang ? saringKlaimLayanan(tentang.Ringkasan || '') : '';
+  const tentangIsi = tentang ? saringKlaimLayanan(tentang.Isi || '') : '';
+  const blokTentangInformasi = `<section class="seksi" aria-labelledby="judul-tentang-informasi">
+    <div class="kepala-seksi"><p class="label-seksi">TENTANG POSBAKUM</p>
+    <h2 id="judul-tentang-informasi" tabindex="-1">${esc(tentang ? saringJudul(tentang.Judul, 'Tentang POSBAKUM') : 'Tentang POSBAKUM')}</h2></div>
+    ${tentangRingkasan ? `<p class="antar">${esc(tentangRingkasan)}</p>` : ''}
+    <div class="kartu panel-info" style="margin-top:16px"><p class="teks-isi" style="margin-top:0">${esc(tentangIsi || 'Pos Bantuan Hukum (POSBAKUM) adalah layanan bantuan hukum di Pengadilan Tata Usaha Negara Palembang. Melalui SIPANKUM, Anda dapat membuat janji temu dan melihat status permohonan.')}</p></div>
+  </section>`;
   const blokKonten = daftar => daftar.map(k => {
     const ringkasan = saringKlaimLayanan(k.Ringkasan || ''), isi = saringKlaimLayanan(k.Isi || '');
     if (!ringkasan && !isi) return '';
@@ -1180,6 +1151,7 @@ async function layarInformasi() {
     ${struktur.length ? `<section class="seksi" aria-labelledby="judul-struktur"><div class="kepala-seksi"><p class="label-seksi">STRUKTUR</p><h2 id="judul-struktur">Struktur Organisasi</h2></div><div class="struktur">
       ${struktur.map(x => `<div class="kartu jabatan"><div class="inisial" aria-hidden="true">${esc(String(x.Jabatan||'?').trim().charAt(0))}</div>
         <b>${esc(saringJudul(x.Jabatan, 'Petugas POSBAKUM'))}</b><span>${esc([x.NamaTampil, saringKlaimLayanan(x.Kelompok || '')].filter(Boolean).join(' · '))}</span></div>`).join('')}</div></section>` : ''}
+    ${blokTentangInformasi}
     ${blokKonten(kontenUmum)}
     ${blokSyarat()}
     ${blokKonten(prodeo)}
@@ -1190,7 +1162,7 @@ async function layarInformasi() {
       <div id="f-hasil"></div></section>` : ''}
     ${blokKontak()}
     </div>
-    ${bannerCta()}`, { bleed: true });
+`, { bleed: true });
   if (!faq.length) return;
   const renderFaq = () => {
     const q = $('#f-cari').value.trim().toLowerCase();
@@ -1236,7 +1208,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.3.5')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.3.6')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -1787,9 +1759,9 @@ async function stafPengguna() {
 const GRUP_PENGATURAN = [
   ['Identitas & Beranda', [
     ['NAMA_APLIKASI','Nama aplikasi'],['NAMA_LEMBAGA','Nama lembaga'],['SLOGAN','Kepanjangan / slogan'],
-    ['JUDUL_BERANDA','Judul beranda (tidak lagi menimpa H1 terkunci v1.3.5)','penuh'],['DESKRIPSI_BERANDA','Deskripsi beranda (tidak lagi menimpa penjelasan terkunci v1.3.5)','textarea'],
+    ['JUDUL_BERANDA','Judul beranda (tidak lagi menimpa H1 terkunci v1.3.6)','penuh'],['DESKRIPSI_BERANDA','Deskripsi beranda (tidak lagi menimpa penjelasan terkunci v1.3.6)','textarea'],
     ['LOGO_URL','URL lambang resmi (kosong = penanda S sementara)','penuh'],
-    ['FOOTER_TEKS','Teks footer (tidak lagi menimpa footer terkunci v1.3.5)','textarea'],['ALUR_JSON','Alur layanan (JSON [{"judul":"…","teks":"…"}])','textarea']]],
+    ['FOOTER_TEKS','Teks footer (tidak lagi menimpa footer terkunci v1.3.6)','textarea'],['ALUR_JSON','Alur layanan (JSON [{"judul":"…","teks":"…"}])','textarea']]],
   ['Saklar Fitur', [
     ['SAKLAR_JANJI_TATAP_MUKA','Janji tatap muka','saklar'],['SAKLAR_JANJI_ONLINE','Janji online','saklar'],
     ['SAKLAR_KONSULTASI','Konsultasi WhatsApp','saklar'],['SAKLAR_TEMPLATE','Contoh Dokumen','saklar'],
@@ -2079,11 +2051,11 @@ document.addEventListener('click', e => {
   const a = e.target.closest && e.target.closest('[data-gulir]');
   if (!a) return;
   e.preventDefault();
-  const idTujuan = a.dataset.gulir === 'jam' ? 'judul-jam-layanan' : 'judul-tentang';
+  const idTujuan = a.dataset.gulir === 'jam' ? 'judul-jam-layanan' : 'judul-tentang-informasi';
   const gulir = () => { const el = document.getElementById(idTujuan);
     if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return true; } return false; };
   if (gulir()) return;
-  location.hash = '#beranda';
+  location.hash = a.dataset.gulir === 'jam' ? '#beranda' : '#informasi';
   let coba = 0;
   const jam = setInterval(() => { if (++coba > 40) { clearInterval(jam); return; }
     if (document.getElementById(idTujuan)) { clearInterval(jam); setTimeout(gulir, 120); } }, 100);
