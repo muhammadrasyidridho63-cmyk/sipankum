@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v1.4.1 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+/* SIPANKUM Modern v1.4.2 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
    payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
@@ -275,23 +275,26 @@ function papanJam() {
     : tm.buka ? ['pil-buka', jamHariIni ? 'Buka · ' + jamHariIni : 'Buka hari ini']
     : tm.jamHariIni ? ['pil-tutup','Di luar jam layanan']
     : ['pil-tutup','Tutup hari ini'];
-  const badgeDatang = `<span class="pil ${pilStatusHariIni[0]}">${esc(pilStatusHariIni[1])}</span>`;
+  const badgeDatang = `<span class="pil jam-badge ${pilStatusHariIni[0]}">${esc(pilStatusHariIni[1])}</span>`;
   const barisDatang = (() => {
     const nama = CARA_LABEL.TATAP_MUKA;
-    if (tm.aktif === false) return `<li class="baris-cara baris-belum"><span class="ikon-cara" aria-hidden="true">${ikon('orang')}</span><div class="isi-cara"><strong>${nama}</strong>
+    if (tm.aktif === false) return `<li class="jam-baris baris-cara baris-belum"><span class="jam-ikon ikon-cara" aria-hidden="true">${ikon('orang')}</span><div class="jam-isi isi-cara"><strong>${nama}</strong>
       <span class="jadwal">Layanan datang langsung belum dibuka.</span></div>${badgeDatang}</li>`;
     const jadwal = jamAturan('TATAP_MUKA');
     const keterangan = tm.keterangan && !generik.includes(tm.keterangan)
       ? saringKlaimLayanan(tm.keterangan) : '';
     const rincian = jadwal || (jamHariIni ? 'Hari ini ' + jamHariIni : '');
-    return `<li class="baris-cara ${tm.buka ? 'baris-buka' : 'baris-tutup'}"><span class="ikon-cara" aria-hidden="true">${ikon('orang')}</span><div class="isi-cara"><strong>${nama}</strong>
+    return `<li class="jam-baris baris-cara ${tm.buka ? 'baris-buka' : 'baris-tutup'}"><span class="jam-ikon ikon-cara" aria-hidden="true">${ikon('orang')}</span><div class="jam-isi isi-cara"><strong>${nama}</strong>
       ${rincian ? `<span class="jadwal">${esc(rincian)}</span>` : ''}
       ${keterangan ? `<span class="jadwal">${esc(keterangan)}</span>` : ''}</div>${badgeDatang}</li>`;
   })();
-  const barisStatus = `<li class="baris-cara baris-status"><a class="baris-status-tautan" href="#status" aria-label="Lihat Status Janji">
-    <span class="ikon-cara" aria-hidden="true">${ikon('status')}</span>
-    <span class="isi-cara"><strong>Lihat Status Janji</strong><span class="jadwal">Periksa janji dengan kode permohonan</span></span>
-    <span class="pil pil-buka">Cek status →</span></a></li>`;
+  /* Struktur status identik dengan Datang langsung: li hanya pembungkus
+     blok, tautan adalah grid barisnya. Jangan beri li kelas baris grid,
+     nanti tautan terjebak di kolom ikon dan teks kolaps. */
+  const barisStatus = `<li class="jam-baris-item"><a class="jam-baris jam-baris-status baris-status-tautan" href="#status" aria-label="Lihat Status Janji">
+    <span class="jam-ikon ikon-cara" aria-hidden="true">${ikon('status')}</span>
+    <span class="jam-isi isi-cara"><strong>Lihat Status Janji</strong><span class="jadwal">Periksa janji dengan kode permohonan</span></span>
+    <span class="pil jam-badge pil-buka">Cek status →</span></a></li>`;
   const baris = barisDatang + barisStatus;
   const pilKepala = tm.buka ? ['pil-buka','Buka hari ini'] : pilStatusHariIni;
   const catatan = tm.buka
@@ -316,9 +319,9 @@ function papanJam() {
   const liburTampil = libur.slice(0, 8);
   const semuaTutup = liburTampil.every(p => p.Jenis === 'TUTUP');
   return `<section class="panel-status panel-jam-menarik" aria-labelledby="judul-jam-layanan">
-    <div class="status-kepala"><span class="ikon-lingkaran" aria-hidden="true">${ikon('jam')}</span>
-      <div><h2 id="judul-jam-layanan">Jam Layanan</h2><p>${namaHariIni} (WIB)</p></div>
-      <span class="pil ${pilKepala[0]}">${pilKepala[1]}</span></div>
+    <div class="jam-kepala status-kepala"><span class="jam-ikon ikon-lingkaran" aria-hidden="true">${ikon('jam')}</span>
+      <div class="jam-isi"><h2 id="judul-jam-layanan">Jam Layanan</h2><p>${namaHariIni} (WIB)</p></div>
+      <span class="pil jam-badge ${pilKepala[0]}">${pilKepala[1]}</span></div>
     <ul class="baris-layanan">${baris}</ul>
     <div class="jam-kaki"><p class="catatan-jam">${ikon('info')}<span>${catatan}</span></p>
     ${liburTampil.length ? `<details class="rincian-libur"><summary>${semuaTutup ? 'Lihat tanggal tutup lainnya' : 'Lihat perubahan jadwal lainnya'}</summary>
@@ -518,8 +521,8 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.4.1">
-        <img src="./assets/hero-posbakum.webp?v=1.4.1" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.4.2">
+        <img src="./assets/hero-posbakum.webp?v=1.4.2" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -1240,7 +1243,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.4.1')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.4.2')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
