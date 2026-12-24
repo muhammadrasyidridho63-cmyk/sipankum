@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v1.3.2 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+/* SIPANKUM Modern v1.3.3 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
    payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
@@ -124,8 +124,10 @@ document.addEventListener('click', e => {
 document.addEventListener('sipankum:sesi-habis', () => { S.pengguna = null; if (/^#staf/.test(location.hash)) location.hash = '#login'; });
 
 /* ---------- Kerangka publik (B berpagar A) ---------- */
-const NAV = [['beranda','Beranda'],['layanan','Layanan'],['janji','Janji Temu'],
-  ['template','Contoh Dokumen'],['status','Status Janji'],['informasi','Informasi']];
+/* Header desktop sengaja ringkas: Beranda, Layanan, Informasi, lalu Masuk
+   Petugas dan CTA Buat Janji Temu. Route janji/template/status tetap aktif
+   melalui hero, kartu layanan, footer, dan menu ponsel. */
+const NAV = [['beranda','Beranda'],['layanan','Layanan'],['informasi','Informasi']];
 function penanda() {
   const logo = set_('LOGO_URL');
   return `<div class="penanda" aria-hidden="true">${logo ? `<img src="${esc(logo)}" alt="">` : '<b>S</b>'}</div>`;
@@ -136,13 +138,9 @@ function bilahIdentitas(pilHtml) {
     ${pilHtml || ''}</div></div>`;
 }
 function bilahUtilitas() {
-  const masuk = S.pengguna ? 'Ruang Petugas' : 'Masuk Petugas';
-  const ruteMasuk = S.pengguna ? 'staf-dashboard' : 'login';
   return `<div class="bilah-utilitas"><div class="wrap bilah-utilitas-in">
-    <span class="bilah-teks"><strong>${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</strong></span>
-    <span class="bilah-kanan"><span class="bilah-keterangan">Masyarakat tidak perlu akun untuk membuat janji temu</span>
-    <a href="#beranda" data-gulir="jam">Jam Layanan</a><a href="#status">Status Janji</a>
-    <a href="#${ruteMasuk}">${masuk}</a></span></div></div>`;
+    <span class="bilah-keterangan">Masyarakat tidak perlu akun untuk membuat janji temu</span>
+  </div></div>`;
 }
 function kakiPublik() {
   const masuk = S.pengguna ? 'Ruang Petugas' : 'Masuk Petugas';
@@ -404,7 +402,7 @@ function saringKlaimLayanan(teks) {
   }).join(' ').trim();
 }
 /* Judul/label CMS: klaim ketersediaan yang tersaring habis diganti label
-   netral, bukan ditampilkan apa adanya (temuan QA Tania v1.3.2 #1). */
+   netral, bukan ditampilkan apa adanya (temuan QA Tania v1.3.3 #1). */
 const saringJudul = (teks, cadangan) => saringKlaimLayanan(teks || '') || cadangan;
 const kotakKonsultasiJujur = () => waSiap()
   ? `<div class="kartu panel-info" style="margin-top:18px"><h2 style="font-size:21px">Konsultasi WhatsApp</h2>
@@ -415,7 +413,7 @@ const kotakKonsultasiJujur = () => waSiap()
      <a class="btn btn-hijau" href="#janji">Buat Janji Temu</a></div>`;
 
 /* Status per cara dari boot saja: tanpa jam gabungan/buka-lagi karangan.
-   Hero menampilkannya sebagai satu strip ramping sejak v1.3.2. */
+   Hero menampilkannya sebagai satu strip ramping sejak v1.3.3. */
 function statusCara(cara) {
   const st = (S.boot && S.boot.layananStatus) || {};
   const x = st[cara] || {};
@@ -439,7 +437,7 @@ function statusCara(cara) {
   return { label: 'Tutup hari ini', kelas: 'pil-tutup',
     kalimat: 'Hari ini layanan tutup. Anda tetap dapat membuat janji untuk hari layanan berikutnya.' };
 }
-/* Hero simpel v1.3.2: status dua cara digabung menjadi satu strip ramping.
+/* Hero simpel v1.3.3: status dua cara digabung menjadi satu strip ramping.
    Isi tetap dari layananStatus backend; tidak ada jam/status karangan. */
 const stripStatusHero = () => {
   const ringkas = c => {
@@ -543,8 +541,8 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.3.2">
-        <img src="./assets/hero-posbakum.webp?v=1.3.2" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.3.3">
+        <img src="./assets/hero-posbakum.webp?v=1.3.3" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -1234,9 +1232,11 @@ async function layarInformasi() {
 async function layarLainnya() {
   const konten = await API.panggil('publik.konten', {}).catch(() => null);
   const adaFaq = !!(konten && (konten.faq || []).length);
-  const menu = [['layanan','Layanan','Layanan, jam, dan langkah di POSBAKUM','timbangan'],
-    ['informasi','Informasi', adaFaq ? 'Pertanyaan umum dan keterangan POSBAKUM' : 'Keterangan tentang POSBAKUM','info'],
+  const menu = [['janji','Janji Temu','Buat janji temu dengan petugas POSBAKUM','kalender'],
     ['status','Status Janji','Lihat status janji dengan kode Anda','status'],
+    ['template','Contoh Dokumen','Lihat contoh format dokumen','dokumen'],
+    ['layanan','Layanan','Layanan, jam, dan langkah di POSBAKUM','timbangan'],
+    ['informasi','Informasi', adaFaq ? 'Pertanyaan umum dan keterangan POSBAKUM' : 'Keterangan tentang POSBAKUM','info'],
     [S.pengguna ? 'staf-dashboard' : 'login', S.pengguna ? 'Ruang Petugas' : 'Masuk Petugas', 'Khusus petugas POSBAKUM','kunci']];
   $('#app').innerHTML = kerangkaPublik('lainnya', `
     <div class="judul-lainnya"><p class="label-seksi">SIPANKUM</p><h1 tabindex="-1">Menu Lainnya</h1>
@@ -1263,7 +1263,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.3.2')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.3.3')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -1814,9 +1814,9 @@ async function stafPengguna() {
 const GRUP_PENGATURAN = [
   ['Identitas & Beranda', [
     ['NAMA_APLIKASI','Nama aplikasi'],['NAMA_LEMBAGA','Nama lembaga'],['SLOGAN','Kepanjangan / slogan'],
-    ['JUDUL_BERANDA','Judul beranda (tidak lagi menimpa H1 terkunci v1.3.2)','penuh'],['DESKRIPSI_BERANDA','Deskripsi beranda (tidak lagi menimpa penjelasan terkunci v1.3.2)','textarea'],
+    ['JUDUL_BERANDA','Judul beranda (tidak lagi menimpa H1 terkunci v1.3.3)','penuh'],['DESKRIPSI_BERANDA','Deskripsi beranda (tidak lagi menimpa penjelasan terkunci v1.3.3)','textarea'],
     ['LOGO_URL','URL lambang resmi (kosong = penanda S sementara)','penuh'],
-    ['FOOTER_TEKS','Teks footer (tidak lagi menimpa footer terkunci v1.3.2)','textarea'],['ALUR_JSON','Alur layanan (JSON [{"judul":"…","teks":"…"}])','textarea']]],
+    ['FOOTER_TEKS','Teks footer (tidak lagi menimpa footer terkunci v1.3.3)','textarea'],['ALUR_JSON','Alur layanan (JSON [{"judul":"…","teks":"…"}])','textarea']]],
   ['Saklar Fitur', [
     ['SAKLAR_JANJI_TATAP_MUKA','Janji tatap muka','saklar'],['SAKLAR_JANJI_ONLINE','Janji online','saklar'],
     ['SAKLAR_KONSULTASI','Konsultasi WhatsApp','saklar'],['SAKLAR_TEMPLATE','Contoh Dokumen','saklar'],

@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v1.3.2 — gaya referensi hijau-emas pengadilan:
+/* SIPANKUM Modern v1.3.3 — gaya referensi hijau-emas pengadilan:
    bilah utilitas, kop putih lengket, hero pola hijau-emas + S raksasa,
    strip overlap, seksi serif berlabel emas, banner CTA, footer kaya.
    Emas tombol hanya di bidang hijau tua; label terang memakai emas tua.
@@ -477,7 +477,7 @@ body.modal-terbuka{overflow:hidden}
   .tabel-gulir th,.tabel-gulir td{overflow-wrap:anywhere}}
 @media (min-width:701px){.tabel-gulir th:last-child,.tabel-gulir td:last-child{width:124px}}
 
-/* ================= v1.3.2 gaya referensi hijau-emas ================= */
+/* ================= v1.3.3 gaya referensi hijau-emas ================= */
 :root{
   --kop-2:#17452f; --emas-terang:#f0c75e; --emas-tua:#8a5a00; --tinta-emas:#2c2100;
   --gading:#f7f3ea; --bayangan-angkat:0 18px 44px rgba(15,46,34,.16);
@@ -755,7 +755,7 @@ body[data-rute="beranda"] .layar-bleed,body[data-rute="layanan"] .layar-bleed,bo
 @media (max-width:1100px){.layanan-empat{grid-template-columns:repeat(2,minmax(0,1fr))}.alur{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:900px){.layanan-empat,.template-kisi{grid-template-columns:minmax(0,1fr)}.alur{grid-template-columns:minmax(0,1fr)}}
 
-/* ================= v1.3.2 landing modern hijau-emas =================
+/* ================= v1.3.3 landing modern hijau-emas =================
    Prinsip referensi diterjemahkan ulang: nav pill, hero visual dua kolom,
    hero simpel, kartu layanan, panel dua kolom, CTA dan footer gelap.
    Identitas tetap hijau zamrud, emas pengadilan, krem, dan putih. */
@@ -894,7 +894,7 @@ th{background:#e9f3e7;color:#075c38}
 }
 
 
-/* ================= v1.3.2 kartu dan panel ringkas =================
+/* ================= v1.3.3 kartu dan panel ringkas =================
    Kartu tidak lagi tinggi kosong; tautan selalu di dalam kartu dan boleh
    membungkus. Jam Layanan hanya tampil sebagai satu panel. */
 .strip-layanan{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
@@ -933,4 +933,15 @@ th{background:#e9f3e7;color:#075c38}
   .panel-status .status-kepala .pil{margin-left:60px}
   .panel-status .baris-layanan li{align-items:flex-start}
   .panel-status .baris-layanan .pil{flex:none}
+}
+
+/* ================= v1.3.3 header ringkas =================
+   Bilah hijau hanya memuat keterangan tanpa akun; tautan utilitas kanan
+   dihapus. Header desktop hanya Beranda, Layanan, Informasi, Masuk
+   Petugas, dan CTA Buat Janji Temu. */
+.bilah-utilitas-in{justify-content:flex-start}
+.bilah-utilitas .bilah-keterangan{display:block;color:#eef6ed;font-weight:600;min-width:0;overflow-wrap:anywhere}
+@media (max-width:560px){
+  .bilah-utilitas-in{min-height:36px;padding-top:7px;padding-bottom:7px}
+  .bilah-utilitas .bilah-keterangan{font-size:12px;line-height:1.35}
 }
