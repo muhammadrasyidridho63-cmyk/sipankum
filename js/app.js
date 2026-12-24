@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v1.5.2 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+/* SIPANKUM Modern v1.5.3 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
    payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
@@ -365,7 +365,7 @@ function blokSyarat() {
     .filter(([k]) => saringKlaimLayanan(set_(k)));
   if (!isi.length) return '';
   return `<section class="seksi" aria-labelledby="judul-syarat"><div class="kepala-seksi"><p class="label-seksi">SYARAT DAN PERSIAPAN</p><h2 id="judul-syarat">Syarat dan Persiapan</h2></div><div class="dua-kolom">
-    ${isi.map(([k,l]) => `<div class="kartu panel-info"><h3>${l}</h3><p class="teks-isi">${esc(saringKlaimLayanan(set_(k)))}</p></div>`).join('')}
+    ${isi.map(([k,l]) => `<div class="kartu panel-info"><h3>${l}</h3>${teksCMSHtml(saringKlaimLayanan(set_(k)))}</div>`).join('')}
   </div></section>`;
 }
 function blokKontak() {
@@ -408,6 +408,42 @@ function saringKlaimLayanan(teks) {
 /* Judul/label CMS: klaim ketersediaan yang tersaring habis diganti label
    netral, bukan ditampilkan apa adanya (temuan QA Tania v1.4.1 #1). */
 const saringJudul = (teks, cadangan) => saringKlaimLayanan(teks || '') || cadangan;
+
+/* Renderer teks CMS aman: daftar yang ditulis admin dengan awalan
+   "- " atau "• " (termasuk menyambung sesudah titik dalam satu paragraf,
+   seperti contoh layanan dan syarat POSBAKUM) ditampilkan sebagai baris
+   kartu ringan berikon centang, bukan paragraf tanda hubung menyambung.
+   Item hanya informasi, jadi bukan tombol/tautan aksi. Paragraf biasa
+   tetap paragraf. Semua teks di-escape, CMS bukan HTML bebas. */
+function teksCMSHtml(teks, kelas) {
+  const bersih = String(teks || '').replace(/\r\n?/g, '\n').trim();
+  if (!bersih) return '';
+  const kelasWadah = 'teks-cms' + (kelas ? ' ' + kelas : '');
+  const renderParagraf = isi => {
+    const pola = /(^|\s)([-•])\s+/g;
+    const penanda = [];
+    let cocok;
+    while ((cocok = pola.exec(isi)) !== null) {
+      const awal = cocok.index + cocok[1].length;
+      const sebelum = isi.slice(0, awal).trim();
+      /* Penanda sah hanya di awal, sesudah baris baru, atau sesudah
+         tanda akhir kalimat/titik dua; tanda hubung di tengah kalimat
+         biasa tidak diubah menjadi daftar. */
+      if (!sebelum || /[.!?:]$/.test(sebelum) || /\n\s*$/.test(isi.slice(0, awal)))
+        penanda.push({ awal, isiMulai: pola.lastIndex });
+    }
+    if (!penanda.length)
+      return `<p class="teks-isi">${esc(isi.trim())}</p>`;
+    const pengantar = isi.slice(0, penanda[0].awal).trim();
+    const item = penanda.map((tanda, i) => isi
+      .slice(tanda.isiMulai, i + 1 < penanda.length ? penanda[i + 1].awal : isi.length)
+      .replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
+    if (!item.length) return `<p class="teks-isi">${esc(isi.trim())}</p>`;
+    return `${pengantar ? `<p class="teks-isi">${esc(pengantar)}</p>` : ''}
+      <ul class="daftar-cms">${item.map(isiItem => `<li class="daftar-cms-item"><span class="daftar-cms-ikon" aria-hidden="true">${ikon('centang')}</span><span class="daftar-cms-teks">${esc(isiItem)}</span></li>`).join('')}</ul>`;
+  };
+  return `<div class="${kelasWadah}">${bersih.split(/\n\s*\n/).map(renderParagraf).join('')}</div>`;
+}
 
 /* Status per cara dari boot saja: tanpa jam gabungan/buka-lagi karangan.
    Hero menampilkannya sebagai satu strip ramping sejak v1.4.1. */
@@ -505,6 +541,13 @@ function blokProdeo(prodeo) {
      petugas, tanpa mengarang syarat, biaya, atau klaim gratis. */
   const teks = (isi.length > ringkasan.length ? isi : ringkasan)
     || 'Keterangan mengenai prodeo dan pro bono dapat Anda tanyakan kepada petugas POSBAKUM saat janji temu. Petugas akan menjelaskan keterangan yang berlaku sesuai keperluan Anda.';
+  if (/(^|\s)[-•]\s+/.test(teks)) {
+    return `<section class="seksi seksi-prodeo" aria-labelledby="judul-prodeo">
+    <div class="kepala-seksi"><p class="label-seksi">INFORMASI</p><h2 id="judul-prodeo">${esc(saringJudul(data.Judul, 'Prodeo dan Pro Bono'))}</h2></div>
+    <div class="kartu panel-prodeo sempit"><div class="prodeo-isi">${teksCMSHtml(teks)}
+      <a class="btn btn-garis btn-kecil" href="#informasi">Baca informasi lengkap</a></div>
+    </div></section>`;
+  }
   const kalimat = teks.split(/(?<=[.!?])\s+/).map(k => k.trim()).filter(Boolean);
   const pengantar = kalimat[0] || teks;
   const poin = kalimat.slice(1, 5);
@@ -529,8 +572,8 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.5.2">
-        <img src="./assets/hero-posbakum.webp?v=1.5.2" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.5.3">
+        <img src="./assets/hero-posbakum.webp?v=1.5.3" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -548,7 +591,7 @@ async function layarBeranda() {
     ${blokSyarat()}
     ${blokProdeo(prodeo)}
     ${faq.length ? `<section class="seksi" aria-labelledby="judul-faq"><div class="kepala-seksi"><p class="label-seksi">PERTANYAAN UMUM</p><h2 id="judul-faq">Pertanyaan yang Sering Ditanyakan</h2></div>
-      <div class="faq">${faq.map(f => `<details><summary>${esc(saringJudul(f.Pertanyaan, 'Pertanyaan umum'))}</summary><p class="teks-isi">${esc(saringKlaimLayanan(f.Jawaban))}</p></details>`).join('')}</div></section>` : ''}
+      <div class="faq">${faq.map(f => `<details><summary>${esc(saringJudul(f.Pertanyaan, 'Pertanyaan umum'))}</summary>${teksCMSHtml(saringKlaimLayanan(f.Jawaban), 'teks-cms-faq')}</details>`).join('')}</div></section>` : ''}
     ${blokKontak()}
     </div>
 `, { bleed: true });
@@ -565,7 +608,7 @@ async function layarLayanan() {
       ${kartuLayanan(daftarDokumen ? !(daftarDokumen.template || []).length : false)}</section>
     <section class="seksi seksi-cara" aria-labelledby="judul-cara"><div class="kepala-seksi"><h2 id="judul-cara">Cara bertemu</h2></div><div class="cara-bertemu-satu">
       <div class="kartu panel-info"><h3>Datang langsung</h3><p>Datang langsung ke POSBAKUM pada hari dan jam yang Anda pilih. Permohonan diperiksa dan dikonfirmasi petugas terlebih dahulu.</p>
-      ${saringKlaimLayanan(set_('PETUNJUK_TATAP_MUKA')) ? `<p class="teks-isi">${esc(saringKlaimLayanan(set_('PETUNJUK_TATAP_MUKA')))}</p>` : ''}
+      ${saringKlaimLayanan(set_('PETUNJUK_TATAP_MUKA')) ? teksCMSHtml(saringKlaimLayanan(set_('PETUNJUK_TATAP_MUKA'))) : ''}
       <div class="aksi-janji-status aksi-cara-bertemu"><a class="btn btn-hijau" href="#janji">Buat Janji Temu</a><a class="btn btn-garis btn-status-janji" href="#status">Status Janji</a></div></div>
     </div></section>
     ${blokSyarat() || `<section class="seksi" aria-labelledby="judul-syarat2"><div class="kepala-seksi"><p class="label-seksi">SYARAT DAN BIAYA</p><h2 id="judul-syarat2">Syarat dan biaya</h2></div>
@@ -1161,15 +1204,15 @@ async function layarInformasi() {
   const blokTentangInformasi = `<section class="seksi" aria-labelledby="judul-tentang-informasi">
     <div class="kepala-seksi"><p class="label-seksi">TENTANG POSBAKUM</p>
     <h2 id="judul-tentang-informasi" tabindex="-1">${esc(tentang ? saringJudul(tentang.Judul, 'Tentang POSBAKUM') : 'Tentang POSBAKUM')}</h2></div>
-    ${tentangRingkasan ? `<p class="antar">${esc(tentangRingkasan)}</p>` : ''}
-    <div class="kartu panel-info" style="margin-top:16px"><p class="teks-isi" style="margin-top:0">${esc(tentangIsi || 'Pos Bantuan Hukum (POSBAKUM) adalah layanan bantuan hukum di Pengadilan Tata Usaha Negara Palembang. Melalui SIPANKUM, Anda dapat membuat janji temu dan melihat status permohonan.')}</p></div>
+    ${tentangRingkasan ? teksCMSHtml(tentangRingkasan, 'teks-cms-antar') : ''}
+    <div class="kartu panel-info" style="margin-top:16px">${teksCMSHtml(tentangIsi || 'Pos Bantuan Hukum (POSBAKUM) adalah layanan bantuan hukum di Pengadilan Tata Usaha Negara Palembang. Melalui SIPANKUM, Anda dapat membuat janji temu dan melihat status permohonan.')}</div>
   </section>`;
   const blokKonten = daftar => daftar.map(k => {
     const ringkasan = saringKlaimLayanan(k.Ringkasan || ''), isi = saringKlaimLayanan(k.Isi || '');
     if (!ringkasan && !isi) return '';
     return `<section class="seksi"><div class="kepala-seksi"><p class="label-seksi">INFORMASI POSBAKUM</p><h2>${esc(saringJudul(k.Judul, 'Informasi POSBAKUM'))}</h2></div>
-      ${ringkasan ? `<p class="antar">${esc(ringkasan)}</p>` : ''}
-      ${isi ? `<div class="kartu panel-info" style="margin-top:16px"><p class="teks-isi" style="margin-top:0">${esc(isi)}</p></div>` : ''}</section>`;
+      ${ringkasan ? teksCMSHtml(ringkasan, 'teks-cms-antar') : ''}
+      ${isi ? `<div class="kartu panel-info" style="margin-top:16px">${teksCMSHtml(isi)}</div>` : ''}</section>`;
   }).join('');
   const adaIsi = konten.length || faq.length || blokKontak() || blokSyarat();
   $('#app').innerHTML = kerangkaPublik('informasi', `
@@ -1195,7 +1238,7 @@ async function layarInformasi() {
     const items = faq.filter(f => !q || [f.Pertanyaan,f.Jawaban,f.Kategori].join(' ').toLowerCase().includes(q));
     $('#f-jumlah').textContent = items.length ? items.length + ' pertanyaan ditemukan.' : '';
     $('#f-hasil').innerHTML = items.length
-      ? `<div class="faq" style="margin-top:14px">${items.map(f => `<details><summary>${esc(saringJudul(f.Pertanyaan, 'Pertanyaan umum'))}</summary><p class="teks-isi">${saringKlaimLayanan(f.Kategori || '') ? '<b>' + esc(saringKlaimLayanan(f.Kategori)) + '</b><br>' : ''}${esc(saringKlaimLayanan(f.Jawaban))}</p></details>`).join('')}</div>`
+      ? `<div class="faq" style="margin-top:14px">${items.map(f => `<details><summary>${esc(saringJudul(f.Pertanyaan, 'Pertanyaan umum'))}</summary><div class="teks-cms teks-cms-faq">${saringKlaimLayanan(f.Kategori || '') ? '<p class="faq-kategori"><b>' + esc(saringKlaimLayanan(f.Kategori)) + '</b></p>' : ''}${teksCMSHtml(saringKlaimLayanan(f.Jawaban))}</div></details>`).join('')}</div>`
       : kosongKotak('Pertanyaan tidak ditemukan', 'Coba kata lain yang lebih sederhana.');
   };
   $('#f-cari').oninput = renderFaq; renderFaq();
@@ -1266,7 +1309,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.5.2')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.5.3')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
