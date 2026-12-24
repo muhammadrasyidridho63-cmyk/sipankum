@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v1.5.5 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+/* SIPANKUM Modern v1.5.7 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
    payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
@@ -529,40 +529,16 @@ function stripLayanan(templateDiketahuiKosong) {
     ${kartu.join('')}
   </section>`;
 }
-/* Sejarah POSBAKUM di beranda: artikel diambil dari CMS yang sudah ada
-   (konten kunci SEJARAH, atau konten Tentang POSBAKUM bila sejarah belum
-   ada). Tidak ada sejarah, tanggal, nama, atau dasar hukum karangan;
-   bila CMS belum berisi artikel, tampil keterangan belum ditampilkan.
-   Isi Prodeo di halaman Informasi tidak diubah. */
-function blokSejarah(sejarah) {
-  const data = sejarah || {};
-  const ringkasan = saringKlaimLayanan(data.Ringkasan || '');
-  const isi = saringKlaimLayanan(data.Isi || '');
-  const artikel = [ringkasan, isi && isi !== ringkasan ? isi : '']
-    .filter(Boolean).join('\n\n');
-  return `<section class="seksi seksi-sejarah" aria-labelledby="judul-sejarah">
-    <div class="kepala-seksi"><h2 id="judul-sejarah">Sejarah POSBAKUM</h2></div>
-    <div class="kartu panel-sejarah">
-      ${artikel ? teksCMSHtml(artikel)
-        : '<p class="teks-isi">Artikel Sejarah POSBAKUM belum ditampilkan. Artikel ini dapat diisi admin melalui menu Konten &amp; FAQ di Ruang Petugas, lalu diubah statusnya menjadi Aktif.</p>'}
-      <a class="btn btn-garis btn-kecil" href="#informasi">Baca informasi lengkap</a>
-    </div></section>`;
-}
 async function layarBeranda() {
-  const [konten, daftarDokumen] = await Promise.all([
-    API.panggil('publik.konten', {}).catch(() => null),
-    aktifNilai(set_('SAKLAR_TEMPLATE','1')) ? API.panggil('publik.templateList', {}).catch(() => null) : Promise.resolve(null)]);
-  const daftarKonten = (konten && konten.konten) || [];
-  const sejarah = daftarKonten.find(k => /^sejarah$/i.test((k.Kunci||'').trim()) || /sejarah/i.test(k.Judul||''))
-    || daftarKonten.find(k => /tentang/i.test((k.Kunci||'') + ' ' + (k.Judul||'')));
-  const faq = konten ? (konten.faq || []).slice(0, 4) : [];
+  const daftarDokumen = aktifNilai(set_('SAKLAR_TEMPLATE','1'))
+    ? await API.panggil('publik.templateList', {}).catch(() => null) : null;
   const templateKosong = daftarDokumen ? !(daftarDokumen.template || []).length : false;
   $('#app').innerHTML = kerangkaPublik('beranda', `
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.5.5">
-        <img src="./assets/hero-posbakum.webp?v=1.5.5" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.5.7">
+        <img src="./assets/hero-posbakum.webp?v=1.5.7" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -578,9 +554,6 @@ async function layarBeranda() {
     <div class="pita-gading"><div class="wrap">${blokAlur()}</div></div>
     <div class="wrap">
     ${blokSyarat()}
-    ${blokSejarah(sejarah)}
-    ${faq.length ? `<section class="seksi" aria-labelledby="judul-faq"><div class="kepala-seksi"><p class="label-seksi">PERTANYAAN UMUM</p><h2 id="judul-faq">Pertanyaan yang Sering Ditanyakan</h2></div>
-      <div class="faq">${faq.map(f => `<details><summary>${esc(saringJudul(f.Pertanyaan, 'Pertanyaan umum'))}</summary>${teksCMSHtml(saringKlaimLayanan(f.Jawaban), 'teks-cms-faq')}</details>`).join('')}</div></section>` : ''}
     ${blokKontak()}
     </div>
 `, { bleed: true });
@@ -1298,7 +1271,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.5.5')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.5.7')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
