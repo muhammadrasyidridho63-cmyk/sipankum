@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v1.4.9 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+/* SIPANKUM Modern v1.5.0 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
    payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
@@ -540,8 +540,8 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.4.9">
-        <img src="./assets/hero-posbakum.webp?v=1.4.9" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.5.0">
+        <img src="./assets/hero-posbakum.webp?v=1.5.0" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -1255,7 +1255,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.4.9')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.5.0')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -1360,9 +1360,10 @@ function formModal(judul, fields, asli, simpan, ekstraHtml) {
 /* Panel daftar + tambah/ubah yang benar-benar memanggil API lewat cfg.simpan */
 function panelCrud(cfg) {
   const id = cfg.id;
+  const tombolTambah = cfg.tambah === false ? '' : `<button class="btn btn-hijau btn-kecil${cfg.tombolEkstra ? '' : ' kanan-auto'}" data-tambah="${id}">${ikon('tambah')}Tambah</button>`;
   return `<section class="kartu panel" style="margin-top:16px">
     <div class="panel-kepala"><h2>${esc(cfg.judul)}</h2>
-      ${cfg.tambah === false ? '' : `<button class="btn btn-hijau btn-kecil kanan-auto" data-tambah="${id}">${ikon('tambah')}Tambah</button>`}</div>
+      ${cfg.tombolEkstra ? `<div class="panel-aksi">${cfg.tombolEkstra}${tombolTambah}</div>` : tombolTambah}</div>
     ${cfg.catatan ? `<p class="catatan">${esc(cfg.catatan)}</p>` : ''}
     ${cfg.items.length ? `<div class="tabel-gulir"><table><thead><tr>${cfg.kolom.map(k => `<th>${esc(k[1])}</th>`).join('')}<th>Tindakan</th></tr></thead>
       <tbody>${cfg.items.map((r,i) => `<tr>${cfg.kolom.map(k => `<td data-label="${esc(k[1])}">${k[2] ? k[2](r) : esc(r[k[0]] == null || r[k[0]] === '' ? '—' : r[k[0]])}</td>`).join('')}
@@ -1545,6 +1546,8 @@ async function stafJadwal() {
       {k:'Status',label:'Status',jenis:'select',opsi:OPSI_STATUS_AKTIF} ],
     simpan: data => API.panggil('jadwal.simpanAturan', { data }) };
   const pengecualian = { id:'pengecualian', judul:'Hari Libur & Pengecualian', items:d.pengecualian || [],
+    catatan:'Tanggal Idul Fitri dan Idul Adha mengikuti SKB 3 Menteri dan dapat bergeser mengikuti sidang isbat; admin dapat mengubahnya bila ada perubahan.',
+    tombolEkstra:`<button type="button" class="btn btn-impor-libur btn-kecil" id="btn-impor-libur-2027" data-label-proses="Mengimpor\u2026">${ikon('kalender')}Impor Libur 2027</button>`,
     kolom: [['Tanggal','Tanggal',r=>tglTampil(r.Tanggal)],['Cara','Cara',r=>esc(r.Cara==='SEMUA'?'Semua':CARA[r.Cara]||r.Cara)],
       ['Jenis','Jenis'],['KeteranganPublik','Keterangan publik'],['Status','Status']],
     fields: [ {k:'Tanggal',label:'Tanggal',jenis:'date',wajib:true},
@@ -1562,6 +1565,26 @@ async function stafJadwal() {
   $('#app').innerHTML = kerangkaStaf('jadwal','Jadwal & Hari Libur','Aturan mingguan membentuk jam yang tersedia; pengecualian menutup atau mengubah hari tertentu.',
     `<div class="isi-pad">${panelCrud(aturan)}${panelCrud(pengecualian)}</div>`);
   pasangKeluar(); pasangCrud([aturan, pengecualian]);
+  $('#btn-impor-libur-2027').onclick = async e => {
+    const tombol = e.currentTarget;
+    const setuju = await konfirmasi('Impor Libur 2027?',
+      '26 tanggal libur nasional dan cuti bersama tahun 2027 menurut SKB 3 Menteri akan dimasukkan ke daftar Hari Libur & Pengecualian. Tanggal yang sudah ada tidak akan diduplikat; keterangan yang masih kosong akan dilengkapi. Catatan: tanggal Idul Fitri dan Idul Adha mengikuti SKB dan dapat bergeser mengikuti sidang isbat, dan dapat diubah admin bila ada perubahan.',
+      'Ya, Impor Libur 2027', 'Batal');
+    if (!setuju) return; // Batal: API tidak dipanggil.
+    try {
+      const hasil = await sibuk(tombol, () => API.panggil('jadwal.imporLibur2027', {}));
+      const h = hasil || {};
+      const ringkasan = `Impor libur ${+h.tahun || 2027} selesai dari ${+h.total || 26} tanggal: ${+h.ditambah || 0} ditambah, ${+h.dilengkapi || 0} dilengkapi, ${+h.dilewati || 0} dilewati.`;
+      await rute(); // tabel Hari Libur & Pengecualian termuat ulang
+      if (namaRute() === 'staf-jadwal') {
+        modal('Impor Libur 2027 Selesai', `<p>${esc(ringkasan)}</p>
+          <p class="catatan" style="margin-top:10px">Tanggal yang dilewati berarti sudah ada di daftar dan tidak diduplikat.</p>
+          <div class="aksi"><button class="btn btn-hijau" data-aksi="tutup-modal">Tutup</button></div>`);
+      } else toast(ringkasan);
+    } catch (err) {
+      toast('Impor Libur 2027 gagal: ' + ((err && err.message) || 'terjadi kesalahan. Silakan coba lagi.'), true);
+    }
+  };
 }
 async function stafTemplate() {
   const d = await API.panggil('template.listStaf', {});
