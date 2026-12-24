@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v1.2.0 — gaya referensi hijau-emas pengadilan:
+/* SIPANKUM Modern v1.3.0 — gaya referensi hijau-emas pengadilan:
    bilah utilitas, kop putih lengket, hero pola hijau-emas + S raksasa,
    strip overlap, seksi serif berlabel emas, banner CTA, footer kaya.
    Emas tombol hanya di bidang hijau tua; label terang memakai emas tua.
@@ -477,7 +477,7 @@ body.modal-terbuka{overflow:hidden}
   .tabel-gulir th,.tabel-gulir td{overflow-wrap:anywhere}}
 @media (min-width:701px){.tabel-gulir th:last-child,.tabel-gulir td:last-child{width:124px}}
 
-/* ================= v1.2.0 gaya referensi hijau-emas ================= */
+/* ================= v1.3.0 gaya referensi hijau-emas ================= */
 :root{
   --kop-2:#17452f; --emas-terang:#f0c75e; --emas-tua:#8a5a00; --tinta-emas:#2c2100;
   --gading:#f7f3ea; --bayangan-angkat:0 18px 44px rgba(15,46,34,.16);
@@ -754,3 +754,145 @@ body[data-rute="beranda"] .layar-bleed,body[data-rute="layanan"] .layar-bleed,bo
 .isi-halaman>.seksi:first-child{margin-top:40px}
 @media (max-width:1100px){.layanan-empat{grid-template-columns:repeat(2,minmax(0,1fr))}.alur{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:900px){.layanan-empat,.template-kisi{grid-template-columns:minmax(0,1fr)}.alur{grid-template-columns:minmax(0,1fr)}}
+
+/* ================= v1.3.0 landing modern hijau-emas =================
+   Prinsip referensi diterjemahkan ulang: nav pill, hero visual dua kolom,
+   badge melayang, kartu layanan, panel dua kolom, CTA dan footer gelap.
+   Identitas tetap hijau zamrud, emas pengadilan, krem, dan putih. */
+:root{
+  --kop:#073b29; --kop-2:#0d5a3c; --utama:#0d6b43; --utama-hover:#084f31;
+  --tautan:#075c38; --hijau:#0d6b43; --hijau-tua:#084f31; --hijau-sedang:#0d6b43;
+  --hijau-muda:#e4f2e8; --emas:#d9a92f; --emas-terang:#f2cd67; --emas-tua:#7c5200;
+  --latar:#fbf7ec; --gading:#f5edd9; --garis:#d8e2d5; --garis-hijau:#8aa892;
+  --garis-kuat:#6f8f79; --bayangan:0 10px 30px rgba(7,59,41,.09);
+  --bayangan-angkat:0 22px 52px rgba(7,59,41,.17);
+}
+body{background:
+  radial-gradient(circle at 8% 0,rgba(217,169,47,.16),transparent 30rem),
+  radial-gradient(circle at 96% 12%,rgba(13,107,67,.13),transparent 34rem),
+  linear-gradient(180deg,#fffdf6 0,var(--latar) 42rem,#f7f3e8 100%)}
+h1,h2,h3{letter-spacing:-.025em}
+.btn{border-radius:999px;box-shadow:0 8px 20px rgba(7,59,41,.10)}
+.btn-garis{box-shadow:none}
+.btn-hijau{background:linear-gradient(135deg,#128052,var(--utama) 55%,#084f31)}
+.btn-hijau:hover{background:linear-gradient(135deg,#0d6b43,#073b29)}
+.kartu{border-color:rgba(111,143,121,.38);box-shadow:0 8px 26px rgba(7,59,41,.055)}
+.field input,.field select,.field textarea,.kotak-cari input{border-radius:16px;background:#fffefa}
+.field input:focus,.field select:focus,.field textarea:focus,.kotak-cari input:focus{box-shadow:0 0 0 4px rgba(217,169,47,.22)}
+
+/* Kepala: bilah lembaga + navigasi pill lengket */
+.bilah-utilitas{background:linear-gradient(90deg,#052d20,var(--kop) 55%,#0d5a3c);border-bottom:1px solid rgba(242,205,103,.55)}
+.kop{background:rgba(255,253,246,.94);backdrop-filter:blur(16px) saturate(1.15);box-shadow:0 10px 34px rgba(7,59,41,.10)}
+.kop::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,var(--emas),transparent)}
+.header-in{min-height:82px}
+.merek .penanda{background:linear-gradient(145deg,#0d6b43,#052d20);border-color:var(--emas);box-shadow:0 10px 24px rgba(7,59,41,.22)}
+.nav-atas{gap:4px;padding:5px;border:1px solid rgba(111,143,121,.35);border-radius:999px;background:rgba(255,255,255,.72);box-shadow:inset 0 1px 0 #fff}
+.nav-atas a{min-height:44px;border-radius:999px}
+.nav-atas a:hover{background:#eef6ed}
+.nav-atas a.aktif{background:linear-gradient(135deg,#128052,#073b29);color:#fff;box-shadow:0 8px 18px rgba(7,59,41,.20)}
+.nav-atas .tautan-petugas{text-decoration:none;color:var(--emas-tua)}
+.btn-kop{background:linear-gradient(135deg,var(--emas-terang),var(--emas));color:#2c2100;border-color:rgba(124,82,0,.25)}
+.btn-kop:hover{background:linear-gradient(135deg,#f7dc8b,var(--emas-terang))}
+
+/* Hero foto petugas POSBAKUM */
+.hero-posbakum{isolation:isolate;min-height:690px;background:#063d2a;border-bottom:4px solid var(--emas)}
+.hero-gambar{position:absolute;inset:0;z-index:-2;display:block}
+.hero-gambar img{width:100%;height:100%;display:block;object-fit:cover;object-position:center}
+.hero-gradasi{position:absolute;inset:0;z-index:-1;pointer-events:none;background:
+  linear-gradient(90deg,rgba(3,43,29,.34) 0,rgba(3,43,29,.10) 38%,transparent 58%),
+  linear-gradient(0deg,rgba(3,43,29,.34),transparent 34%)}
+.hero-posbakum .hero-in{min-height:690px;padding-top:64px;padding-bottom:118px;justify-content:center}
+.hero-teks{max-width:560px}
+.hero-lencana{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:8px 16px;border:1px solid rgba(242,205,103,.72);border-radius:999px;background:rgba(255,253,246,.13);color:#fff7d6;font-size:13px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;backdrop-filter:blur(10px)}
+.hero-lencana .ic{width:20px;height:20px;color:var(--emas-terang)}
+.hero-posbakum h1{margin-top:22px;max-width:560px;font-family:var(--sans);font-size:clamp(44px,5vw,68px);font-weight:850;line-height:1.04;letter-spacing:-.045em;text-shadow:0 3px 24px rgba(0,0,0,.22)}
+.hero-posbakum .kata-emas{font-style:normal;color:var(--emas-terang)}
+.hero-posbakum .pengantar{max-width:52ch;color:#f2f7ef;font-size:18px;line-height:1.62;text-shadow:0 2px 14px rgba(0,0,0,.28)}
+.hero-posbakum .chip-status-deret{gap:10px;margin-top:22px}
+.hero-posbakum .chip-status{padding:10px 12px;border:1px solid rgba(255,255,255,.24);border-radius:16px;background:rgba(3,43,29,.42);backdrop-filter:blur(10px)}
+.hero-posbakum .chip-kalimat{max-width:34ch;color:#eef6ed}
+.hero-posbakum .aksi-utama{margin-top:24px}
+.hero-posbakum .btn .ic{width:20px;height:20px}
+.tautan-hero{color:#ffe59a;font-weight:800;text-underline-offset:4px}
+.hero-badge-deret{position:absolute;z-index:3;right:max(28px,calc((100% - 1120px)/2));bottom:104px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(390px,36vw)}
+.hero-badge{display:flex;align-items:center;gap:11px;min-height:64px;padding:10px 14px;border:1px solid rgba(255,255,255,.72);border-radius:18px;background:rgba(255,253,246,.92);color:var(--kop);text-decoration:none;box-shadow:0 16px 36px rgba(3,43,29,.24);backdrop-filter:blur(12px)}
+.hero-badge .ic{width:38px;height:38px;padding:8px;border-radius:12px;background:var(--hijau-muda);color:var(--tautan)}
+.hero-badge b,.hero-badge small{display:block;line-height:1.25}
+.hero-badge b{font-size:14.5px}.hero-badge small{margin-top:2px;color:var(--redup);font-size:12.5px}
+.hero-badge:hover{transform:translateY(-2px);background:#fff}
+@media (hover:hover){.hero-badge{transition:transform .18s ease,background .18s ease}}
+
+/* Empat kartu layanan melayang di bawah hero */
+.strip-layanan{gap:18px;margin-top:-64px;border:0;background:transparent;box-shadow:none}
+.sel-strip{border:1px solid rgba(111,143,121,.38)!important;border-radius:24px;background:rgba(255,255,255,.96);box-shadow:var(--bayangan-angkat)}
+.sel-strip.sel-utama{background:linear-gradient(155deg,#eef8ef,#fff8df)}
+.sel-strip .ikon-lengkung{border-radius:16px;background:linear-gradient(145deg,#e6f4e9,#f7e7b8)}
+.sel-strip h3,.kartu-layanan h3{font-family:var(--sans);font-weight:800;letter-spacing:-.02em}
+.kartu-layanan{border-radius:24px;padding:26px}
+.kartu-layanan .ikon-lengkung{border-radius:16px;background:linear-gradient(145deg,#e6f4e9,#f7e7b8)}
+@media (hover:hover){
+  .kartu-layanan{transition:transform .18s ease,box-shadow .18s ease}
+  .kartu-layanan:hover{transform:translateY(-3px);box-shadow:var(--bayangan-angkat)}
+}
+
+/* Panel dua kolom, alur, dan seksi publik */
+.split-jam{gap:24px;align-items:stretch}
+.tentang-teks{padding:34px;border:1px solid rgba(111,143,121,.38);border-radius:28px;background:rgba(255,255,255,.88);box-shadow:var(--bayangan)}
+.split-papan{padding:28px;border-radius:28px;background:linear-gradient(155deg,#0d5a3c,#052d20);box-shadow:var(--bayangan-angkat)}
+.split-papan>.label-seksi{color:var(--emas-terang)}
+.split-papan .panel-status{border:0;box-shadow:none;background:rgba(255,253,246,.97)}
+.pita-gading{background:linear-gradient(135deg,#f7efdb,#eef6ed);border-block:1px solid rgba(217,169,47,.35)}
+.alur .langkah{border-radius:22px;box-shadow:var(--bayangan)}
+.panel-info,.faq,.alat-cari,.kartu-template,.jabatan,.menu-daftar a{border-radius:22px}
+.band-kop{background:linear-gradient(115deg,#052d20,#0d5a3c 72%,#176b47);border-bottom:3px solid var(--emas)}
+.banner-cta{width:min(1120px,calc(100% - 56px));margin:76px auto;border:1px solid rgba(242,205,103,.55);border-radius:32px;background:radial-gradient(circle at 85% 15%,rgba(242,205,103,.28),transparent 20rem),linear-gradient(125deg,#052d20,#0d5a3c 68%,#123f2d);box-shadow:var(--bayangan-angkat)}
+.kaki-publik{margin-top:76px;background:linear-gradient(180deg,#073b29,#04251a)}
+body[data-rute="beranda"] .kaki-publik,body[data-rute="layanan"] .kaki-publik,body[data-rute="informasi"] .kaki-publik{margin-top:0}
+
+/* Ruang Petugas: tema sama, kepadatan kerja dipertahankan */
+.sisi{background:linear-gradient(180deg,#073b29,#04251a);border-right:2px solid rgba(217,169,47,.55)}
+.sisi nav a{border-radius:999px}
+.sisi nav a.aktif{background:linear-gradient(135deg,#f2cd67,#d9a92f);color:#2c2100}
+.dash-kepala{background:rgba(255,253,246,.96);border-bottom:2px solid rgba(217,169,47,.55)}
+.kpi .kartu,.panel{border-radius:20px}
+.kpi .sorot{background:linear-gradient(145deg,#e6f4e9,#fff3cf)}
+th{background:#e9f3e7;color:#075c38}
+.login-kepala{background:linear-gradient(125deg,#052d20,#0d5a3c)}
+
+@media (max-width:1240px) and (min-width:901px){
+  .hero-teks{max-width:500px}
+  .hero-badge-deret{right:24px;width:350px}
+}
+@media (max-width:1100px){
+  .strip-layanan{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sel-strip{border-top:1px solid rgba(111,143,121,.38)!important}
+}
+@media (max-width:900px){
+  .header-in{min-height:68px}
+  .hero-posbakum{display:flex;flex-direction:column;min-height:0;background:linear-gradient(155deg,#073b29,#0d5a3c)}
+  .hero-posbakum .hero-in{order:1;min-height:0;padding-top:34px;padding-bottom:30px}
+  .hero-teks{max-width:680px}
+  .hero-posbakum h1{font-size:clamp(36px,10vw,48px)}
+  .hero-posbakum .pengantar{font-size:16.5px}
+  .hero-posbakum .chip-status-deret{flex-direction:row}
+  .hero-posbakum .chip-status{flex:1 1 240px}
+  .hero-gambar{position:relative;inset:auto;z-index:0;order:2;height:min(112vw,520px);min-height:380px}
+  .hero-gambar img{object-position:center 78%}
+  .hero-gradasi{display:none}
+  .hero-badge-deret{display:none}
+  .strip-layanan{grid-template-columns:minmax(0,1fr);margin-top:22px}
+  .tentang-teks,.split-papan{padding:24px;border-radius:24px}
+  .banner-cta{width:calc(100% - 32px);margin:52px auto;border-radius:26px}
+  .nav-bawah{border-color:rgba(111,143,121,.45);box-shadow:0 16px 38px rgba(7,59,41,.22)}
+  .nav-bawah a.aktif{background:linear-gradient(145deg,#e6f4e9,#fff3cf)}
+}
+@media (max-width:560px){
+  .hero-posbakum .aksi-utama .btn{flex:1 1 100%}
+  .hero-posbakum .chip-status{flex-basis:100%}
+  .hero-gambar{height:430px;min-height:360px}
+  .tentang-teks,.split-papan{padding:20px}
+}
+@media (max-width:360px){
+  .hero-posbakum h1{font-size:34px}
+  .hero-lencana{font-size:11.5px;padding-inline:12px}
+}

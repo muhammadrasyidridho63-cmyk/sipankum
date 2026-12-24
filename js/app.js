@@ -1,8 +1,8 @@
-/* SIPANKUM Modern v1.2.0 — gaya referensi hijau-emas pengadilan.
+/* SIPANKUM Modern v1.3.0 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
    payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
-   dari v1.0.0. Semua data server di-escape; CMS teks biasa, bukan HTML bebas.
+   dari versi awal. Semua data server di-escape; CMS teks biasa, bukan HTML bebas.
    Jam selalu per cara dari boot; nama libur hanya dari KeteranganPublik;
    tidak ada jam berikutnya/gabungan karangan, lambang, atau foto karangan. */
 'use strict';
@@ -400,7 +400,7 @@ function saringKlaimLayanan(teks) {
   }).join(' ').trim();
 }
 /* Judul/label CMS: klaim ketersediaan yang tersaring habis diganti label
-   netral, bukan ditampilkan apa adanya (temuan QA Tania v1.2.0 #1). */
+   netral, bukan ditampilkan apa adanya (temuan QA Tania v1.3.0 #1). */
 const saringJudul = (teks, cadangan) => saringKlaimLayanan(teks || '') || cadangan;
 const kotakKonsultasiJujur = () => waSiap()
   ? `<div class="kartu panel-info" style="margin-top:18px"><h2 style="font-size:21px">Konsultasi WhatsApp</h2>
@@ -528,24 +528,32 @@ async function layarBeranda() {
   const prodeo = konten && (konten.konten || []).find(k => /prodeo/i.test((k.Kunci||'') + ' ' + (k.Judul||'')));
   const faq = konten ? (konten.faq || []).slice(0, 4) : [];
   const templateKosong = daftarDokumen ? !(daftarDokumen.template || []).length : false;
-  /* Slot foto hero: paket ini TANPA foto, markup bawaan pola saja (nol request
-     404, tidak masuk precache SW). Bila Founder memberi foto resmi: taruh
-     berkas foto resmi di folder img frontend lalu aktifkan satu baris elemen
-     foto hero (kelas hero-foto, src berversi query) di dalam .hero sebelum
-     .wrap, dan naikkan versi. Baris persisnya di laporan implementasi. */
+  const dokumenAktif = aktifNilai(set_('SAKLAR_TEMPLATE','1')) && !templateKosong;
   $('#app').innerHTML = kerangkaPublik('beranda', `
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
-    <section class="hero">
-      <div class="hero-pola" aria-hidden="true"><span class="hero-s">S</span></div>
+    <section class="hero hero-posbakum" aria-labelledby="judul-hero">
+      <picture class="hero-gambar">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.3.0">
+        <img src="./assets/hero-posbakum.webp?v=1.3.0" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+      </picture>
+      <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
-        <p class="label-seksi label-gelap">POSBAKUM PTUN PALEMBANG</p>
-        <h1 tabindex="-1">Perlu bantuan hukum? Mulai dari <em class="kata-emas">POSBAKUM</em>.</h1>
-        <p class="pengantar">Buat janji temu dengan Pos Bantuan Hukum Pengadilan Tata Usaha Negara Palembang. Pilih hari dan jam yang tersedia, lalu petugas akan memeriksa dan mengonfirmasi permohonan Anda.</p>
-        ${chipStatusHero()}
-        <div class="aksi-utama"><a class="btn btn-emas btn-besar" href="#janji">Buat Janji Temu</a>
-        <a class="btn btn-garis-putih btn-besar" href="#status">Lihat Status Janji</a></div>
-        <p class="catatan-gelap">Janji belum terkonfirmasi sampai diperiksa petugas. Simpan kode permohonan yang Anda terima.</p>
+        <div class="hero-teks">
+          <p class="hero-lencana">${ikon('timbangan')}<span>POSBAKUM PTUN Palembang</span></p>
+          <h1 id="judul-hero" tabindex="-1">Bantuan hukum, dimulai dengan <em class="kata-emas">janji yang jelas</em>.</h1>
+          <p class="pengantar">SIPANKUM membantu Anda membuat janji temu dengan Pos Bantuan Hukum Pengadilan Tata Usaha Negara Palembang, melihat status permohonan, dan menyiapkan contoh dokumen.</p>
+          ${chipStatusHero()}
+          <div class="aksi-utama"><a class="btn btn-emas btn-besar" href="#janji">Buat Janji Temu ${ikon('panah')}</a>
+          <a class="btn btn-garis-putih btn-besar" href="#status">Cek Status Janji</a></div>
+          <p class="catatan-gelap">Masyarakat tidak perlu akun. Janji belum terkonfirmasi sampai diperiksa petugas; simpan kode permohonan yang Anda terima.${dokumenAktif ? ' <a class="tautan-hero" href="#template">Lihat Contoh Dokumen</a>' : ''}</p>
+        </div>
       </div>
+      <nav class="hero-badge-deret" aria-label="Layanan cepat POSBAKUM">
+        <a class="hero-badge badge-janji" href="#janji">${ikon('kalender')}<span><b>Janji Temu</b><small>Pilih hari dan jam</small></span></a>
+        <a class="hero-badge badge-status" href="#status">${ikon('status')}<span><b>Status Janji</b><small>Periksa dengan kode</small></span></a>
+        <a class="hero-badge badge-dokumen" href="#template">${ikon('dokumen')}<span><b>Contoh Dokumen</b><small>${dokumenAktif ? 'Siapkan formatnya' : 'Lihat keterangannya'}</small></span></a>
+        <a class="hero-badge badge-konsultasi" href="#layanan">${ikon('chat')}<span><b>Konsultasi</b><small>Kenali cara layanannya</small></span></a>
+      </nav>
     </section>
     <div class="wrap">${stripLayanan(templateKosong)}
     ${blokTentangJam(konten)}
@@ -1251,7 +1259,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.2.0')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.3.0')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -1802,9 +1810,9 @@ async function stafPengguna() {
 const GRUP_PENGATURAN = [
   ['Identitas & Beranda', [
     ['NAMA_APLIKASI','Nama aplikasi'],['NAMA_LEMBAGA','Nama lembaga'],['SLOGAN','Kepanjangan / slogan'],
-    ['JUDUL_BERANDA','Judul beranda (tidak lagi menimpa H1 terkunci v1.2.0)','penuh'],['DESKRIPSI_BERANDA','Deskripsi beranda (tidak lagi menimpa penjelasan terkunci v1.2.0)','textarea'],
+    ['JUDUL_BERANDA','Judul beranda (tidak lagi menimpa H1 terkunci v1.3.0)','penuh'],['DESKRIPSI_BERANDA','Deskripsi beranda (tidak lagi menimpa penjelasan terkunci v1.3.0)','textarea'],
     ['LOGO_URL','URL lambang resmi (kosong = penanda S sementara)','penuh'],
-    ['FOOTER_TEKS','Teks footer (tidak lagi menimpa footer terkunci v1.2.0)','textarea'],['ALUR_JSON','Alur layanan (JSON [{"judul":"…","teks":"…"}])','textarea']]],
+    ['FOOTER_TEKS','Teks footer (tidak lagi menimpa footer terkunci v1.3.0)','textarea'],['ALUR_JSON','Alur layanan (JSON [{"judul":"…","teks":"…"}])','textarea']]],
   ['Saklar Fitur', [
     ['SAKLAR_JANJI_TATAP_MUKA','Janji tatap muka','saklar'],['SAKLAR_JANJI_ONLINE','Janji online','saklar'],
     ['SAKLAR_KONSULTASI','Konsultasi WhatsApp','saklar'],['SAKLAR_TEMPLATE','Contoh Dokumen','saklar'],
