@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v1.4.7 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+/* SIPANKUM Modern v1.4.8 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
    payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
@@ -491,8 +491,8 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.4.7">
-        <img src="./assets/hero-posbakum.webp?v=1.4.7" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.4.8">
+        <img src="./assets/hero-posbakum.webp?v=1.4.8" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -525,7 +525,7 @@ async function layarLayanan() {
       <div class="kepala-seksi"><p class="label-seksi">LAYANAN POSBAKUM</p><h2 id="judul-layanan2">Pilih yang Anda butuhkan</h2>
       <p class="antar">Layanan yang dapat dipakai sekarang adalah membuat janji temu datang langsung. Layanan lain ditandai apa adanya bila belum tersedia.</p></div>
       ${kartuLayanan(daftarDokumen ? !(daftarDokumen.template || []).length : false)}</section>
-    <section class="seksi" aria-labelledby="judul-cara"><div class="kepala-seksi"><p class="label-seksi">CARA BERTEMU</p><h2 id="judul-cara">Cara bertemu</h2></div><div class="cara-bertemu-satu">
+    <section class="seksi seksi-cara" aria-labelledby="judul-cara"><div class="kepala-seksi"><h2 id="judul-cara">Cara bertemu</h2></div><div class="cara-bertemu-satu">
       <div class="kartu panel-info"><h3>Datang langsung</h3><p>Datang langsung ke POSBAKUM pada hari dan jam yang Anda pilih. Permohonan diperiksa dan dikonfirmasi petugas terlebih dahulu.</p>
       ${saringKlaimLayanan(set_('PETUNJUK_TATAP_MUKA')) ? `<p class="teks-isi">${esc(saringKlaimLayanan(set_('PETUNJUK_TATAP_MUKA')))}</p>` : ''}
       <div class="aksi-janji-status aksi-cara-bertemu"><a class="btn btn-hijau" href="#janji">Buat Janji Temu</a><a class="btn btn-garis btn-status-janji" href="#status">Status Janji</a></div></div>
@@ -1205,7 +1205,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.4.7')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.4.8')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>

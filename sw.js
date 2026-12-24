@@ -1,10 +1,10 @@
-/* Service worker SIPANKUM v1.4.7 — HANYA aset statis.
+/* Service worker SIPANKUM v1.4.8 — HANYA aset statis.
    API GAS (script.google.com), cek status, dashboard, dan data pemohon
    TIDAK PERNAH di-cache di sini. Naikkan versi cache setiap rilis. */
-const CACHE = 'sipankum-v1.4.7';
-const ASET = ['./', './index.html', './css/app.css?v=1.4.7', './js/config.js?v=1.4.7',
-  './js/api.js?v=1.4.7', './js/app.js?v=1.4.7', './manifest.json',
-  './assets/hero-posbakum.webp?v=1.4.7', './assets/hero-posbakum-mobile.webp?v=1.4.7',
+const CACHE = 'sipankum-v1.4.8';
+const ASET = ['./', './index.html', './css/app.css?v=1.4.8', './js/config.js?v=1.4.8',
+  './js/api.js?v=1.4.8', './js/app.js?v=1.4.8', './manifest.json',
+  './assets/hero-posbakum.webp?v=1.4.8', './assets/hero-posbakum-mobile.webp?v=1.4.8',
   './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASET)).then(() => self.skipWaiting()));
