@@ -1,6 +1,6 @@
-/* SIPANKUM Modern v1.8.1 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
-   v1.8.1: foto profil petugas otomatis dipotong ke frame potret 4:5 di
-   browser sebelum upload, dengan kontrol zoom dan geser posisi.
+/* SIPANKUM Modern v1.8.2 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+   v1.8.2: card Konsultasi WhatsApp diadakan lagi di halaman Layanan,
+   sejajar dengan Janji Temu Datang Langsung dan Contoh Dokumen.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
    payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
@@ -139,7 +139,7 @@ function waktuTampil(t) {
   return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(':', '.') + ' WIB';
 }
 const ukuranTampil = b => { b = +b || 0; return !b ? '' : b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB'; };
-/* Gambar Struktur Organisasi (v1.8.1): admin cukup mengunggah satu gambar
+/* Gambar Struktur Organisasi (v1.8.2): admin cukup mengunggah satu gambar
    lewat struktur.gambarUpload/gambarSimpan/gambarHapus. Data struktur lama
    tidak dihapus dan tetap jadi cadangan publik bila gambar belum ada atau
    sesudah gambar dihapus. URL gambar server hanya diterima http/https.
@@ -320,7 +320,7 @@ function validasiBerkasStruktur(berkas) {
     return { galat: 'Berkas melebihi 5 MB. Kecilkan gambarnya, lalu coba lagi.' };
   return { mime };
 }
-/* ---------- Foto profil petugas (v1.8.1) ----------
+/* ---------- Foto profil petugas (v1.8.2) ----------
    Kontrak backend: publik.konten.profil hanya AKTIF urut Urutan dengan
    ProfilID, NamaTampil, Jabatan, Kelompok, KeteranganTampil, Urutan,
    FotoUrl (lh3 langsung), FotoCadanganUrl (thumbnail), FotoPenuhUrl.
@@ -329,7 +329,7 @@ function validasiBerkasStruktur(berkas) {
    nama dan jabatan tetap tampil. URL foto hanya diterima http/https. */
 const BATAS_FOTO_PROFIL = 5 * 1024 * 1024;
 const validasiBerkasFotoProfil = validasiBerkasStruktur; // JPG/PNG/WebP maks 5 MB
-/* Frame foto profil v1.8.1: potret 4:5 sama untuk pratinjau admin dan
+/* Frame foto profil v1.8.2: potret 4:5 sama untuk pratinjau admin dan
    kartu publik. Foto diproses di browser sebelum upload agar wajah tidak
    terpotong sisi kiri-kanan seperti frame landscape lama. Hasil maksimal
    1200x1500 JPEG, jauh di bawah batas backend 5 MB. */
@@ -771,6 +771,8 @@ const rincianPerubahanJadwal = (liburTampil, kelas, labelTombol) => `<details cl
       <ul>${liburTampil.map(p => `<li>${tglTampil(p.Tanggal)}${p.sampai && p.sampai !== p.Tanggal ? ' \u2013 ' + tglTampil(p.sampai) : ''} \u2014 ${esc(saringKlaimLayanan(p.KeteranganPublik || '') || JENIS_JADWAL_LABEL[p.Jenis] || 'layanan tutup')}${p.Cara && p.Cara !== 'SEMUA' ? ' (' + esc(CARA_LABEL[p.Cara] || p.Cara) + ')' : ''}</li>`).join('')}</ul></details>`;
 function kartuLayanan(templateDiketahuiKosong) {
   const janjiAktif = caraAktif('TATAP_MUKA');
+  const whatsappAktif = waSiap();
+  const wa = kartuBeranda().whatsapp;
   const templateAktif = aktifNilai(set_('SAKLAR_TEMPLATE','1')) && !templateDiketahuiKosong;
   const kartu = [
     { ikon:'kalender', aktif:janjiAktif, utama:janjiAktif,
@@ -779,6 +781,16 @@ function kartuLayanan(templateDiketahuiKosong) {
       teks:janjiAktif ? 'Pilih hari dan jam, lalu tunggu konfirmasi petugas.'
         : 'Pembuatan janji datang langsung sedang ditutup.',
       aksi:janjiAktif ? '<a class="btn btn-hijau btn-kecil" href="#janji">Buat janji</a>' : '' },
+    /* Card Konsultasi WhatsApp di halaman Layanan diadakan lagi. Teksnya
+       mengikuti pengaturan kartu yang ada; status dan tombol mengikuti
+       saklar serta nomor WhatsApp backend, sama seperti kartu beranda. */
+    { ikon:'chat', aktif:whatsappAktif,
+      status:whatsappAktif ? wa.badgeAktif : wa.badgeBelum,
+      judul:wa.judul,
+      teks:whatsappAktif ? wa.keteranganAktif : wa.keteranganBelum,
+      aksi:whatsappAktif
+        ? `<a class="btn btn-garis btn-kecil" href="${esc(tautanWA())}" target="_blank" rel="noopener" data-konsultasi="1">${ikon('chat')}${esc(wa.tombol)}</a>`
+        : `<button class="btn btn-garis btn-kecil" type="button" disabled aria-disabled="true">${ikon('chat')}${esc(wa.tombol)}</button>` },
     { ikon:'dokumen', aktif:templateAktif, status:templateAktif ? 'Dibuka' : 'Belum tersedia',
       judul:'Contoh Dokumen',
       teks:templateAktif ? 'Unduh contoh format dokumen tanpa mengisi data pribadi.'
@@ -786,11 +798,11 @@ function kartuLayanan(templateDiketahuiKosong) {
       aksi:templateAktif ? '<a class="btn btn-garis btn-kecil" href="#template">Lihat dokumen</a>'
         : '<a class="tautan-aksi" href="#template" aria-label="Lihat keterangan Contoh Dokumen">Lihat keterangan →</a>' }
   ];
-  return `<div class="layanan-dua">${kartu.map(k => `
+  return `<div class="layanan-tiga">${kartu.map(k => `
     <article class="kartu kartu-layanan ${k.utama ? 'utama' : k.aktif ? 'kartu-aktif' : 'kartu-belum'}">
       <div class="kartu-atas"><span class="ikon-lengkung" aria-hidden="true">${ikon(k.ikon)}</span>
-      <span class="lencana ${k.aktif ? 'lencana-aktif' : ''}">${k.status}</span></div>
-      <h3>${k.judul}</h3><p>${esc(k.teks)}</p>
+      <span class="lencana ${k.aktif ? 'lencana-aktif' : ''}">${esc(k.status)}</span></div>
+      <h3>${esc(k.judul)}</h3><p>${esc(k.teks)}</p>
       ${k.aksi ? `<div class="kartu-aksi">${k.aksi}</div>` : ''}
     </article>`).join('')}
   </div>`;
@@ -972,8 +984,8 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.8.1">
-        <img src="./assets/hero-posbakum.webp?v=1.8.1" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.8.2">
+        <img src="./assets/hero-posbakum.webp?v=1.8.2" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -1741,7 +1753,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.8.1')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.8.2')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -2289,7 +2301,7 @@ function pasangPanelStrukturGambar(mentah) {
   };
   segarkanKontrol(); renderPratinjau();
 }
-/* Panel Profil Petugas khusus ADMIN (v1.8.1): daftar petugas dengan foto,
+/* Panel Profil Petugas khusus ADMIN (v1.8.2): daftar petugas dengan foto,
    tambah/ubah nama-jabatan-kelompok-keterangan-urutan-status, unggah/ganti/
    hapus foto profil, dan hapus petugas. Bukan CRUD generik; admin tidak
    lagi mengisi ID foto Drive manual. */
