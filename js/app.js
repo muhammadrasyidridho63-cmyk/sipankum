@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v1.6.1 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+/* SIPANKUM Modern v1.7.0 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
    payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
@@ -137,6 +137,43 @@ function waktuTampil(t) {
   return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(':', '.') + ' WIB';
 }
 const ukuranTampil = b => { b = +b || 0; return !b ? '' : b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB'; };
+/* Gambar Struktur Organisasi (v1.7.0): admin cukup mengunggah satu gambar
+   lewat struktur.gambarUpload/gambarSimpan/gambarHapus. Data struktur lama
+   tidak dihapus dan tetap jadi cadangan publik bila gambar belum ada atau
+   sesudah gambar dihapus. URL gambar server hanya diterima http/https. */
+const ALT_STRUKTUR_BAWAAN = 'Struktur Organisasi POSBAKUM PTUN Palembang';
+const BATAS_GAMBAR_STRUKTUR = { judul: 120, alt: 200, ukuran: 5 * 1024 * 1024 };
+function urlGambarAman(nilai) {
+  const teks = String(nilai == null ? '' : nilai).trim();
+  if (!teks) return '';
+  try {
+    const u = new URL(teks);
+    return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : '';
+  } catch (e) { return ''; }
+}
+function strukturGambarDari(mentah) {
+  const g = mentah && typeof mentah === 'object' && !Array.isArray(mentah) ? mentah : {};
+  const teks = (v, batas) => String(v == null ? '' : v).trim().slice(0, batas);
+  return { fileId: teks(g.fileId, 200), url: urlGambarAman(g.url),
+    alt: teks(g.alt, BATAS_GAMBAR_STRUKTUR.alt), judul: teks(g.judul, BATAS_GAMBAR_STRUKTUR.judul) };
+}
+/* Validasi klien sebelum upload: ekstensi + mime harus sejalan, maks 5 MB.
+   Server tetap memeriksa ulang; ini hanya agar admin cepat tahu salahnya. */
+function validasiBerkasStruktur(berkas) {
+  if (!berkas) return { galat: 'Pilih berkas gambar dulu.' };
+  const cocok = /\.(jpe?g|png|webp)$/i.exec(String(berkas.name || ''));
+  if (!cocok) return { galat: 'Hanya berkas JPG, PNG, atau WebP yang diterima.' };
+  const ekstensi = cocok[1].toLowerCase();
+  const mime = ekstensi === 'png' ? 'image/png' : ekstensi === 'webp' ? 'image/webp' : 'image/jpeg';
+  const mimeBerkas = String(berkas.type || '').toLowerCase();
+  const mimeSama = !mimeBerkas || mimeBerkas === mime ||
+    (mime === 'image/jpeg' && mimeBerkas === 'image/jpg');
+  if (!mimeSama) return { galat: 'Jenis berkas tidak sesuai ekstensinya. Gunakan berkas JPG, PNG, atau WebP asli.' };
+  if (!berkas.size) return { galat: 'Berkas gambar kosong. Pilih berkas lain.' };
+  if (berkas.size > BATAS_GAMBAR_STRUKTUR.ukuran)
+    return { galat: 'Berkas melebihi 5 MB. Kecilkan gambarnya, lalu coba lagi.' };
+  return { mime };
+}
 function toast(pesan, galat) {
   $('#lapis-toast').innerHTML = `<div class="toast${galat ? ' galat' : ''}">${esc(pesan)}</div>`;
   clearTimeout(toast._t); toast._t = setTimeout(() => { $('#lapis-toast').innerHTML = ''; }, galat ? 8000 : 4500);
@@ -592,8 +629,8 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.6.1">
-        <img src="./assets/hero-posbakum.webp?v=1.6.1" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.7.0">
+        <img src="./assets/hero-posbakum.webp?v=1.7.0" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -1275,16 +1312,26 @@ async function layarProfilPetugas() {
     </div>
   `, { bleed: true });
 }
+function blokStrukturOrganisasi(d) {
+  const gambar = strukturGambarDari(d && d.strukturGambar);
+  if (gambar.url) return `<figure class="kartu struktur-gambar-kartu">
+      ${gambar.judul ? `<h2 class="struktur-gambar-judul">${esc(gambar.judul)}</h2>` : ''}
+      <a class="struktur-gambar-tautan" href="${esc(gambar.url)}" target="_blank" rel="noopener noreferrer" aria-label="Buka gambar struktur organisasi ukuran penuh di tab baru"><img class="struktur-gambar" src="${esc(gambar.url)}" alt="${esc(gambar.alt || ALT_STRUKTUR_BAWAAN)}" decoding="async"></a>
+      <figcaption class="catatan struktur-gambar-keterangan">Klik gambar untuk membuka ukuran penuh di tab baru.</figcaption>
+    </figure>`;
+  /* Belum ada gambar: data struktur lama tetap ditampilkan apa adanya. */
+  const struktur = ((d && d.struktur) || []).slice().sort((a,b) => (+a.Urutan||0) - (+b.Urutan||0));
+  if (struktur.length) return `<div class="struktur" style="margin-top:0">
+      ${struktur.map(x => `<div class="kartu jabatan"><div class="inisial" aria-hidden="true">${esc(String(x.Jabatan||'?').trim().charAt(0))}</div>
+        <b>${esc(saringJudul(x.Jabatan, 'Petugas POSBAKUM'))}</b><span>${esc([x.NamaTampil, saringKlaimLayanan(x.Kelompok || '')].filter(Boolean).join(' · '))}</span></div>`).join('')}</div>`;
+  return kosongKotak('Struktur organisasi belum ditampilkan', 'Struktur organisasi POSBAKUM belum ditampilkan di aplikasi ini.');
+}
 async function layarStrukturOrganisasi() {
   const d = await API.panggil('publik.konten', {});
-  const struktur = (d.struktur || []).slice().sort((a,b) => (+a.Urutan||0) - (+b.Urutan||0));
   $('#app').innerHTML = kerangkaPublik('struktur-organisasi', `
     ${judulLayar('POSBAKUM PTUN PALEMBANG','Struktur Organisasi','Susunan petugas Pos Bantuan Hukum (POSBAKUM) Pengadilan Tata Usaha Negara Palembang.', 'band-pendek')}
     <div class="wrap isi-halaman">
-    ${struktur.length ? `<div class="struktur" style="margin-top:0">
-      ${struktur.map(x => `<div class="kartu jabatan"><div class="inisial" aria-hidden="true">${esc(String(x.Jabatan||'?').trim().charAt(0))}</div>
-        <b>${esc(saringJudul(x.Jabatan, 'Petugas POSBAKUM'))}</b><span>${esc([x.NamaTampil, saringKlaimLayanan(x.Kelompok || '')].filter(Boolean).join(' · '))}</span></div>`).join('')}</div>`
-      : kosongKotak('Struktur organisasi belum ditampilkan', 'Struktur organisasi POSBAKUM belum ditampilkan di aplikasi ini.')}
+    ${blokStrukturOrganisasi(d)}
     ${blokKontak()}
     </div>
   `, { bleed: true });
@@ -1334,7 +1381,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.6.1')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.7.0')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -1751,6 +1798,135 @@ async function stafKonten() {
     `<div class="isi-pad">${panelCrud(konten)}${panelCrud(faq)}</div>`);
   pasangKeluar(); pasangCrud([konten, faq]);
 }
+/* Panel Struktur Organisasi khusus ADMIN: cukup upload satu gambar.
+   PETUGAS tidak diberi kontrol apa pun di sini (menu Profil & Struktur
+   sendiri juga khusus admin lewat MENU_STAF + HANYA_ADMIN). */
+function panelStrukturGambar(mentah) {
+  if (!admin_()) return `<section class="kartu panel panel-struktur-gambar" style="margin-top:16px">
+    <div class="panel-kepala"><h2>Struktur Organisasi</h2></div>
+    <div class="panel-isi"><p class="catatan">Pengaturan gambar struktur organisasi khusus admin.</p></div>
+  </section>`;
+  const g = strukturGambarDari(mentah);
+  return `<section class="kartu panel panel-struktur-gambar" id="panel-struktur-gambar" style="margin-top:16px">
+    <div class="panel-kepala"><h2>Struktur Organisasi</h2></div>
+    <div class="panel-isi">
+      <p class="catatan">Cukup unggah satu gambar struktur organisasi (JPG, PNG, atau WebP, maks 5 MB) untuk ditampilkan di halaman publik. Data struktur lama tidak dihapus; bila gambar dihapus, halaman publik kembali menampilkan data lama bila masih ada.</p>
+      <div id="sg-pratinjau" class="sg-pratinjau" aria-live="polite"></div>
+      <div class="field"><label for="sg-berkas">Berkas gambar (JPG, PNG, atau WebP, maks 5 MB)</label>
+        <input id="sg-berkas" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+        <p class="bantuan" id="sg-berkas-info">Pratinjau berkas terpilih tampil sebelum diunggah.</p></div>
+      <div class="field"><label for="sg-judul">Judul gambar <span class="opsional">(opsional, maks 120 karakter)</span></label>
+        <input id="sg-judul" maxlength="120" value="${esc(g.judul)}"></div>
+      <div class="field"><label for="sg-alt">Teks alternatif <span class="opsional">(opsional, maks 200 karakter)</span></label>
+        <input id="sg-alt" maxlength="200" value="${esc(g.alt)}" placeholder="${esc(ALT_STRUKTUR_BAWAAN)}">
+        <p class="bantuan">Keterangan gambar untuk pembaca layar. Kosong berarti memakai teks bawaan.</p></div>
+      <div id="sg-galat"></div>
+      <div class="deret sg-aksi">
+        <button type="button" class="btn btn-hijau" id="sg-upload" data-label-proses="Mengunggah…">${g.url ? 'Ganti Gambar' : 'Upload Gambar'}</button>
+        <button type="button" class="btn btn-garis" id="sg-simpan-teks" data-label-proses="Menyimpan…">Simpan Teks</button>
+        <button type="button" class="btn btn-merah" id="sg-hapus" data-label-proses="Menghapus…" ${g.url ? '' : 'disabled'}>Hapus Gambar</button>
+      </div>
+    </div>
+  </section>`;
+}
+function pasangPanelStrukturGambar(mentah) {
+  if (!admin_() || !$('#panel-struktur-gambar')) return;
+  let gambar = strukturGambarDari(mentah);
+  let urlLokal = '';
+  const wadah = $('#sg-pratinjau'), berkasEl = $('#sg-berkas'), judulEl = $('#sg-judul'),
+    altEl = $('#sg-alt'), galatEl = $('#sg-galat'), infoEl = $('#sg-berkas-info'),
+    tombolUpload = $('#sg-upload'), tombolSimpan = $('#sg-simpan-teks'), tombolHapus = $('#sg-hapus');
+  const infoBawaan = 'Pratinjau berkas terpilih tampil sebelum diunggah.';
+  const tampilGalat = pesan => { galatEl.innerHTML = pesan ? galatKotak(new Error(pesan), false) : ''; };
+  const bersihkanLokal = () => { if (urlLokal) { URL.revokeObjectURL(urlLokal); urlLokal = ''; } };
+  const renderPratinjau = () => {
+    if (urlLokal) {
+      wadah.innerHTML = `<figure class="sg-figure"><img class="sg-gambar" src="${esc(urlLokal)}" alt="${esc(altEl.value.trim() || ALT_STRUKTUR_BAWAAN)}">
+        <figcaption class="catatan">Pratinjau berkas terpilih — belum diunggah.</figcaption></figure>`;
+      return;
+    }
+    wadah.innerHTML = gambar.url
+      ? `<figure class="sg-figure"><a class="struktur-gambar-tautan" href="${esc(gambar.url)}" target="_blank" rel="noopener noreferrer" aria-label="Buka gambar struktur organisasi ukuran penuh di tab baru"><img class="sg-gambar" src="${esc(gambar.url)}" alt="${esc(gambar.alt || ALT_STRUKTUR_BAWAAN)}" decoding="async"></a>
+        <figcaption class="catatan">${gambar.judul ? esc(gambar.judul) + ' · ' : ''}Klik gambar untuk membuka ukuran penuh di tab baru.</figcaption></figure>`
+      : '<p class="catatan sg-kosong">Belum ada gambar struktur organisasi. Halaman publik menampilkan data struktur lama bila masih ada.</p>';
+  };
+  const segarkanKontrol = () => {
+    tombolUpload.textContent = gambar.url ? 'Ganti Gambar' : 'Upload Gambar';
+    tombolHapus.disabled = !gambar.url;
+  };
+  /* Sesudah berhasil panel diperbarui di tempat (tanpa reload penuh);
+     cache publik ikut disegarkan lewat _sesudah di API.sesudahHalaman,
+     dan objek cache publik lokal diselaraskan bila masih terbaca. */
+  const terapkanHasil = (hasil, pesan) => {
+    gambar = strukturGambarDari(hasil && hasil.gambar ? hasil.gambar : gambar);
+    const publik = API.dariCache('publik.konten', {});
+    if (publik) publik.strukturGambar = Object.assign({}, gambar);
+    bersihkanLokal();
+    berkasEl.value = ''; infoEl.textContent = infoBawaan;
+    judulEl.value = gambar.judul; altEl.value = gambar.alt;
+    tampilGalat(''); segarkanKontrol(); renderPratinjau(); toast(pesan);
+  };
+  const teksSah = () => {
+    const teks = { judul: judulEl.value.trim(), alt: altEl.value.trim() };
+    if (teks.judul.length > BATAS_GAMBAR_STRUKTUR.judul) {
+      tampilGalat('Judul gambar melebihi 120 karakter.'); judulEl.focus(); return null;
+    }
+    if (teks.alt.length > BATAS_GAMBAR_STRUKTUR.alt) {
+      tampilGalat('Teks alternatif melebihi 200 karakter.'); altEl.focus(); return null;
+    }
+    return teks;
+  };
+  berkasEl.onchange = () => {
+    tampilGalat(''); bersihkanLokal();
+    const f = berkasEl.files && berkasEl.files[0];
+    if (!f) { infoEl.textContent = infoBawaan; renderPratinjau(); return; }
+    const v = validasiBerkasStruktur(f);
+    if (v.galat) {
+      berkasEl.value = ''; infoEl.textContent = infoBawaan;
+      renderPratinjau(); tampilGalat(v.galat); return;
+    }
+    urlLokal = URL.createObjectURL(f);
+    infoEl.textContent = f.name + ' · ' + ukuranTampil(f.size) + ' — belum diunggah.';
+    renderPratinjau();
+  };
+  tombolUpload.onclick = async () => {
+    const f = berkasEl.files && berkasEl.files[0];
+    const v = validasiBerkasStruktur(f);
+    if (v.galat) { tampilGalat(v.galat); berkasEl.focus(); return; }
+    const teks = teksSah(); if (!teks) return;
+    tampilGalat('');
+    try {
+      const base64 = await new Promise((ok, no) => { const r = new FileReader();
+        r.onload = () => ok(String(r.result).split(',')[1] || '');
+        r.onerror = () => no(new Error('Berkas gambar tidak dapat dibaca. Pilih berkas lain.'));
+        r.readAsDataURL(f); });
+      const hasil = await sibuk(tombolUpload, () => API.panggil('struktur.gambarUpload',
+        { namaFile: f.name, mime: v.mime, base64, alt: teks.alt, judul: teks.judul }));
+      terapkanHasil(hasil, 'Gambar struktur organisasi terunggah.');
+    } catch (e) { tampilGalat((e && e.message) || 'Gambar belum dapat diunggah. Coba lagi.'); }
+  };
+  tombolSimpan.onclick = async () => {
+    const teks = teksSah(); if (!teks) return;
+    tampilGalat('');
+    try {
+      const hasil = await sibuk(tombolSimpan, () => API.panggil('struktur.gambarSimpan', teks));
+      terapkanHasil(hasil, 'Judul dan teks alternatif tersimpan.');
+    } catch (e) { tampilGalat((e && e.message) || 'Teks belum dapat disimpan. Coba lagi.'); }
+  };
+  tombolHapus.onclick = async () => {
+    if (!gambar.url) return;
+    const setuju = await konfirmasi('Hapus gambar struktur organisasi?',
+      'Gambar akan dihapus dari halaman publik. Data struktur lama tidak dihapus dan akan tampil lagi di halaman publik bila masih ada.',
+      'Ya, Hapus Gambar', 'Tidak Jadi');
+    if (!setuju) return;
+    tampilGalat('');
+    try {
+      const hasil = await sibuk(tombolHapus, () => API.panggil('struktur.gambarHapus', {}));
+      terapkanHasil(hasil, 'Gambar struktur organisasi dihapus.');
+    } catch (e) { tampilGalat((e && e.message) || 'Gambar belum dapat dihapus. Coba lagi.'); }
+  };
+  segarkanKontrol(); renderPratinjau();
+}
 async function stafProfil() {
   const d = await API.panggil('profil.listStaf', {});
   const profil = { id:'profil', judul:'Profil Petugas Tampil', items:d.profil || [],
@@ -1761,15 +1937,9 @@ async function stafProfil() {
       {k:'FotoDriveID',label:'ID foto Drive (bila diizinkan)'},{k:'Urutan',label:'Urutan',jenis:'number'},
       {k:'Status',label:'Status',jenis:'select',opsi:OPSI_STATUS_DRAF} ],
     simpan: data => API.panggil('profil.simpan', { jenis:'PROFIL', data }) };
-  const struktur = { id:'struktur', judul:'Struktur Organisasi', items:d.struktur || [],
-    kolom: [['Jabatan','Jabatan',r=>'<b>'+esc(r.Jabatan)+'</b>'],['NamaTampil','Nama'],['Kelompok','Kelompok'],['Urutan','Urutan'],['Status','Status']],
-    fields: [ {k:'Jabatan',label:'Jabatan',wajib:true},{k:'NamaTampil',label:'Nama tampil'},
-      {k:'IndukID',label:'ID jabatan induk (boleh kosong)'},{k:'Kelompok',label:'Kelompok'},
-      {k:'Urutan',label:'Urutan',jenis:'number'},{k:'Status',label:'Status',jenis:'select',opsi:OPSI_STATUS_DRAF} ],
-    simpan: data => API.panggil('profil.simpan', { jenis:'STRUKTUR', data }) };
-  $('#app').innerHTML = kerangkaStaf('profil','Profil & Struktur','Teks responsif, bukan satu gambar besar.',
-    `<div class="isi-pad">${panelCrud(profil)}${panelCrud(struktur)}</div>`);
-  pasangKeluar(); pasangCrud([profil, struktur]);
+  $('#app').innerHTML = kerangkaStaf('profil','Profil & Struktur','Profil petugas dan gambar struktur organisasi yang tampil ke publik.',
+    `<div class="isi-pad">${panelCrud(profil)}${panelStrukturGambar(d.strukturGambar)}</div>`);
+  pasangKeluar(); pasangCrud([profil]); pasangPanelStrukturGambar(d.strukturGambar);
 }
 
 async function stafCrm() {
@@ -1927,10 +2097,12 @@ const GRUP_PENGATURAN = [
 async function stafPengaturan() {
   const [d, matriks] = await Promise.all([API.panggil('pengaturan.get', {}), API.panggil('notif.matriks', {})]);
   const settings = d.settings || {};
-  /* HEADER_JSON dan LOGO_URL diatur di Pengaturan Header, bukan di sini;
-     keduanya dikenal agar tidak muncul lagi sebagai pengaturan ekstra. */
+  /* HEADER_JSON dan LOGO_URL diatur di Pengaturan Header, KARTU_BERANDA_JSON
+     di Pengaturan Kartu Beranda, dan STRUKTUR_GAMBAR_JSON lewat panel gambar
+     Struktur Organisasi — bukan di sini; semuanya dikenal agar tidak muncul
+     lagi sebagai pengaturan ekstra. */
   const dikenal = new Set(GRUP_PENGATURAN.flatMap(g => g[1].map(f => f[0]))
-    .concat(['KARTU_BERANDA_JSON', 'HEADER_JSON', 'LOGO_URL']));
+    .concat(['KARTU_BERANDA_JSON', 'HEADER_JSON', 'LOGO_URL', 'STRUKTUR_GAMBAR_JSON']));
   const ekstra = Object.keys(settings).filter(k => !dikenal.has(k));
   const grup = ekstra.length ? GRUP_PENGATURAN.concat([['Pengaturan Lain dari Server', ekstra.map(k => [k, k])]]) : GRUP_PENGATURAN;
   const rahasia = (d.rahasia || {}).FONNTE_TOKEN || {};
@@ -2363,8 +2535,12 @@ API.sesudahHalaman = action => {
   if (/^(auth\.|janji\.(buat|batalPublik|jadwalUlangPublik|tanggapiUsulan)|migrasi\.|sistem\.)/.test(action)) return undefined;
   const daftar = dataHalaman(namaRute()).slice();
   // Tulisan admin dapat mengubah tampilan publik: segarkan boot dalam panggilan yang sama.
-  if (/^(pengaturan|konten|profil|kategori|template|jadwal|rahasia|notif)\./.test(action)
+  if (/^(pengaturan|konten|profil|struktur|kategori|template|jadwal|rahasia|notif)\./.test(action)
       && !daftar.some(x => x[0] === 'publik.boot')) daftar.push(['publik.boot', {}]);
+  // Gambar struktur tampil di halaman publik: segarkan konten publik lokal
+  // dalam panggilan yang sama agar tidak menunggu cache basi.
+  if (/^struktur\./.test(action) && !daftar.some(x => x[0] === 'publik.konten'))
+    daftar.push(['publik.konten', {}]);
   return daftar.length ? daftar : undefined;
 };
 const niatTerakhir = {};
