@@ -1,4 +1,6 @@
-/* SIPANKUM Modern v2.1.3 — tipografi footer dirapikan (blok akhir berkas);
+/* SIPANKUM Modern v2.2.0 — dashboard Ruang Petugas (blok akhir berkas:
+   sidebar/bilah atas/KPI/grafik/kalender hijau-emas, terang+gelap,
+   rel ikon tablet, laci menu HP); sebelumnya tipografi footer;
    gaya referensi hijau-emas pengadilan:
    kop putih lengket, hero pola hijau-emas + S raksasa,
    strip overlap, seksi serif berlabel emas, banner CTA, footer kaya.
@@ -1676,7 +1678,7 @@ body[data-rute="beranda"] .strip-layanan.strip-jumlah-4{grid-template-columns:re
    tinggi yang sama. Tombol utama Buat janji tetap hijau agar aksi utama
    mudah dikenali; Status Janji tetap tombol sekunder di sampingnya. */
 .strip-layanan,.layanan-tiga{align-items:stretch}
-/* v2.1.3: latar/border/bayangan krem HANYA tema terang (scope
+/* v2.2.0: latar/border/bayangan krem HANYA tema terang (scope
    html:not gelap), agar aturan gelap di bawah tidak lagi kalah
    perang !important (card WA/Dokumen krem dengan
    teks putih pada tema gelap). Nilai terang persis sama seperti
@@ -1854,7 +1856,7 @@ html:not([data-tema="gelap"]) .kartu-layanan.kartu-belum .ikon-lengkung{
 .hero-posbakum .pengantar{max-width:min(52ch,100%);overflow-wrap:break-word}
 @media(max-width:560px){.hero-posbakum h1{font-size:clamp(32px,10vw,40px);line-height:1.08}.hero-posbakum .pengantar{font-size:16px;line-height:1.58}}
 
-/* v2.1.3 Turbo: bilah progres klik menu — umpan balik seketika selagi
+/* v2.2.0 Turbo: bilah progres klik menu — umpan balik seketika selagi
    data menu baru diambil; hilang begitu render selesai. */
 body[data-memuat="1"]::after{content:"";position:fixed;inset:0 auto auto 0;height:3px;width:40%;
   background:linear-gradient(90deg,var(--utama,#0b3d2a),#c9a227);z-index:9999;pointer-events:none;
@@ -1862,13 +1864,13 @@ body[data-memuat="1"]::after{content:"";position:fixed;inset:0 auto auto 0;heigh
 @keyframes bilah-memuat{from{transform:translateX(-60%)}to{transform:translateX(220%)}}
 @media (prefers-reduced-motion:reduce){body[data-memuat="1"]::after{animation:none;width:100%}}
 
-/* v2.1.3 logo SI-PANKUM: simbol transparan tanpa kotak huruf S;
+/* v2.2.0 logo SI-PANKUM: simbol transparan tanpa kotak huruf S;
    wadah lama (header/footer/login/bilah/pratinjau) menentukan ukuran. */
 .penanda.penanda-logo{border:0;background:transparent;box-shadow:none;overflow:visible}
 .penanda.penanda-logo img{width:100%;height:100%;object-fit:contain;background:transparent}
 .merek .penanda.penanda-logo,.pratinjau-header .penanda.penanda-logo{background:transparent}
 
-/* ================= tema terang/gelap v2.1.3 =================
+/* ================= tema terang/gelap v2.2.0 =================
    Tombol tema di kanan atas header, dekat Masuk Petugas. Tema terang
    persis tampilan hijau-emas sebelumnya; tema gelap memakai latar
    hijau sangat tua, card gelap, teks terang, aksen emas. Pilihan
@@ -1904,7 +1906,7 @@ body[data-memuat="1"]::after{content:"";position:fixed;inset:0 auto auto 0;heigh
   body,.kop,.kartu,.modal,.nav-bawah,.dash-kepala,
   .field input,.field select,.field textarea,.kotak-cari input{
     transition:background-color .25s ease,color .25s ease,border-color .25s ease}
-  /* v2.1.3: transisi card digabung agar hover (transform/bayangan)
+  /* v2.2.0: transisi card digabung agar hover (transform/bayangan)
      tidak hilang tertimpa transisi ganti tema. */
   .sel-strip,.kartu-layanan{
     transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease,background-color .25s ease,color .25s ease}
@@ -2115,7 +2117,7 @@ html[data-tema="gelap"] .sisi{background:linear-gradient(180deg,#052015,#03170f)
 /* Footer tetap hijau tua, diperdalam pada tema gelap */
 html[data-tema="gelap"] .kaki-publik{background:linear-gradient(180deg,#052015,#03170f)}
 
-/* ================= perbaikan v2.1.3 (audit Laras) =================
+/* ================= perbaikan v2.2.0 (audit Laras) =================
    1) Card layanan satu set di kedua tema: latar krem terang hanya
       untuk tema terang; tema gelap selalu card hijau tua dengan teks
       terang terbaca (beranda 4 card, Layanan 3 card, aktif maupun
@@ -2216,7 +2218,7 @@ html[data-tema="gelap"] .tombol-tema{
   html[data-tema="gelap"] .kartu-layanan:hover{transform:none}
 }
 
-/* ================= tipografi footer v2.1.3 (penilaian Laras) =================
+/* ================= tipografi footer v2.2.0 (penilaian Laras) =================
    Font sistem dipertahankan tanpa unduhan baru: brand SI-PANKUM saja
    memakai serif, semua teks footer lain sans sistem. Perbaikan pada
    skala/ritme: hierarki ukuran-jarak jelas, baseline brand sejajar
@@ -2318,4 +2320,198 @@ html[data-tema="gelap"] .tombol-tema{
   .kaki-bawah{padding-bottom:32px}
   .kaki-publik{padding-bottom:104px}
   body[data-rute="janji"] .kaki-publik{padding-bottom:0}
+}
+
+/* ================= dashboard Ruang Petugas v2.2.0 (Laras) =================
+   Shell sidebar+topbar semua rute staf. Sidebar 264px desktop, 224px
+   tablet, drawer HP. Token hijau-emas yang ada; tema gelap memakai
+   token gelap yang ada. Panel radius 20px, bayangan lembut, target
+   sentuh >=44px, fokus terlihat. Prinsip layout referensi saja:
+   tanpa merek/teks/angka contohnya. */
+.dash{grid-template-columns:264px minmax(0,1fr);min-height:100dvh;align-items:start}
+.sisi{position:sticky;top:0;height:100dvh;z-index:45}
+.sisi-kop{display:flex;gap:12px;align-items:flex-start;padding:20px 18px 16px}
+.sisi-kop .penanda{width:44px;height:44px;flex:none}
+.sisi-kop-teks{min-width:0}
+.sisi-kop .nama{margin-top:0;font-size:22px;line-height:1.15}
+.sisi-kop .unit{font-size:13.5px;font-weight:700;color:var(--emas-terang,#f0c75e)}
+.sisi-kop .lembaga{margin-top:4px;font-size:11.5px}
+.pil-versi{margin-left:auto;flex:none;background:rgba(227,179,65,.16);color:var(--emas-terang,#f0c75e);
+  border:1px solid rgba(227,179,65,.5);min-height:28px;padding:2px 9px;font-size:12px}
+.sisi nav{display:grid;flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 12px 16px;gap:3px;align-content:start}
+.sisi-grup{margin:16px 12px 6px;font-size:11px;font-weight:800;letter-spacing:.14em;
+  text-transform:uppercase;color:#9db8a8}
+.sisi-grup:first-child{margin-top:2px}
+.sisi nav a{border-radius:14px;padding:11px 14px;min-height:48px}
+.sisi nav a.aktif{background:linear-gradient(135deg,#128052,#0b5c38);color:#fff;
+  box-shadow:inset 4px 0 0 var(--emas),inset 0 0 0 1px rgba(242,205,103,.45),0 8px 18px rgba(0,0,0,.22)}
+.sisi nav a.aktif .ic{color:var(--emas-terang,#f0c75e)}
+.sisi-bawah{margin-top:auto;border-top:1px solid rgba(255,255,255,.16);padding:14px 12px 16px;display:grid;gap:4px}
+.profil-petugas{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 12px;
+  border-radius:16px;text-decoration:none;color:#fff;background:rgba(255,255,255,.07);
+  border:1px solid rgba(227,179,65,.35)}
+.profil-petugas:hover{background:rgba(255,255,255,.12)}
+.profil-petugas.aktif{box-shadow:inset 0 0 0 2px var(--emas)}
+.profil-teks{display:grid;min-width:0;line-height:1.3}
+.profil-teks b{font-size:15px;overflow-wrap:anywhere}
+.profil-teks small{font-size:12.5px;color:#c3d2c8;overflow-wrap:anywhere}
+.profil-panah{margin-left:auto;color:var(--emas-terang,#f0c75e);display:grid;place-items:center}
+.profil-panah .ic{width:18px;height:18px}
+.avatar-petugas{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;
+  background:linear-gradient(145deg,#128052,#073b29);border:2px solid rgba(242,205,103,.75);
+  color:#fff;font-weight:800;font-size:15px;letter-spacing:.02em}
+.avatar-petugas.kecil{width:40px;height:40px;font-size:13.5px}
+.sisi-tautan{display:flex;gap:12px;align-items:center;min-height:48px;padding:11px 14px;
+  border-radius:14px;color:#dbe6de;font-size:15px;font-weight:600;text-decoration:none}
+.sisi-tautan:hover{background:rgba(255,255,255,.08);color:#fff}
+.sisi-tautan.keluar{color:var(--emas-terang,#f0c75e)}
+.sisi a:focus-visible,.kal-sel:focus-visible,.kpi-kartu:focus-visible{outline:3px solid var(--emas);outline-offset:2px}
+.sisi-latar{position:fixed;inset:0;background:rgba(4,31,22,.55);z-index:55}
+@media (min-width:701px){.sisi-latar{display:none}}
+
+/* Bilah atas: pencarian, fungsi halaman, lonceng, tema, identitas */
+.dash-isi{background:var(--latar);padding-bottom:52px}
+.bilah-atas{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:14px 28px;background:var(--kartu);border-bottom:1px solid var(--garis);
+  box-shadow:0 6px 20px rgba(15,46,34,.06)}
+.tombol-menu-petugas{display:none;align-items:center;justify-content:center;width:48px;height:48px;flex:none;
+  border-radius:14px;border:2px solid var(--garis-kuat);background:var(--kartu);color:var(--tautan);cursor:pointer}
+.cari-petugas{display:flex;align-items:center;gap:8px;flex:1 1 280px;max-width:560px;min-width:0;
+  padding:4px 4px 4px 16px;border:2px solid var(--garis-kuat);border-radius:999px;background:var(--kartu)}
+.cari-petugas:focus-within{border-color:var(--tautan);box-shadow:0 0 0 3px rgba(217,169,47,.45)}
+.cari-petugas .ic{color:var(--redup);width:20px;height:20px}
+.cari-petugas input{flex:1;min-width:0;min-height:44px;border:0;outline:0;background:transparent;
+  color:var(--tinta);font:inherit;font-size:16px}
+.cari-petugas .btn{min-height:44px;border-radius:999px;padding:8px 20px}
+.bilah-atas-kanan{margin-left:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tombol-lonceng{position:relative;display:inline-flex;align-items:center;justify-content:center;
+  width:48px;height:48px;flex:none;border-radius:50%;border:2px solid var(--garis-kuat);
+  background:var(--kartu);color:var(--tautan);text-decoration:none}
+.tombol-lonceng:hover{background:var(--hijau-muda)}
+.badge-lonceng{position:absolute;top:-5px;right:-5px;margin:0;border:2px solid var(--kartu)}
+.identitas-petugas{display:flex;align-items:center;gap:10px;min-width:0}
+.identitas-teks{display:grid;line-height:1.25;min-width:0}
+.identitas-teks b{font-size:15px;overflow-wrap:anywhere}
+.identitas-teks small{font-size:12.5px;color:var(--redup);font-weight:700;letter-spacing:.04em}
+.dash-kepala{background:transparent;border-bottom:0;padding:24px 28px 4px;align-items:flex-start}
+.dash-kepala h1{font-size:29px}
+.dash-kepala .ms{margin-left:auto;padding-top:8px}
+.dash-isi .kpi,.dash-isi .dash-kisi{margin-left:28px;margin-right:28px}
+.dash-isi .isi-pad{margin:20px 28px 0}
+
+/* KPI tautan saringan */
+.kpi{gap:16px}
+.kpi-kartu{position:relative;display:grid;align-content:start;padding:20px;border-radius:20px;
+  box-shadow:0 8px 26px rgba(7,59,41,.07);text-decoration:none;color:var(--tinta)}
+a.kpi-kartu:hover{border-color:var(--utama);box-shadow:0 14px 34px rgba(7,59,41,.13)}
+.kpi-ikon{position:absolute;top:16px;right:16px;width:44px;height:44px;display:grid;place-items:center;
+  border-radius:14px;background:var(--hijau-muda);color:var(--tautan);
+  border:1px solid rgba(217,169,47,.45)}
+.kpi-ikon .ic{width:22px;height:22px}
+.kpi-kartu .label{padding-right:52px}
+.kpi-kartu .nilai{font-variant-numeric:tabular-nums}
+.dash-kisi-utama{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:start}
+.dash-kolom{display:grid;gap:16px;align-content:start;min-width:0}
+.dash .panel{border-radius:20px;box-shadow:0 8px 26px rgba(7,59,41,.07)}
+.dash .panel-kepala{background:transparent;padding:18px 20px 14px}
+.dash .panel-kepala h2{font-size:19px}
+
+/* Grafik kapasitas batang CSS + tabel alternatif */
+.grafik-kapasitas{display:grid;gap:6px}
+.kap-baris{display:grid;grid-template-columns:104px minmax(0,1fr) 104px;gap:14px;align-items:center;
+  min-height:44px;font-size:14.5px}
+.kap-jam b{font-variant-numeric:tabular-nums}
+.kap-jam small{display:block;color:var(--redup);font-size:12.5px;line-height:1.3}
+.kap-rel{position:relative;height:14px;background:var(--hijau-muda);border-radius:999px}
+.kap-rel i{display:block;height:100%;min-width:0;border-radius:999px;
+  background:linear-gradient(90deg,#128052,#0b5c38)}
+.kap-rel i.penuh{background:linear-gradient(90deg,#d9a92f,#b9821c)}
+.kap-rel em{position:absolute;top:-4px;width:3px;height:22px;border-radius:2px;background:var(--emas);
+  transform:translateX(-50%)}
+.kap-nilai{text-align:right;color:var(--redup);font-weight:600}
+.tabel-alternatif{margin-top:14px;border-top:1px solid var(--garis)}
+.tabel-alternatif summary{display:flex;align-items:center;min-height:48px;cursor:pointer;
+  font-weight:700;color:var(--tautan);font-size:15px}
+
+/* Daftar janji terdekat & perhatian */
+.daftar-janji,.daftar-perhatian{list-style:none;margin:0;padding:0}
+.daftar-janji li{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--garis)}
+.daftar-janji li:last-child{border-bottom:0}
+.janji-teks{flex:1;min-width:0;display:grid;line-height:1.4}
+.janji-teks b{overflow-wrap:anywhere}
+.janji-teks small{color:var(--redup);font-size:13.5px;overflow-wrap:anywhere}
+.daftar-perhatian{display:grid;gap:6px}
+.daftar-perhatian li{display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--garis)}
+.daftar-perhatian li:last-child{border-bottom:0}
+.perhatian-ikon{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:14px;
+  background:var(--pil-tutup-latar);color:var(--pil-tutup-teks);border:1px solid rgba(217,169,47,.5)}
+.perhatian-ikon .ic{width:21px;height:21px}
+.perhatian-teks{flex:1;min-width:0;display:grid;line-height:1.4}
+.perhatian-teks small{color:var(--redup);font-size:13.5px}
+.perhatian-kaki{margin-top:14px}
+.perhatian-kaki .tautan-aksi{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700}
+.panel-perhatian:focus{outline:3px solid var(--emas);outline-offset:3px}
+
+/* Kalender mini klik-tanggal */
+.panel-kalender .panel-kepala{gap:10px}
+.tombol-kalender{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;
+  border-radius:12px;border:2px solid var(--garis-kuat);background:var(--kartu);color:var(--tautan);cursor:pointer}
+.tombol-kalender .ic{width:19px;height:19px;transform:rotate(180deg)}
+.tombol-kalender.kanan{margin-left:auto}
+.tombol-kalender.kanan .ic{transform:none}
+.kal-kepala,.kal-kisi{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.kal-kepala span{text-align:center;font-size:12px;font-weight:800;letter-spacing:.06em;
+  color:var(--redup);padding:4px 0}
+.kal-sel{display:grid;place-items:center;min-height:44px;border-radius:12px;color:var(--tinta);
+  font-weight:600;font-size:15px;text-decoration:none;font-variant-numeric:tabular-nums}
+a.kal-sel:hover{background:var(--hijau-muda);color:var(--tautan)}
+.kal-sel.hari-ini{background:var(--hijau-muda);color:var(--tautan);font-weight:800;
+  box-shadow:inset 0 0 0 2.5px var(--emas)}
+
+/* Tema gelap: token gelap yang ada, tanpa warna baru menyimpang */
+html[data-tema="gelap"] .bilah-atas{background:rgba(10,33,22,.97);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+html[data-tema="gelap"] .cari-petugas,html[data-tema="gelap"] .tombol-lonceng,
+html[data-tema="gelap"] .tombol-menu-petugas,html[data-tema="gelap"] .tombol-kalender{background:var(--kartu)}
+html[data-tema="gelap"] .kpi-kartu{box-shadow:0 10px 30px rgba(0,0,0,.32)}
+html[data-tema="gelap"] .dash .panel{box-shadow:0 10px 30px rgba(0,0,0,.32)}
+html[data-tema="gelap"] .kap-rel{background:#143626}
+html[data-tema="gelap"] a.kal-sel:hover{background:#143626;color:#8fe6b8}
+html[data-tema="gelap"] .kal-sel.hari-ini{background:#143d27;color:#8fe6b8}
+
+/* Tablet: sidebar 224px, KPI 2 kolom, kolom dashboard bertumpuk */
+@media (max-width:1100px){
+  .dash{grid-template-columns:224px minmax(0,1fr)}
+  .kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dash-kisi-utama{grid-template-columns:minmax(0,1fr)}
+  .identitas-teks{display:none}
+}
+/* HP: sidebar drawer, pencarian baris penuh */
+@media (max-width:700px){
+  .dash{grid-template-columns:minmax(0,1fr)}
+  .sisi{position:fixed;left:0;top:0;bottom:0;width:min(300px,86vw);height:100dvh;z-index:60;
+    transform:translateX(-105%);box-shadow:18px 0 44px rgba(4,31,22,.35)}
+  .sisi.terbuka{transform:translateX(0)}
+  .tombol-menu-petugas{display:inline-flex}
+  body.laci-terbuka{overflow:hidden}
+  .bilah-atas{padding:12px 16px;gap:10px}
+  .cari-petugas{order:3;flex-basis:100%;max-width:none}
+  .bilah-atas-kanan{margin-left:auto}
+  .bilah-atas-kanan .btn{min-height:48px;padding:10px 14px;font-size:14.5px}
+  .dash-kepala{padding:20px 16px 2px}
+  .dash-kepala h1{font-size:25px}
+  .dash-isi .kpi,.dash-isi .dash-kisi{margin-left:16px;margin-right:16px}
+  .dash-isi .isi-pad{margin:16px 16px 0}
+  .daftar-janji li{flex-wrap:wrap;padding:14px 16px}
+  .daftar-janji .status-pil{margin-left:58px}
+  .daftar-perhatian li{flex-wrap:wrap}
+  .kap-baris{grid-template-columns:84px minmax(0,1fr);gap:6px 12px}
+  .kap-nilai{grid-column:2;text-align:left}
+}
+@media (max-width:420px){
+  .kpi{grid-template-columns:minmax(0,1fr)}
+  .identitas-petugas{display:none}
+}
+@media (prefers-reduced-motion:no-preference){
+  .sisi{transition:transform .25s ease}
+  a.kpi-kartu{transition:border-color .2s ease,box-shadow .2s ease}
 }
