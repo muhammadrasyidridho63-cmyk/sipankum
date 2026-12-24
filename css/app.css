@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v1.4.3 — gaya referensi hijau-emas pengadilan:
+/* SIPANKUM Modern v1.4.4 — gaya referensi hijau-emas pengadilan:
    kop putih lengket, hero pola hijau-emas + S raksasa,
    strip overlap, seksi serif berlabel emas, banner CTA, footer kaya.
    Emas tombol hanya di bidang hijau tua; label terang memakai emas tua.
@@ -477,7 +477,7 @@ body.modal-terbuka{overflow:hidden}
   .tabel-gulir th,.tabel-gulir td{overflow-wrap:anywhere}}
 @media (min-width:701px){.tabel-gulir th:last-child,.tabel-gulir td:last-child{width:124px}}
 
-/* ================= v1.4.3 gaya referensi hijau-emas ================= */
+/* ================= v1.4.4 gaya referensi hijau-emas ================= */
 :root{
   --kop-2:#17452f; --emas-terang:#f0c75e; --emas-tua:#8a5a00; --tinta-emas:#2c2100;
   --gading:#f7f3ea; --bayangan-angkat:0 18px 44px rgba(15,46,34,.16);
@@ -730,7 +730,7 @@ body[data-rute="beranda"] .layar-bleed,body[data-rute="layanan"] .layar-bleed,bo
 @media (max-width:1100px){.layanan-empat{grid-template-columns:repeat(2,minmax(0,1fr))}.alur{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:900px){.layanan-empat,.template-kisi{grid-template-columns:minmax(0,1fr)}.alur{grid-template-columns:minmax(0,1fr)}}
 
-/* ================= v1.4.3 landing modern hijau-emas =================
+/* ================= v1.4.4 landing modern hijau-emas =================
    Prinsip referensi diterjemahkan ulang: nav pill, hero visual dua kolom,
    hero simpel, kartu layanan, panel dua kolom, CTA dan footer gelap.
    Identitas tetap hijau zamrud, emas pengadilan, krem, dan putih. */
@@ -854,7 +854,7 @@ th{background:#e9f3e7;color:#075c38}
 }
 
 
-/* ================= v1.4.3 kartu dan panel ringkas =================
+/* ================= v1.4.4 kartu dan panel ringkas =================
    Kartu tidak lagi tinggi kosong; tautan selalu di dalam kartu dan boleh
    membungkus. Jam Layanan hanya tampil sebagai satu panel. */
 .strip-layanan{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
@@ -895,7 +895,7 @@ th{background:#e9f3e7;color:#075c38}
   .panel-status .baris-layanan .pil{flex:none}
 }
 
-/* ================= v1.4.3 header presisi =================
+/* ================= v1.4.4 header presisi =================
    Bilah hijau atas dan CTA header dihapus. Menu utama berada tepat di
    tengah; identitas di kiri dan Masuk Petugas di kanan. */
 
@@ -918,7 +918,7 @@ th{background:#e9f3e7;color:#075c38}
   .header-in .nav-atas a{padding-inline:9px}
 }
 
-/* ================= v1.4.3 header center dan Jam Layanan =================
+/* ================= v1.4.4 header center dan Jam Layanan =================
    Empat menu presisi di tengah; Masuk Petugas keluar dari header.
    Card Jam Layanan dibuat elegan hijau-emas tanpa ruang kosong berlebih. */
 .header-penyeimbang{display:block;min-width:0}
@@ -987,7 +987,7 @@ th{background:#e9f3e7;color:#075c38}
   .panel-jam-menarik .baris-cara .pil{grid-column:2;justify-self:start}
 }
 
-/* ================= v1.4.3 kartu layanan menarik =================
+/* ================= v1.4.4 kartu layanan menarik =================
    Tiga kartu atas dibuat hidup hijau-emas; card Tentang dan banner CTA
    beranda dihapus, Jam Layanan berdiri rapi di tengah alur beranda. */
 .strip-layanan{align-items:stretch}
@@ -1042,7 +1042,7 @@ th{background:#e9f3e7;color:#075c38}
   .sel-strip:hover,.kartu-layanan:hover{transform:none}
 }
 
-/* ================= v1.4.3 kartu ringkas, tanpa duplikat =================
+/* ================= v1.4.4 kartu ringkas, tanpa duplikat =================
    Satu set kartu layanan di beranda (tiga kartu bawah hero); bagian
    duplikat dihapus dari beranda, kartu lengkap tetap di halaman Layanan.
    Radius, ikon, badge, dan CTA diseragamkan; kartu tidak lagi tinggi kosong. */
@@ -1130,7 +1130,7 @@ th{background:#e9f3e7;color:#075c38}
   .sel-strip .tautan-aksi,.kartu-layanan .tautan-aksi{justify-content:center}
 }
 
-/* ================= v1.4.3 Jam Layanan presisi =================
+/* ================= v1.4.4 Jam Layanan presisi =================
    Ikon Jam Layanan, Datang langsung, dan Lihat Status Janji satu
    ukuran/bentuk/latar, glyph sama dan tepat di tengah, sumbu kiri
    dan kolom teks sejajar vertikal, badge kanan sejajar. Kepala kartu
@@ -1158,7 +1158,7 @@ th{background:#e9f3e7;color:#075c38}
 }
 
 
-/* ================= v1.4.3 posisi Jam Layanan =================
+/* ================= v1.4.4 posisi Jam Layanan =================
    Urutan beranda: hero, tiga kartu layanan, Jam Layanan, Lima
    Langkah, Prodeo dan Pro Bono. Card Jam Layanan memakai lebar
    penuh container yang sama dengan grid tiga kartu layanan, sehingga
@@ -1170,7 +1170,7 @@ th{background:#e9f3e7;color:#075c38}
   .jam-beranda{margin-top:36px}
 }
 
-/* ================= v1.4.3 sumbu Jam Layanan presisi =================
+/* ================= v1.4.4 sumbu Jam Layanan presisi =================
    Satu variabel inset dipakai bersama agar tepi kiri ikon dan tepi
    kanan badge kepala, Datang langsung, dan Lihat Status Janji berada
    pada garis vertikal yang sama persis:
@@ -1201,12 +1201,12 @@ th{background:#e9f3e7;color:#075c38}
   .panel-jam-menarik .baris-cara .pil,.panel-jam-menarik .baris-status-tautan .pil{grid-column:2;justify-self:start;white-space:normal}
 }
 
-/* ================= v1.4.3 Jam Layanan: akar kolaps diperbaiki =================
+/* ================= v1.4.4 Jam Layanan: akar kolaps diperbaiki =================
    Akar regresi v1.4.1: li status memakai kelas baris grid tiga kolom,
    sedangkan isinya hanya satu tautan. Tautan itu menjadi item grid
    pertama dan terjebak di kolom ikon 48px; grid di dalam tautan lalu
    meluber, teks menyempit, dan badge menimpa teks.
-   Struktur v1.4.3: li status hanya pembungkus blok (.jam-baris-item),
+   Struktur v1.4.4: li status hanya pembungkus blok (.jam-baris-item),
    tautannya sendiri yang menjadi grid baris (.jam-baris), identik
    dengan baris Datang langsung. Selector jam-* spesifik dan blok ini
    paling akhir agar tidak ditimpa aturan umum .baris-layanan li. */
@@ -1234,7 +1234,7 @@ th{background:#e9f3e7;color:#075c38}
   .panel-jam-menarik .jam-badge{grid-column:2;justify-self:start;white-space:normal}
 }
 
-/* ================= v1.4.3 tombol Status Janji di kartu utama =================
+/* ================= v1.4.4 tombol Status Janji di kartu utama =================
    Dua aksi kartu Buat Janji Temu sejajar di bawah kartu: Buat janji
    sebagai tombol utama dan Status Janji sebagai tombol sekunder.
    Keduanya berbagi lebar sama dan tinggi sama; di layar sangat sempit
@@ -1247,4 +1247,28 @@ th{background:#e9f3e7;color:#075c38}
 @media (max-width:340px){
   .sel-strip .aksi-janji-status{flex-direction:column}
   .sel-strip .aksi-janji-status .btn{flex:none;width:100%}
+}
+
+/* ================= v1.4.4 empat kartu sejajar =================
+   Card lebar Jam Layanan dihapus dari beranda. Jam Layanan menjadi
+   kartu keempat sejajar Buat Janji Temu, Konsultasi WhatsApp, dan
+   Contoh Dokumen: satu baris desktop, tinggi rata, gaya sama.
+   Tablet dua kolom, HP satu kolom. */
+.strip-layanan{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:stretch}
+.sel-strip{height:100%}
+.sel-jam-layanan{background:linear-gradient(155deg,#fff8df,#eef6ed)}
+.sel-strip .lencana-tutup{background:#f7e7b8;color:#7a5200}
+.sel-jam-layanan .jam-keterangan{display:block;margin-top:6px}
+.rincian-libur-kartu{margin-top:0}
+.rincian-libur-kartu summary{display:inline-flex;align-items:center;min-height:44px;padding:9px 16px;border:2px solid rgba(180,132,24,.65);border-radius:999px;background:rgba(255,255,255,.82);color:#075c38;font-weight:800;cursor:pointer;list-style:none}
+.rincian-libur-kartu summary::-webkit-details-marker{display:none}
+.rincian-libur-kartu summary:hover{background:#fff8df;border-color:var(--emas)}
+.rincian-libur-kartu summary:focus-visible{outline:3px solid rgba(217,169,47,.65);outline-offset:2px}
+.rincian-libur-kartu ul{margin:10px 0 0;padding-left:18px;color:#46554c;font-size:14px;line-height:1.55}
+.rincian-libur-kartu li{margin-top:4px}
+@media (max-width:1100px){
+  .strip-layanan{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  .strip-layanan{grid-template-columns:minmax(0,1fr)}
 }

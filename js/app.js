@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v1.4.3 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+/* SIPANKUM Modern v1.4.4 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
    payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
@@ -258,23 +258,51 @@ function caraAktif(cara) {
     && !(S.boot && S.boot.layananStatus && S.boot.layananStatus[cara]
       && S.boot.layananStatus[cara].aktif === false);
 }
-/* Panel Jam Layanan: jadwal datang langsung dari backend, baris kedua
-   akses Lihat Status Janji. Nama libur hanya dari KeteranganPublik. */
-function papanJam() {
+/* Data Jam Layanan dari backend: status hari ini dan perubahan jadwal
+   terdekat. Dipakai kartu Jam Layanan di beranda dan panel lengkap di
+   halaman Layanan, agar jam/status tidak pernah berbeda atau dikarang. */
+function statusJamHariIni() {
   const st = (S.boot && S.boot.layananStatus) || {};
+  const tm = st.TATAP_MUKA || {};
+  const jamHariIni = tm.jamHariIni ? jamHariIniTampil(tm.jamHariIni).replace(/\s*WIB$/,'') + ' WIB' : '';
+  const pil = tm.aktif === false || !caraAktif('TATAP_MUKA')
+    ? ['pil-belum','Belum tersedia']
+    : tm.buka ? ['pil-buka', jamHariIni ? 'Buka \u00b7 ' + jamHariIni : 'Buka hari ini']
+    : tm.jamHariIni ? ['pil-tutup','Di luar jam layanan']
+    : ['pil-tutup','Tutup hari ini'];
+  return { tm, jamHariIni, pil };
+}
+function daftarPerubahanJadwal() {
+  const terlihat = new Set();
+  const liburMentah = ((S.boot && S.boot.pengecualianTerdekat) || []).filter(p => p.Cara !== 'ONLINE').filter(p => {
+    const k = p.Tanggal + '|' + p.Cara + '|' + p.Jenis + '|' + (p.KeteranganPublik || '');
+    if (terlihat.has(k)) return false; terlihat.add(k); return true;
+  }).sort((a,b) => String(a.Tanggal).localeCompare(String(b.Tanggal)));
+  const libur = [];
+  for (const p of liburMentah) {
+    const akhir = libur[libur.length - 1];
+    const sehari = akhir && (new Date(p.Tanggal + 'T00:00:00Z') - new Date(akhir.sampai + 'T00:00:00Z')) === 864e5;
+    if (akhir && sehari && akhir.Cara === p.Cara && akhir.Jenis === p.Jenis
+        && (akhir.KeteranganPublik || '') === (p.KeteranganPublik || '')) akhir.sampai = p.Tanggal;
+    else libur.push(Object.assign({}, p, { sampai: p.Tanggal }));
+  }
+  const liburTampil = libur.slice(0, 8);
+  return { liburTampil, semuaTutup: liburTampil.every(p => p.Jenis === 'TUTUP') };
+}
+const JENIS_JADWAL_LABEL = { TUTUP: 'layanan tutup', JAM_KHUSUS: 'jam khusus', KAPASITAS_KHUSUS: 'kapasitas khusus' };
+const rincianPerubahanJadwal = (liburTampil, kelas) => `<details class="rincian-libur ${kelas || ''}"><summary>Lihat tanggal tutup</summary>
+      <ul>${liburTampil.map(p => `<li>${tglTampil(p.Tanggal)}${p.sampai && p.sampai !== p.Tanggal ? ' \u2013 ' + tglTampil(p.sampai) : ''} \u2014 ${esc(saringKlaimLayanan(p.KeteranganPublik || '') || JENIS_JADWAL_LABEL[p.Jenis] || 'layanan tutup')}${p.Cara && p.Cara !== 'SEMUA' ? ' (' + esc(CARA_LABEL[p.Cara] || p.Cara) + ')' : ''}</li>`).join('')}</ul></details>`;
+/* Panel Jam Layanan lengkap (halaman Layanan): jadwal datang langsung
+   dari backend, baris kedua akses Lihat Status Janji. Nama libur hanya
+   dari KeteranganPublik. */
+function papanJam() {
   const hariIni = tanggalServerWIB();
   const namaHariIni = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][hariIni.getDay()]
     + ', ' + hariIni.getDate() + ' ' + BULAN[hariIni.getMonth()] + ' ' + hariIni.getFullYear();
   const generik = ['Layanan tutup pada tanggal ini.','Tidak ada jam layanan pada hari ini.'];
-  const tm = st.TATAP_MUKA || {};
+  const { tm, jamHariIni, pil: pilStatusHariIni } = statusJamHariIni();
   /* Badge status hari ini dipakai di kepala kartu DAN baris Datang
      langsung (permintaan Raihan: keterangan di baris tetap ada). */
-  const jamHariIni = tm.jamHariIni ? jamHariIniTampil(tm.jamHariIni).replace(/\s*WIB$/,'') + ' WIB' : '';
-  const pilStatusHariIni = tm.aktif === false || !caraAktif('TATAP_MUKA')
-    ? ['pil-belum','Belum tersedia']
-    : tm.buka ? ['pil-buka', jamHariIni ? 'Buka · ' + jamHariIni : 'Buka hari ini']
-    : tm.jamHariIni ? ['pil-tutup','Di luar jam layanan']
-    : ['pil-tutup','Tutup hari ini'];
   const badgeDatang = `<span class="pil jam-badge ${pilStatusHariIni[0]}">${esc(pilStatusHariIni[1])}</span>`;
   const barisDatang = (() => {
     const nama = CARA_LABEL.TATAP_MUKA;
@@ -294,7 +322,7 @@ function papanJam() {
   const barisStatus = `<li class="jam-baris-item"><a class="jam-baris jam-baris-status baris-status-tautan" href="#status" aria-label="Lihat Status Janji">
     <span class="jam-ikon ikon-cara" aria-hidden="true">${ikon('status')}</span>
     <span class="jam-isi isi-cara"><strong>Lihat Status Janji</strong><span class="jadwal">Periksa janji dengan kode permohonan</span></span>
-    <span class="pil jam-badge pil-buka">Cek status →</span></a></li>`;
+    <span class="pil jam-badge pil-buka">Cek status \u2192</span></a></li>`;
   const baris = barisDatang + barisStatus;
   const pilKepala = tm.buka ? ['pil-buka','Buka hari ini'] : pilStatusHariIni;
   const catatan = tm.buka
@@ -302,30 +330,14 @@ function papanJam() {
     : caraAktif('TATAP_MUKA')
       ? 'Anda tetap dapat membuat janji untuk hari layanan berikutnya.'
       : 'Pembuatan janji temu sedang ditutup.';
-  const jenisLabel = { TUTUP: 'layanan tutup', JAM_KHUSUS: 'jam khusus', KAPASITAS_KHUSUS: 'kapasitas khusus' };
-  const terlihat = new Set();
-  const liburMentah = ((S.boot && S.boot.pengecualianTerdekat) || []).filter(p => p.Cara !== 'ONLINE').filter(p => {
-    const k = p.Tanggal + '|' + p.Cara + '|' + p.Jenis + '|' + (p.KeteranganPublik || '');
-    if (terlihat.has(k)) return false; terlihat.add(k); return true;
-  }).sort((a,b) => String(a.Tanggal).localeCompare(String(b.Tanggal)));
-  const libur = [];
-  for (const p of liburMentah) {
-    const akhir = libur[libur.length - 1];
-    const sehari = akhir && (new Date(p.Tanggal + 'T00:00:00Z') - new Date(akhir.sampai + 'T00:00:00Z')) === 864e5;
-    if (akhir && sehari && akhir.Cara === p.Cara && akhir.Jenis === p.Jenis
-        && (akhir.KeteranganPublik || '') === (p.KeteranganPublik || '')) akhir.sampai = p.Tanggal;
-    else libur.push(Object.assign({}, p, { sampai: p.Tanggal }));
-  }
-  const liburTampil = libur.slice(0, 8);
-  const semuaTutup = liburTampil.every(p => p.Jenis === 'TUTUP');
+  const { liburTampil, semuaTutup } = daftarPerubahanJadwal();
   return `<section class="panel-status panel-jam-menarik" aria-labelledby="judul-jam-layanan">
     <div class="jam-kepala status-kepala"><span class="jam-ikon ikon-lingkaran" aria-hidden="true">${ikon('jam')}</span>
       <div class="jam-isi"><h2 id="judul-jam-layanan">Jam Layanan</h2><p>${namaHariIni} (WIB)</p></div>
       <span class="pil jam-badge ${pilKepala[0]}">${pilKepala[1]}</span></div>
     <ul class="baris-layanan">${baris}</ul>
     <div class="jam-kaki"><p class="catatan-jam">${ikon('info')}<span>${catatan}</span></p>
-    ${liburTampil.length ? `<details class="rincian-libur"><summary>${semuaTutup ? 'Lihat tanggal tutup lainnya' : 'Lihat perubahan jadwal lainnya'}</summary>
-      <ul>${liburTampil.map(p => `<li>${tglTampil(p.Tanggal)}${p.sampai && p.sampai !== p.Tanggal ? ' – ' + tglTampil(p.sampai) : ''} — ${esc(saringKlaimLayanan(p.KeteranganPublik || '') || jenisLabel[p.Jenis] || 'layanan tutup')}${p.Cara && p.Cara !== 'SEMUA' ? ' (' + esc(CARA_LABEL[p.Cara] || p.Cara) + ')' : ''}</li>`).join('')}</ul></details>` : ''}</div>
+    ${liburTampil.length ? rincianPerubahanJadwal(liburTampil).replace('Lihat tanggal tutup', semuaTutup ? 'Lihat tanggal tutup lainnya' : 'Lihat perubahan jadwal lainnya') : ''}</div>
   </section>`;
 }
 function kartuLayanan(templateDiketahuiKosong) {
@@ -449,8 +461,32 @@ function statusCara(cara) {
   return { label: 'Tutup hari ini', kelas: 'pil-tutup',
     kalimat: 'Hari ini layanan tutup. Anda tetap dapat membuat janji untuk hari layanan berikutnya.' };
 }
-/* Strip tiga layanan utama di bawah hero. Jam Layanan tidak diulang di sini;
-   panel jam hanya tampil di samping Tentang POSBAKUM. */
+/* Kartu Jam Layanan ringkas: kartu keempat sejajar tiga kartu layanan.
+   Isi hanya dari backend: badge status hari ini, jadwal datang langsung,
+   dan tanggal tutup bila datanya tersedia. */
+function kartuJamLayanan() {
+  const { tm, jamHariIni, pil } = statusJamHariIni();
+  const generik = ['Layanan tutup pada tanggal ini.','Tidak ada jam layanan pada hari ini.'];
+  const jadwal = jamAturan('TATAP_MUKA');
+  const keterangan = tm.keterangan && !generik.includes(tm.keterangan)
+    ? saringKlaimLayanan(tm.keterangan) : '';
+  const isi = tm.aktif === false || !caraAktif('TATAP_MUKA')
+    ? 'Layanan datang langsung belum dibuka.'
+    : jadwal ? 'Datang langsung \u00b7 ' + jadwal
+    : jamHariIni ? 'Datang langsung hari ini \u00b7 ' + jamHariIni
+    : 'Jadwal datang langsung belum dapat ditampilkan.';
+  const kelasLencana = pil[0] === 'pil-buka' ? 'lencana-aktif'
+    : pil[0] === 'pil-tutup' ? 'lencana-tutup' : '';
+  const { liburTampil } = daftarPerubahanJadwal();
+  return `<article class="sel-strip sel-jam-layanan">
+    <div class="kartu-atas"><span class="ikon-lengkung" aria-hidden="true">${ikon('jam')}</span>
+    <span class="lencana ${kelasLencana}">${esc(pil[1])}</span></div>
+    <h3 id="judul-jam-layanan">Jam Layanan</h3><p>${esc(isi)}${keterangan ? `<span class="jam-keterangan">${esc(keterangan)}</span>` : ''}</p>
+    ${liburTampil.length ? `<div class="sel-aksi">${rincianPerubahanJadwal(liburTampil, 'rincian-libur-kartu')}</div>` : ''}
+  </article>`;
+}
+/* Strip empat kartu di bawah hero: tiga layanan utama dan Jam Layanan
+   sejajar dalam satu baris desktop, tinggi rata. */
 function stripLayanan(templateDiketahuiKosong) {
   const janjiAktif = caraAktif('TATAP_MUKA');
   const templateAktif = aktifNilai(set_('SAKLAR_TEMPLATE', '1')) && !templateDiketahuiKosong;
@@ -475,18 +511,11 @@ function stripLayanan(templateDiketahuiKosong) {
         : 'Contoh format belum dapat diunduh di sini.',
       templateAktif ? '<a class="btn btn-garis btn-kecil" href="#template">Lihat dokumen</a>'
         : '<a class="tautan-aksi" href="#template" aria-label="Lihat keterangan Contoh Dokumen">Lihat keterangan →</a>')}
+    ${kartuJamLayanan()}
   </section>
   <p class="catatan-online">${caraAktif('ONLINE')
     ? 'Layanan lewat internet juga tersedia — <a href="#layanan">lihat di halaman Layanan</a>.'
     : 'Layanan lewat internet belum tersedia. Keterangan lengkap ada di <a href="#layanan">halaman Layanan</a>.'}</p>`;
-}
-
-/* Jam Layanan beranda: card Tentang POSBAKUM dihapus dari beranda atas
-   permintaan Raihan; isi Tentang tetap hidup di halaman Informasi. */
-function blokJamBeranda() {
-  return `<section class="seksi jam-beranda" aria-label="Jam layanan POSBAKUM">
-    <div class="split-papan">${papanJam()}</div>
-  </section>`;
 }
 
 /* Prodeo dan Pro Bono: hanya menata teks CMS yang sudah ada menjadi
@@ -521,8 +550,8 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.4.3">
-        <img src="./assets/hero-posbakum.webp?v=1.4.3" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.4.4">
+        <img src="./assets/hero-posbakum.webp?v=1.4.4" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -534,7 +563,6 @@ async function layarBeranda() {
       </div>
     </section>
     <div class="wrap">${stripLayanan(templateKosong)}
-    ${blokJamBeranda()}
     </div>
     <div class="pita-gading"><div class="wrap">${blokAlur()}</div></div>
     <div class="wrap">
@@ -1243,7 +1271,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.4.3')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.4.4')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
