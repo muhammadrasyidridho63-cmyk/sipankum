@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v1.3.9 — gaya referensi hijau-emas pengadilan:
+/* SIPANKUM Modern v1.4.0 — gaya referensi hijau-emas pengadilan:
    kop putih lengket, hero pola hijau-emas + S raksasa,
    strip overlap, seksi serif berlabel emas, banner CTA, footer kaya.
    Emas tombol hanya di bidang hijau tua; label terang memakai emas tua.
@@ -477,7 +477,7 @@ body.modal-terbuka{overflow:hidden}
   .tabel-gulir th,.tabel-gulir td{overflow-wrap:anywhere}}
 @media (min-width:701px){.tabel-gulir th:last-child,.tabel-gulir td:last-child{width:124px}}
 
-/* ================= v1.3.9 gaya referensi hijau-emas ================= */
+/* ================= v1.4.0 gaya referensi hijau-emas ================= */
 :root{
   --kop-2:#17452f; --emas-terang:#f0c75e; --emas-tua:#8a5a00; --tinta-emas:#2c2100;
   --gading:#f7f3ea; --bayangan-angkat:0 18px 44px rgba(15,46,34,.16);
@@ -730,7 +730,7 @@ body[data-rute="beranda"] .layar-bleed,body[data-rute="layanan"] .layar-bleed,bo
 @media (max-width:1100px){.layanan-empat{grid-template-columns:repeat(2,minmax(0,1fr))}.alur{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:900px){.layanan-empat,.template-kisi{grid-template-columns:minmax(0,1fr)}.alur{grid-template-columns:minmax(0,1fr)}}
 
-/* ================= v1.3.9 landing modern hijau-emas =================
+/* ================= v1.4.0 landing modern hijau-emas =================
    Prinsip referensi diterjemahkan ulang: nav pill, hero visual dua kolom,
    hero simpel, kartu layanan, panel dua kolom, CTA dan footer gelap.
    Identitas tetap hijau zamrud, emas pengadilan, krem, dan putih. */
@@ -854,7 +854,7 @@ th{background:#e9f3e7;color:#075c38}
 }
 
 
-/* ================= v1.3.9 kartu dan panel ringkas =================
+/* ================= v1.4.0 kartu dan panel ringkas =================
    Kartu tidak lagi tinggi kosong; tautan selalu di dalam kartu dan boleh
    membungkus. Jam Layanan hanya tampil sebagai satu panel. */
 .strip-layanan{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
@@ -895,7 +895,7 @@ th{background:#e9f3e7;color:#075c38}
   .panel-status .baris-layanan .pil{flex:none}
 }
 
-/* ================= v1.3.9 header presisi =================
+/* ================= v1.4.0 header presisi =================
    Bilah hijau atas dan CTA header dihapus. Menu utama berada tepat di
    tengah; identitas di kiri dan Masuk Petugas di kanan. */
 
@@ -918,7 +918,7 @@ th{background:#e9f3e7;color:#075c38}
   .header-in .nav-atas a{padding-inline:9px}
 }
 
-/* ================= v1.3.9 header center dan Jam Layanan =================
+/* ================= v1.4.0 header center dan Jam Layanan =================
    Empat menu presisi di tengah; Masuk Petugas keluar dari header.
    Card Jam Layanan dibuat elegan hijau-emas tanpa ruang kosong berlebih. */
 .header-penyeimbang{display:block;min-width:0}
@@ -987,7 +987,7 @@ th{background:#e9f3e7;color:#075c38}
   .panel-jam-menarik .baris-cara .pil{grid-column:2;justify-self:start}
 }
 
-/* ================= v1.3.9 kartu layanan menarik =================
+/* ================= v1.4.0 kartu layanan menarik =================
    Tiga kartu atas dibuat hidup hijau-emas; card Tentang dan banner CTA
    beranda dihapus, Jam Layanan berdiri rapi di tengah alur beranda. */
 .strip-layanan{align-items:stretch}
@@ -1042,7 +1042,7 @@ th{background:#e9f3e7;color:#075c38}
   .sel-strip:hover,.kartu-layanan:hover{transform:none}
 }
 
-/* ================= v1.3.9 kartu ringkas, tanpa duplikat =================
+/* ================= v1.4.0 kartu ringkas, tanpa duplikat =================
    Satu set kartu layanan di beranda (tiga kartu bawah hero); bagian
    duplikat dihapus dari beranda, kartu lengkap tetap di halaman Layanan.
    Radius, ikon, badge, dan CTA diseragamkan; kartu tidak lagi tinggi kosong. */
@@ -1130,7 +1130,7 @@ th{background:#e9f3e7;color:#075c38}
   .sel-strip .tautan-aksi,.kartu-layanan .tautan-aksi{justify-content:center}
 }
 
-/* ================= v1.3.9 Jam Layanan presisi =================
+/* ================= v1.4.0 Jam Layanan presisi =================
    Ikon Jam Layanan, Datang langsung, dan Lihat Status Janji satu
    ukuran/bentuk/latar, glyph sama dan tepat di tengah, sumbu kiri
    dan kolom teks sejajar vertikal, badge kanan sejajar. Kepala kartu
@@ -1155,4 +1155,17 @@ th{background:#e9f3e7;color:#075c38}
   .panel-jam-menarik .baris-cara,.panel-jam-menarik .baris-status-tautan{grid-template-columns:var(--jam-ikon) minmax(0,1fr);min-height:70px}
   .panel-jam-menarik .baris-status{padding:0}
   .panel-jam-menarik .baris-cara .pil,.panel-jam-menarik .baris-status-tautan .pil{grid-column:2;justify-self:start;min-height:38px}
+}
+
+
+/* ================= v1.4.0 posisi Jam Layanan =================
+   Urutan beranda: hero, tiga kartu layanan, Jam Layanan, Lima
+   Langkah, Prodeo dan Pro Bono. Card Jam Layanan memakai lebar
+   penuh container yang sama dengan grid tiga kartu layanan, sehingga
+   tepi kiri/kanannya segaris dan presisi di tengah. Jarak atasnya
+   sama dengan section lain; jarak bawah mengikuti pita Lima Langkah. */
+.jam-beranda{width:100%;max-width:none;margin:44px auto 0}
+.jam-beranda .split-papan{width:100%;margin-inline:auto}
+@media (max-width:900px){
+  .jam-beranda{margin-top:36px}
 }
