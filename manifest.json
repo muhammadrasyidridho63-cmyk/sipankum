@@ -1,15 +1,25 @@
 {
   "name": "SIPANKUM — Pelayanan Bantuan Hukum PTUN Palembang",
   "short_name": "SIPANKUM",
-  "description": "Janji temu, konsultasi, template dokumen, dan cek status permohonan POSBAKUM PTUN Palembang.",
+  "description": "Buat janji temu, contoh dokumen, dan lihat status janji POSBAKUM PTUN Palembang.",
   "lang": "id",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#eef1ef",
-  "theme_color": "#012d1d",
+  "background_color": "#f4f7f5",
+  "theme_color": "#0f2e22",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }

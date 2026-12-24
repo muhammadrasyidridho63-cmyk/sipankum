@@ -1,9 +1,10 @@
-/* SIPANKUM Modern v1.0.0 — PWA publik + dashboard petugas/admin.
-   Tampilan diadaptasi dari mockup resmi (kop lembaga hijau tua/emas, tabel
-   jam pelayanan, layanan bernomor, dashboard administratif). Semua data dari
-   API backend; tidak ada data contoh, simulator, atau mode demo di sini.
-   Syarat/kontak/nomor WA hanya tampil bila diisi admin. Semua data server
-   di-escape sebelum dirender; CMS teks biasa, bukan HTML bebas. */
+/* SIPANKUM Modern v1.1.0 — redesign B Terang Bersih Modern berpagar resmi A.
+   Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
+   (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
+   payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
+   dari v1.0.0. Semua data server di-escape; CMS teks biasa, bukan HTML bebas.
+   Jam selalu per cara dari boot; nama libur hanya dari KeteranganPublik;
+   tidak ada jam berikutnya/gabungan karangan, lambang, atau foto karangan. */
 'use strict';
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
@@ -15,10 +16,19 @@ const aktifNilai = v => /^(1|ya|true|aktif|on)$/i.test(String(v == null ? '' : v
 const HARI = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']; // Hari 1=Senin … 7=Minggu
 const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const CARA = { TATAP_MUKA: 'Tatap muka', ONLINE: 'Online' };
-const STATUS = { MENUNGGU: ['Menunggu konfirmasi','st-menunggu'], TERKONFIRMASI: ['Terkonfirmasi','st-konfirmasi'],
-  JADWAL_BARU_DIAJUKAN: ['Jadwal baru diajukan','st-jadwal'], SELESAI: ['Selesai','st-selesai'],
-  TIDAK_HADIR: ['Tidak hadir','st-selesai'], DIBATALKAN_PEMOHON: ['Dibatalkan pemohon','st-selesai'],
-  DIBATALKAN_PETUGAS: ['Dibatalkan petugas','st-selesai'], TIDAK_DAPAT_DILAYANI: ['Tidak dapat dilayani','st-selesai'] };
+const CARA_LABEL = { TATAP_MUKA: 'Datang langsung', ONLINE: 'Lewat internet' };
+const STATUS = { MENUNGGU: ['Menunggu diperiksa petugas — belum terkonfirmasi','st-menunggu'],
+  TERKONFIRMASI: ['Sudah dikonfirmasi petugas','st-konfirmasi'],
+  JADWAL_BARU_DIAJUKAN: ['Petugas mengusulkan jadwal baru','st-jadwal'], SELESAI: ['Selesai','st-selesai'],
+  TIDAK_HADIR: ['Tidak hadir','st-selesai'], DIBATALKAN_PEMOHON: ['Dibatalkan oleh Anda','st-selesai'],
+  DIBATALKAN_PETUGAS: ['Dibatalkan oleh petugas','st-batal'], TIDAK_DAPAT_DILAYANI: ['Belum dapat dilayani','st-batal'] };
+const STATUS_JELAS = { MENUNGGU: 'Petugas akan memeriksa permohonan Anda. Periksa kembali status ini beberapa saat lagi.',
+  TERKONFIRMASI: 'Silakan datang sesuai hari dan jam janji Anda, dan sampaikan kode permohonan.',
+  JADWAL_BARU_DIAJUKAN: 'Periksa usulan jadwal di bawah ini, lalu terima atau minta jadwal lain.',
+  SELESAI: 'Terima kasih sudah menggunakan layanan POSBAKUM.',
+  TIDAK_HADIR: 'Anda tercatat tidak hadir pada janji ini. Silakan buat janji baru bila masih memerlukan.',
+  DIBATALKAN_PEMOHON: 'Janji ini sudah dibatalkan. Silakan buat janji baru bila masih memerlukan.',
+  DIBATALKAN_PETUGAS: 'Silakan buat janji baru bila masih memerlukan.', TIDAK_DAPAT_DILAYANI: '' };
 const pilStatus = s => { const x = STATUS[s] || [s || '—', 'st-selesai']; return `<span class="status-pil ${x[1]}">${esc(x[0])}</span>`; };
 function tglPendek(t){ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(t||''));
   return m ? (+m[3])+' '+BULAN[+m[2]-1].slice(0,3)+' '+m[1] : esc(t||'—'); }
@@ -34,82 +44,134 @@ function waktuTampil(t) {
 }
 const ukuranTampil = b => { b = +b || 0; return !b ? '' : b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB'; };
 function toast(pesan, galat) {
-  $('#lapis-toast').innerHTML = `<div class="toast${galat ? ' galat' : ''}" role="status">${esc(pesan)}</div>`;
-  clearTimeout(toast._t); toast._t = setTimeout(() => { $('#lapis-toast').innerHTML = ''; }, galat ? 6000 : 3500);
+  $('#lapis-toast').innerHTML = `<div class="toast${galat ? ' galat' : ''}">${esc(pesan)}</div>`;
+  clearTimeout(toast._t); toast._t = setTimeout(() => { $('#lapis-toast').innerHTML = ''; }, galat ? 8000 : 4500);
 }
-const galatKotak = (e, cobaLagi) => `<div class="galat-kotak" role="alert"><b>Belum berhasil.</b> ${esc(e && e.message || e)}
-  ${cobaLagi === false ? '' : '<div style="margin-top:12px"><button class="btn btn-garis btn-kecil" data-aksi="muat-ulang">' + ikon('segar') + 'Coba lagi</button></div>'}</div>`;
-const kosongKotak = (judul, teks) => `<div class="kartu kosong"><b>${esc(judul)}</b><p style="margin-top:6px">${esc(teks)}</p></div>`;
-function modal(judul, isiHtml) {
-  $('#lapis-modal').innerHTML = `<div class="modal-latar" data-aksi="tutup-modal-latar"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(judul)}">
-    <h2>${esc(judul)}</h2>${isiHtml}</div></div>`;
-  const f = $('#lapis-modal input, #lapis-modal select, #lapis-modal textarea, #lapis-modal button'); if (f) f.focus();
+/* Galat backend dipetakan ke bahasa warga (copy Dita §7.4/§8.1/§11);
+   pesan mentah server tidak diteruskan ke permukaan publik. */
+function pesanRamah(e, konteks) {
+  const kode = e && e.code;
+  if (konteks === 'status' && (kode === 'NOT_FOUND' || kode === 'VALIDATION'))
+    return 'Status tidak ditemukan. Periksa kembali kode permohonan dan empat digit terakhir nomor WhatsApp Anda.';
+  if (konteks === 'status' && kode === 'JARINGAN')
+    return 'Status belum dapat diperiksa. Periksa sambungan internet Anda, lalu coba lagi.';
+  if (konteks === 'masuk' && kode === 'JARINGAN')
+    return 'Belum dapat masuk. Periksa sambungan internet Anda, lalu coba lagi.';
+  if (konteks === 'masuk') return 'Nama pengguna atau kata sandi belum benar. Periksa kembali.';
+  if (kode === 'JARINGAN') return 'Informasi belum dapat dimuat. Periksa sambungan internet Anda, lalu coba lagi.';
+  if (kode === 'RATE_LIMITED') return 'Permintaan terlalu sering. Silakan coba lagi beberapa saat.';
+  if (kode === 'BELUM_SETUP') return 'Layanan belum dapat dibuka. Silakan periksa kembali beberapa saat lagi.';
+  return 'Informasi belum dapat dimuat. Periksa sambungan internet Anda, lalu coba lagi.';
 }
-const tutupModal = () => { $('#lapis-modal').innerHTML = ''; };
-function konfirmasi(judul, teks, labelYa) {
+const galatKotak = (e, cobaLagi, konteks) => `<div class="galat-kotak" role="alert"><b>Belum berhasil.</b> ${esc(konteks ? pesanRamah(e, konteks) : (e && e.message || e))}
+  ${cobaLagi === false ? '' : '<div style="margin-top:12px"><button class="btn btn-garis btn-kecil" data-aksi="muat-ulang">' + ikon('segar') + 'Coba Lagi</button></div>'}</div>`;
+const kosongKotak = (judul, teks, aksiHtml) => `<div class="kartu kosong"><div class="ikon-lengkung" aria-hidden="true">${ikon('info')}</div><b>${esc(judul)}</b><p>${esc(teks)}</p>${aksiHtml || ''}</div>`;
+let pemicuModal = null, selesaiKonfirmasi = null;
+function modal(judul, isiHtml, opsi) {
+  opsi = opsi || {};
+  if (!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.modal')))
+    pemicuModal = document.activeElement;
+  $('#lapis-modal').innerHTML = `<div class="modal-latar" data-aksi="tutup-modal-latar"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-judul">
+    <h2 id="modal-judul" tabindex="-1">${esc(judul)}</h2>${isiHtml}</div></div>`;
+  document.body.classList.add('modal-terbuka');
+  const f = opsi.fokusAman ? $('#lapis-modal #m-tidak') : null;
+  const target = f || $('#lapis-modal input:not([type=hidden]), #lapis-modal select, #lapis-modal textarea, #lapis-modal button:not([data-aksi="tutup-modal"])') || $('#modal-judul');
+  if (target) target.focus();
+}
+function tutupModal(hasilKonfirmasi) {
+  if (!$('#lapis-modal').innerHTML) return;
+  $('#lapis-modal').innerHTML = '';
+  document.body.classList.remove('modal-terbuka');
+  if (selesaiKonfirmasi) { const fn = selesaiKonfirmasi; selesaiKonfirmasi = null; fn(!!hasilKonfirmasi); }
+  if (pemicuModal && pemicuModal.isConnected) pemicuModal.focus();
+  pemicuModal = null;
+}
+function konfirmasi(judul, teks, labelYa, labelTidak) {
   return new Promise(selesai => {
-    modal(judul, `<p>${esc(teks)}</p><div class="aksi"><button class="btn btn-hijau" id="m-ya">${esc(labelYa || 'Ya, lanjutkan')}</button>
-      <button class="btn btn-garis" id="m-tidak">Batal</button></div>`);
-    $('#m-ya').onclick = () => { tutupModal(); selesai(true); };
-    $('#m-tidak').onclick = () => { tutupModal(); selesai(false); };
+    selesaiKonfirmasi = selesai;
+    modal(judul, `<p>${esc(teks)}</p><div class="aksi"><button class="btn btn-hijau" id="m-ya">${esc(labelYa || 'Ya, Lanjutkan')}</button>
+      <button class="btn btn-garis" id="m-tidak">${esc(labelTidak || 'Tidak Jadi')}</button></div>`, { fokusAman: true });
+    $('#m-ya').onclick = () => tutupModal(true);
+    $('#m-tidak').onclick = () => tutupModal(false);
   });
 }
+document.addEventListener('keydown', e => {
+  if (!$('#lapis-modal').innerHTML) return;
+  if (e.key === 'Escape') { e.preventDefault(); tutupModal(false); return; }
+  if (e.key !== 'Tab') return;
+  const fokus = $$('#lapis-modal a[href], #lapis-modal button:not([disabled]), #lapis-modal input:not([disabled]), #lapis-modal select:not([disabled]), #lapis-modal textarea:not([disabled])')
+    .filter(el => el.offsetParent !== null);
+  if (!fokus.length) { e.preventDefault(); return; }
+  const pertama = fokus[0], terakhir = fokus[fokus.length - 1];
+  const diJudul = document.activeElement && document.activeElement.id === 'modal-judul';
+  if (e.shiftKey && (document.activeElement === pertama || diJudul)) { e.preventDefault(); terakhir.focus(); }
+  else if (!e.shiftKey && document.activeElement === terakhir) { e.preventDefault(); pertama.focus(); }
+});
 async function sibuk(tombol, kerja) {
-  if (tombol) { tombol.disabled = true; tombol.dataset.asli = tombol.innerHTML; tombol.textContent = 'Memproses…'; }
+  if (tombol) { tombol.disabled = true; tombol.dataset.asli = tombol.innerHTML; tombol.textContent = tombol.dataset.labelProses || 'Memproses…'; }
   try { return await kerja(); }
   finally { if (tombol && tombol.isConnected) { tombol.disabled = false; tombol.innerHTML = tombol.dataset.asli; } }
 }
 document.addEventListener('click', e => {
+  const lewati = e.target.closest('a.lewati');
+  if (lewati) { e.preventDefault(); const isi = document.getElementById('isi');
+    if (isi) { isi.focus({ preventScroll: true }); isi.scrollIntoView(); } return; }
   const t = e.target.closest('[data-aksi]'); if (!t) return;
   if (t.dataset.aksi === 'muat-ulang') rute();
   if (t.dataset.aksi === 'tutup-modal') tutupModal();
   if (t.dataset.aksi === 'tutup-modal-latar' && e.target === t) tutupModal();
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupModal(); });
 document.addEventListener('sipankum:sesi-habis', () => { S.pengguna = null; if (/^#staf/.test(location.hash)) location.hash = '#login'; });
 
-/* ---------- Kerangka publik ---------- */
-const NAV = [['beranda','Beranda','rumah'],['layanan','Layanan','timbangan'],['janji','Janji Temu','kalender'],
-  ['template','Template Dokumen','dokumen'],['status','Cek Status','status'],['informasi','Informasi','info']];
+/* ---------- Kerangka publik (B berpagar A) ---------- */
+const NAV = [['beranda','Beranda'],['layanan','Layanan'],['janji','Janji Temu'],
+  ['template','Contoh Dokumen'],['status','Status Janji'],['informasi','Informasi']];
 function penanda() {
   const logo = set_('LOGO_URL');
-  return `<div class="penanda">${logo ? `<img src="${esc(logo)}" alt="Lambang ${esc(set_('NAMA_LEMBAGA','PTUN Palembang'))}">` : '<b aria-hidden="true">S</b>'}</div>`;
+  return `<div class="penanda" aria-hidden="true">${logo ? `<img src="${esc(logo)}" alt="">` : '<b>S</b>'}</div>`;
+}
+function bilahIdentitas(pilHtml) {
+  return `<div class="bilah-identitas"><div class="wrap bilah-in">${penanda()}
+    <span class="bilah-teks"><strong>${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</strong> · Pos Bantuan Hukum (POSBAKUM)</span>
+    ${pilHtml || ''}</div></div>`;
 }
 function kerangkaPublik(aktif, isi) {
-  const bawah = [['beranda','Beranda','rumah'],['janji','Janji','kalender'],['template','Template','dokumen'],['status','Status','status'],['lainnya','Lainnya','menu']];
+  const bawah = [['beranda','Beranda','rumah'],['janji','Janji Temu','kalender'],['template','Contoh Dokumen','dokumen'],['status','Status Janji','status'],['lainnya','Lainnya','menu']];
+  const aktifBawah = ['layanan','informasi','login'].includes(aktif) ? 'lainnya' : aktif;
+  const st = (S.boot && S.boot.layananStatus) || {};
+  const adaBuka = ['TATAP_MUKA','ONLINE'].some(c => st[c] && st[c].aktif && st[c].buka);
+  const adaAktif = ['TATAP_MUKA','ONLINE'].some(c => st[c] && st[c].aktif);
+  const adaJamHariIni = ['TATAP_MUKA','ONLINE'].some(c => st[c] && st[c].aktif && st[c].jamHariIni);
+  const pilBilah = S.boot ? `<span class="pil ${adaBuka ? 'pil-buka' : 'pil-tutup'}">${adaBuka ? 'Buka hari ini' : adaJamHariIni ? 'Di luar jam layanan' : adaAktif ? 'Tutup hari ini' : 'Belum tersedia'}</span>` : '';
   return `
-  <div class="kop"><div class="wrap kop-in">${penanda()}
-    <div class="kop-teks"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
-    <div class="nama">${esc(set_('NAMA_APLIKASI','SIPANKUM'))}</div>
-    <div class="kepanjangan">${esc(set_('SLOGAN','Sistem Informasi Pelayanan Bantuan Hukum'))}</div></div>
-    <div class="kop-kanan"><div class="unit">Pos Bantuan Hukum · POSBAKUM</div></div>
-  </div></div>
-  <header class="kepala"><nav class="wrap nav-atas" aria-label="Navigasi utama">
-    ${NAV.map(([k,l]) => `<a href="#${k}" class="${aktif===k?'aktif':''}" ${aktif===k?'aria-current="page"':''}>${l}</a>`).join('')}
-    <a href="#${S.pengguna ? 'staf-dashboard' : 'login'}" class="btn-petugas">${S.pengguna ? 'Dashboard Petugas' : 'Login Petugas'}</a>
-  </nav></header>
-  <main class="layar"><div class="wrap">${isi}</div></main>
-  <footer class="kaki-publik"><div class="wrap">
-    <div><b>${esc(set_('NAMA_APLIKASI','SIPANKUM'))} — ${esc(set_('NAMA_LEMBAGA','PTUN Palembang'))}</b>
-    ${esc(set_('FOOTER_TEKS','Pelayanan bantuan hukum POSBAKUM. Data permohonan Anda tidak ditampilkan ke publik.'))}</div>
-    <div class="ms">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.0.0')}${API.versiServer() ? ' · server v' + esc(API.versiServer()) : ''}${API.ms()!=null ? ' · ' + API.ms() + ' ms' : ''}</div>
+  <a class="lewati" href="#isi">Lewati ke isi utama</a>
+  ${bilahIdentitas(pilBilah)}
+  <header class="kepala"><div class="wrap header-in">
+    <a class="merek" href="#beranda">${esc(set_('NAMA_APLIKASI','SIPANKUM'))}<span>Bantuan Hukum</span></a>
+    <nav class="nav-atas" aria-label="Menu utama">
+      ${NAV.map(([k,l]) => `<a href="#${k}" class="${aktif===k?'aktif':''}" ${aktif===k?'aria-current="page"':''}>${l}</a>`).join('')}
+      <a href="#${S.pengguna ? 'staf-dashboard' : 'login'}" class="tautan-petugas">${S.pengguna ? 'Ruang Petugas' : 'Masuk Petugas'}</a>
+    </nav>
+    <a class="btn btn-hijau" href="#janji">Buat Janji Temu</a>
+  </div></header>
+  <main class="layar" id="isi" tabindex="-1"><div class="wrap">${isi}</div></main>
+  <footer class="kaki-publik"><div class="wrap kaki-in">
+    <div><b>SIPANKUM — POSBAKUM PTUN Palembang</b>
+    <p>Sistem Informasi Pelayanan Bantuan Hukum. Data permohonan Anda tidak ditampilkan ke publik.</p></div>
+    <div class="kaki-kanan"><p>Masyarakat tidak perlu akun untuk membuat janji temu.</p>
+    <a class="tautan-kaki" href="#${S.pengguna ? 'staf-dashboard' : 'login'}">${S.pengguna ? 'Ruang Petugas' : 'Masuk Petugas'}</a></div>
   </div></footer>
-  <nav class="nav-bawah" aria-label="Navigasi ponsel">
-    ${bawah.map(([k,l,i]) => `<a href="#${k}" class="${aktif===k?'aktif':''}" ${aktif===k?'aria-current="page"':''}>${ikon(i)}${l}</a>`).join('')}
+  <nav class="nav-bawah" aria-label="Menu ponsel">
+    ${bawah.map(([k,l,i]) => `<a href="#${k}" class="${aktifBawah===k?'aktif':''}" ${aktifBawah===k?'aria-current="page"':''}>${ikon(i)}<span>${l}</span></a>`).join('')}
   </nav>`;
 }
-const judulLayar = (remah, judul, antar) => `<div class="judul-layar"><p class="remah">${esc(remah)}</p><h1>${esc(judul)}</h1>${antar ? `<p>${esc(antar)}</p>` : ''}</div>`;
+const judulLayar = (remah, judul, antar) => `<div class="judul-layar"><p class="remah">${esc(remah)}</p><h1 tabindex="-1">${esc(judul)}</h1>${antar ? `<p>${esc(antar)}</p>` : ''}</div>`;
 function waSiap() { return aktifNilai(set_('SAKLAR_KONSULTASI','1')) && /\d{9,}/.test(set_('WA_LAYANAN_NOMOR').replace(/\D/g,'')); }
 function tautanWA() {
   let n = set_('WA_LAYANAN_NOMOR').replace(/\D/g, '');
   if (n.startsWith('0')) n = '62' + n.slice(1);
   const pesan = set_('WA_PESAN_PEMBUKA','Selamat pagi, saya ingin bertanya tentang layanan POSBAKUM.');
   return 'https://wa.me/' + n + '?text=' + encodeURIComponent(pesan);
-}
-function tombolWA(kelas) {
-  return waSiap()
-    ? `<a class="btn ${kelas||'btn-garis'}" href="${esc(tautanWA())}" target="_blank" rel="noopener" data-konsultasi="1">${ikon('chat')}Konsultasi WhatsApp</a>`
-    : `<button class="btn ${kelas||'btn-garis'}" disabled title="Nomor WhatsApp layanan belum diisi admin">${ikon('chat')}Konsultasi WhatsApp</button>`;
 }
 document.addEventListener('click', e => {
   if (e.target.closest('[data-konsultasi]')) API.panggil('publik.konsultasiKlik', {}).catch(() => {});
@@ -119,10 +181,20 @@ function alurLangkah() {
     const a = JSON.parse(set_('ALUR_JSON') || '[]');
     if (Array.isArray(a) && a.length) return a.map(x => typeof x === 'string' ? { judul: x, teks: '' } : { judul: x.judul || x.Judul || '', teks: x.teks || x.Teks || x.keterangan || '' });
   } catch (e) {}
-  return ['Kedatangan dan registrasi','Konsultasi awal','Verifikasi','Pendampingan','Penyelesaian'].map(j => ({ judul: j, teks: '' }));
+  return [
+    ['Datang dan melapor','Datang sesuai janji dan sampaikan kode permohonan Anda.'],
+    ['Ceritakan keperluan Anda','Sampaikan keperluan Anda kepada petugas.'],
+    ['Petugas memeriksa','Petugas memeriksa keperluan dan kelengkapan Anda.'],
+    ['Penjelasan bantuan','Petugas menjelaskan bantuan dan langkah yang dapat Anda lakukan.'],
+    ['Tindak lanjut','Anda menerima penjelasan mengenai hasil dan tindak lanjutnya.']
+  ].map(([judul, teks]) => ({ judul, teks }));
 }
+const blokAlur = () => `<section class="seksi" aria-labelledby="judul-alur">
+  <div class="kepala-seksi"><p class="penanda-seksi">Alur layanan</p><h2 id="judul-alur">Langkah di POSBAKUM</h2></div>
+  <ol class="alur">${alurLangkah().map((l,i) => `<li class="langkah"><span class="no" aria-hidden="true">${i+1}</span><div><b>${esc(l.judul)}</b>${l.teks ? `<span class="teks-langkah">${esc(l.teks)}</span>` : ''}</div></li>`).join('')}</ol>
+</section>`;
 function jamAturan(cara) {
-  const rows = ((S.boot && S.boot.aturanJadwal) || []).filter(r => r.Cara === cara && (r.Status == null || r.Status === '' || r.Status === 'AKTIF')) // boot sudah hanya AKTIF, tanpa kolom Status;
+  const rows = ((S.boot && S.boot.aturanJadwal) || []).filter(r => r.Cara === cara && (r.Status == null || r.Status === '' || r.Status === 'AKTIF'));
   if (!rows.length) return '';
   const grup = {};
   rows.forEach(r => { const k = r.JamMulai + '–' + r.JamSelesai; (grup[k] = grup[k] || []).push(+r.Hari); });
@@ -134,320 +206,713 @@ function jamAturan(cara) {
     return labelHari + ' · ' + String(a).replace(':','.') + '–' + String(b).replace(':','.') + ' WIB';
   }).join(' · ');
 }
+const jamHariIniTampil = j => esc(String(j || '').replace(/(\d{2}):(\d{2})/g, '$1.$2'));
+function tanggalServerWIB() {
+  const mulai = S.boot && S.boot.serverTime ? new Date(S.boot.serverTime) : new Date();
+  return new Date(mulai.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+}
+/* Panel Jam Layanan: per cara, tanpa jam gabungan / jam berikutnya karangan.
+   Nama libur hanya dari KeteranganPublik; kosong = label generik dari Jenis. */
 function papanJam() {
   const st = (S.boot && S.boot.layananStatus) || {};
+  const hariIni = tanggalServerWIB();
+  const namaHariIni = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][hariIni.getDay()]
+    + ', ' + hariIni.getDate() + ' ' + BULAN[hariIni.getMonth()] + ' ' + hariIni.getFullYear();
   const baris = ['TATAP_MUKA','ONLINE'].map(c => {
     const x = st[c] || {};
-    if (x.aktif === false) return `<tr><td><b>Pelayanan ${CARA[c].toLowerCase()}</b><span class="jadwal">Sedang tidak dibuka</span></td>
-      <td class="keadaan"><span class="pil pil-tutup"><span class="titik"></span>Tidak aktif</span></td></tr>`;
-    return `<tr><td><b>Pelayanan ${CARA[c].toLowerCase()}</b>
-      <span class="jadwal">${esc(jamAturan(c) || x.jamHariIni || 'Jadwal mengikuti pengaturan petugas')}</span>
-      ${x.jamHariIni && jamAturan(c) ? `<span class="jadwal">Hari ini: ${esc(x.jamHariIni)}</span>` : ''}
-      ${x.keterangan ? `<span class="jadwal">${esc(x.keterangan)}</span>` : ''}</td>
-      <td class="keadaan"><span class="pil ${x.buka ? 'pil-buka' : 'pil-tutup'}"><span class="titik"></span>${esc(x.label || (x.buka ? 'Buka' : 'Tutup'))}</span></td></tr>`;
+    const nama = c === 'TATAP_MUKA' ? 'Datang langsung (tatap muka)' : 'Lewat internet';
+    if (x.aktif === false) return `<li><div><strong>${nama}</strong><span class="jadwal">Layanan ini belum dibuka.</span></div>
+      <span class="pil pil-belum">Belum tersedia</span></li>`;
+    const jadwal = jamAturan(c);
+    return `<li><div><strong>${nama}</strong>
+      ${jadwal ? `<span class="jadwal">${esc(jadwal)}</span>` : ''}
+      ${x.jamHariIni && jadwal ? `<span class="jadwal">Hari ini: ${jamHariIniTampil(x.jamHariIni)}${/WIB$/.test(jamHariIniTampil(x.jamHariIni)) ? '' : ' WIB'}</span>` : ''}
+      ${!jadwal && x.jamHariIni ? `<span class="jadwal">Hari ini: ${jamHariIniTampil(x.jamHariIni)}${/WIB$/.test(jamHariIniTampil(x.jamHariIni)) ? '' : ' WIB'}</span>` : ''}
+      ${x.keterangan ? `<span class="jadwal">${esc(x.keterangan)}</span>` : ''}</div>
+      <span class="pil ${x.buka ? 'pil-buka' : 'pil-tutup'}">${x.buka ? 'Dibuka' : (x.jamHariIni ? 'Di luar jam layanan' : 'Tutup hari ini')}</span></li>`;
   }).join('');
-  const libur = ((S.boot && S.boot.pengecualianTerdekat) || []).slice(0, 3);
-  return `<aside class="papan" aria-label="Jam pelayanan"><div class="papan-kepala"><h2>Jam Pelayanan</h2>
-    <p>Waktu server: ${waktuTampil(S.boot && S.boot.serverTime)}</p></div>
-    <table><tbody>${baris}</tbody></table>
-    <div class="kaki">${libur.length ? libur.map(p => `<div><b>${tglTampil(p.Tanggal)}</b> — ${esc(p.KeteranganPublik || p.Jenis || 'Perubahan jadwal')}</div>`).join('')
-      : 'Hari libur dan perubahan jadwal diumumkan dari Pengaturan petugas.'}</div></aside>`;
+  const tm = st.TATAP_MUKA || {}, on = st.ONLINE || {};
+  const generik = ['Layanan tutup pada tanggal ini.','Tidak ada jam layanan pada hari ini.'];
+  const ketLibur = [tm.keterangan, on.keterangan].find(k => k && !generik.includes(k));
+  let kalimat, pilKepala;
+  if (tm.buka) { kalimat = `<strong>Hari ini layanan buka${tm.jamHariIni ? ' pukul ' + jamHariIniTampil(tm.jamHariIni).replace(/\s*WIB$/,'') + ' WIB' : ''}.</strong><br>Silakan buat janji temu atau datang sesuai janji Anda.`; pilKepala = ['pil-buka','Buka hari ini']; }
+  else if (on.buka) { kalimat = `<strong>Hari ini layanan lewat internet buka${on.jamHariIni ? ' pukul ' + jamHariIniTampil(on.jamHariIni).replace(/\s*WIB$/,'') + ' WIB' : ''}.</strong><br>Silakan buat janji temu.`; pilKepala = ['pil-buka','Buka hari ini']; }
+  else if (ketLibur) { kalimat = `<strong>Hari ini tutup — ${esc(ketLibur.replace(/\.$/,''))}.</strong><br>Anda tetap dapat membuat janji untuk hari layanan berikutnya.`; pilKepala = ['pil-tutup','Tutup hari ini']; }
+  else if ([0,6].includes(hariIni.getDay()) && !tm.jamHariIni) { kalimat = `<strong>Hari ini layanan tutup — akhir pekan.</strong><br>Anda tetap dapat membuat janji untuk hari layanan berikutnya.`; pilKepala = ['pil-tutup','Tutup hari ini']; }
+  else if (tm.jamHariIni || on.jamHariIni) { kalimat = `<strong>Di luar jam layanan hari ini.</strong><br>Anda tetap dapat membuat janji untuk hari layanan berikutnya.`; pilKepala = ['pil-tutup','Di luar jam layanan']; }
+  else { kalimat = `<strong>Hari ini layanan tutup.</strong><br>Anda tetap dapat membuat janji untuk hari layanan berikutnya.`; pilKepala = ['pil-tutup','Tutup hari ini']; }
+  const jenisLabel = { TUTUP: 'layanan tutup', JAM_KHUSUS: 'jam khusus', KAPASITAS_KHUSUS: 'kapasitas khusus' };
+  const terlihat = new Set();
+  const liburMentah = ((S.boot && S.boot.pengecualianTerdekat) || []).filter(p => {
+    const k = p.Tanggal + '|' + p.Cara + '|' + p.Jenis + '|' + (p.KeteranganPublik || '');
+    if (terlihat.has(k)) return false; terlihat.add(k); return true;
+  }).sort((a,b) => String(a.Tanggal).localeCompare(String(b.Tanggal)));
+  const libur = [];
+  for (const p of liburMentah) {
+    const akhir = libur[libur.length - 1];
+    const sehari = akhir && (new Date(p.Tanggal + 'T00:00:00Z') - new Date(akhir.sampai + 'T00:00:00Z')) === 864e5;
+    if (akhir && sehari && akhir.Cara === p.Cara && akhir.Jenis === p.Jenis
+        && (akhir.KeteranganPublik || '') === (p.KeteranganPublik || '')) akhir.sampai = p.Tanggal;
+    else libur.push(Object.assign({}, p, { sampai: p.Tanggal }));
+  }
+  const liburTampil = libur.slice(0, 8);
+  const semuaTutup = liburTampil.every(p => p.Jenis === 'TUTUP');
+  return `<section class="panel-status" aria-labelledby="judul-jam-layanan">
+    <div class="status-kepala"><span class="ikon-lingkaran" aria-hidden="true">${ikon('jam')}</span>
+      <div><h2 id="judul-jam-layanan">Jam Layanan</h2><p>Hari ini ${namaHariIni} (WIB)</p></div>
+      <span class="pil ${pilKepala[0]}">${pilKepala[1]}</span></div>
+    <p class="status-utama">${kalimat}</p>
+    <ul class="baris-layanan">${baris}</ul>
+    ${liburTampil.length ? `<details class="rincian-libur"><summary>${semuaTutup ? 'Lihat tanggal tutup lainnya' : 'Lihat perubahan jadwal lainnya'}</summary>
+      <ul>${liburTampil.map(p => `<li>${tglTampil(p.Tanggal)}${p.sampai && p.sampai !== p.Tanggal ? ' – ' + tglTampil(p.sampai) : ''} — ${esc(p.KeteranganPublik || jenisLabel[p.Jenis] || 'layanan tutup')}${p.Cara && p.Cara !== 'SEMUA' ? ' (' + esc(CARA_LABEL[p.Cara] || p.Cara) + ')' : ''}</li>`).join('')}</ul></details>`
+      : '<p class="catatan">Tidak ada perubahan jadwal terdekat yang diumumkan.</p>'}
+  </section>`;
 }
-function kartuLayanan() {
+function kartuLayanan(templateDiketahuiKosong) {
   const janjiAktif = aktifNilai(set_('SAKLAR_JANJI_TATAP_MUKA','1')) || aktifNilai(set_('SAKLAR_JANJI_ONLINE','1'));
+  const templateAktif = aktifNilai(set_('SAKLAR_TEMPLATE','1')) && !templateDiketahuiKosong;
   return `<div class="layanan-tiga">
-    <a class="kartu kartu-layanan utama" href="#janji"><div class="ikon-lengkung">${ikon('kalender')}</div>
-      <h3>Buat Janji Temu</h3><p>Pilih cara layanan, tanggal, dan jam yang masih tersedia. Anda menerima kode permohonan untuk mengecek statusnya sendiri.</p>
-      <span class="ke">${janjiAktif ? 'Buat janji temu' : 'Lihat ketersediaan'} ${ikon('panah')}</span></a>
-    <div class="kartu kartu-layanan"><div class="ikon-lengkung">${ikon('chat')}</div>
-      <h3>Konsultasi WhatsApp</h3><p>Tanya dulu sebelum datang. Percakapan berpindah ke WhatsApp layanan POSBAKUM pada jam layanan.${waSiap() ? '' : ' Nomor layanan belum diisi admin, jadi tombol ini belum aktif.'}</p>
-      <span class="ke">${tombolWA('btn-garis btn-kecil')}</span></div>
-    <a class="kartu kartu-layanan" href="#template"><div class="ikon-lengkung">${ikon('dokumen')}</div>
-      <h3>Template Dokumen</h3><p>Cari contoh format dokumen berdasarkan kebutuhan, baca keterangannya, lalu unduh berkasnya.</p>
-      <span class="ke">Buka perpustakaan template ${ikon('panah')}</span></a>
+    <article class="kartu kartu-layanan ${janjiAktif ? 'utama' : 'kartu-belum'}">
+      <div class="kartu-atas"><span class="ikon-lengkung" aria-hidden="true">${ikon('kalender')}</span>
+      <span class="lencana ${janjiAktif ? 'lencana-aktif' : 'lencana-tutup'}">${janjiAktif ? 'Dapat dibuat sekarang' : 'Sedang ditutup'}</span></div>
+      <h3>Buat Janji Temu</h3>
+      <p>${janjiAktif ? 'Pilih hari dan jam yang tersedia untuk datang langsung ke Pos Bantuan Hukum (POSBAKUM). Permohonan diperiksa dan dikonfirmasi petugas terlebih dahulu.'
+        : 'Pembuatan janji temu sedang ditutup. Silakan periksa kembali pada jam layanan.'}</p>
+      ${janjiAktif ? '<a class="btn btn-hijau" href="#janji">Buat Janji Temu</a>' : ''}
+    </article>
+    <article class="kartu kartu-layanan ${waSiap() ? '' : 'kartu-belum'}">
+      <div class="kartu-atas"><span class="ikon-lengkung" aria-hidden="true">${ikon('chat')}</span>
+      <span class="lencana ${waSiap() ? 'lencana-aktif' : ''}">${waSiap() ? 'Dibuka' : 'Belum tersedia'}</span></div>
+      <h3>Konsultasi WhatsApp</h3>
+      <p>${waSiap() ? 'Tanya dulu sebelum datang. Percakapan berpindah ke WhatsApp layanan POSBAKUM pada jam layanan.'
+        : 'Nomor WhatsApp layanan belum dibuka untuk publik. Untuk saat ini, silakan buat janji temu datang langsung.'}</p>
+      ${waSiap() ? `<a class="btn btn-garis" href="${esc(tautanWA())}" target="_blank" rel="noopener" data-konsultasi="1">${ikon('chat')}Tanya lewat WhatsApp</a>`
+        : '<a class="tautan-aksi" href="#janji">Buat janji temu datang langsung →</a>'}
+    </article>
+    <article class="kartu kartu-layanan ${templateAktif ? '' : 'kartu-belum'}">
+      <div class="kartu-atas"><span class="ikon-lengkung" aria-hidden="true">${ikon('dokumen')}</span>
+      <span class="lencana ${templateAktif ? 'lencana-aktif' : ''}">${templateAktif ? 'Dibuka' : 'Belum tersedia'}</span></div>
+      <h3>Contoh Dokumen</h3>
+      <p>${templateAktif ? 'Contoh format dokumen yang dapat diunduh. Unduhan tidak meminta nama atau nomor WhatsApp.'
+        : 'Belum ada contoh format dokumen yang dapat diunduh di sini. Kebutuhan dokumen dapat Anda tanyakan saat janji temu.'}</p>
+      ${templateAktif ? '<a class="btn btn-garis" href="#template">Lihat Contoh Dokumen</a>'
+        : '<a class="tautan-aksi" href="#janji">Buat janji temu datang langsung →</a>'}
+    </article>
   </div>`;
 }
 function blokSyarat() {
   const isi = [['SYARAT_LAYANAN','Syarat layanan'],['DOKUMEN_DIBAWA','Dokumen yang dibawa'],['BIAYA_LAYANAN','Biaya layanan']]
     .filter(([k]) => set_(k));
   if (!isi.length) return '';
-  return `<section class="seksi"><h2>Syarat dan Persiapan</h2><div class="dua-kolom">
+  return `<section class="seksi" aria-labelledby="judul-syarat"><h2 id="judul-syarat">Syarat dan Persiapan</h2><div class="dua-kolom">
     ${isi.map(([k,l]) => `<div class="kartu panel-info"><h3>${l}</h3><p class="teks-isi">${esc(set_(k))}</p></div>`).join('')}
   </div></section>`;
 }
 function blokKontak() {
   const baris = [];
-  if (set_('KONTAK_ALAMAT')) baris.push(['pin', set_('KONTAK_ALAMAT')]);
-  if (set_('KONTAK_TELEPON')) baris.push(['telepon', set_('KONTAK_TELEPON')]);
-  if (set_('KONTAK_EMAIL')) baris.push(['surel', set_('KONTAK_EMAIL')]);
+  if (set_('KONTAK_ALAMAT')) baris.push(['pin', esc(set_('KONTAK_ALAMAT'))]);
+  if (set_('KONTAK_TELEPON')) baris.push(['telepon', `<a href="tel:${esc(set_('KONTAK_TELEPON').replace(/[^\d+]/g,''))}">${esc(set_('KONTAK_TELEPON'))}</a>`]);
+  if (set_('KONTAK_EMAIL')) baris.push(['surel', `<a href="mailto:${esc(set_('KONTAK_EMAIL'))}">${esc(set_('KONTAK_EMAIL'))}</a>`]);
   if (!baris.length && !set_('KONTAK_PETA_URL')) return '';
-  return `<section class="seksi"><h2>Kontak Resmi</h2><div class="kartu panel-info" style="margin-top:18px">
-    ${baris.map(([i,t]) => `<div class="kontak-baris">${ikon(i)}<span>${esc(t)}</span></div>`).join('')}
-    ${set_('KONTAK_PETA_URL') ? `<a class="btn btn-garis" href="${esc(set_('KONTAK_PETA_URL'))}" target="_blank" rel="noopener">${ikon('pin')}Buka peta</a>` : ''}
+  return `<section class="seksi" aria-labelledby="judul-kontak"><h2 id="judul-kontak">Kontak resmi</h2><div class="kartu panel-info" style="margin-top:18px">
+    ${baris.map(([i,t]) => `<div class="kontak-baris">${ikon(i)}<span>${t}</span></div>`).join('')}
+    ${set_('KONTAK_PETA_URL') ? `<a class="btn btn-garis" href="${esc(set_('KONTAK_PETA_URL'))}" target="_blank" rel="noopener">${ikon('pin')}Lihat Lokasi di Peta</a>` : ''}
   </div></section>`;
+}
+function pasangTombolSimpan(id) {
+  const bp = document.getElementById(id); if (!bp) return;
+  if (S.promptPasang) { bp.hidden = false; bp.onclick = async () => {
+    S.promptPasang.prompt(); const hasil = await S.promptPasang.userChoice; S.promptPasang = null; bp.hidden = true;
+    if (hasil && hasil.outcome === 'accepted') toast('SIPANKUM sudah tersimpan di layar utama ponsel Anda.');
+  }; }
 }
 
 async function layarBeranda() {
-  let konten = null;
-  try { konten = await API.panggil('publik.konten', {}); } catch (e) { /* beranda tetap tampil dari boot */ }
-  const st = (S.boot && S.boot.layananStatus) || {};
-  const adaBuka = ['TATAP_MUKA','ONLINE'].some(c => st[c] && st[c].buka);
+  const [konten, daftarDokumen] = await Promise.all([
+    API.panggil('publik.konten', {}).catch(() => null),
+    aktifNilai(set_('SAKLAR_TEMPLATE','1')) ? API.panggil('publik.templateList', {}).catch(() => null) : Promise.resolve(null)]);
   const prodeo = konten && (konten.konten || []).find(k => /prodeo/i.test((k.Kunci||'') + ' ' + (k.Judul||'')));
   const faq = konten ? (konten.faq || []).slice(0, 4) : [];
   $('#app').innerHTML = kerangkaPublik('beranda', `
-    ${S.boot && S.boot._dariCache ? '<div class="info-kotak">Menampilkan data terakhir yang tersimpan; data terbaru sedang diambil di latar.</div>' : ''}
-    <section class="panggung">
-      <div class="pengantar"><p class="salam">Pelayanan Publik POSBAKUM</p>
-        <h1>${esc(set_('JUDUL_BERANDA','Pelayanan Bantuan Hukum bagi Masyarakat'))}</h1>
-        <p class="tujuan">${esc(set_('DESKRIPSI_BERANDA','Layanan Pos Bantuan Hukum untuk memperoleh informasi, berkonsultasi, membuat janji temu, dan menyiapkan dokumen hukum.'))}</p>
-        <div class="panggung-aksi"><a class="btn btn-hijau" href="#janji">${ikon('kalender')}Buat Janji Temu</a>
-        <a class="btn btn-garis" href="#status">Cek Status Permohonan</a>
-        <button class="btn btn-garis" id="btn-pasang" hidden>Pasang Aplikasi</button></div>
-        <div class="status-jam"><span class="pil ${adaBuka ? 'pil-buka' : 'pil-tutup'}"><span class="titik"></span>${adaBuka ? 'Layanan sedang buka' : 'Di luar jam layanan'}</span>
-        <span class="catatan">${adaBuka ? 'Anda dapat datang, berkonsultasi, atau membuat janji.' : 'Anda tetap dapat membuat janji untuk hari layanan berikutnya.'}</span></div>
+    ${S.boot && S.boot._dariCache ? '<div class="info-kotak">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div>' : ''}
+    <div class="panggung">
+      <div class="panggung-teks"><p class="penanda-seksi">POSBAKUM PTUN Palembang</p>
+        <h1 tabindex="-1">Perlu bantuan hukum? Mulai dari POSBAKUM.</h1>
+        <p class="pengantar">Buat janji temu dengan Pos Bantuan Hukum Pengadilan Tata Usaha Negara Palembang. Pilih hari dan jam yang tersedia, lalu petugas akan memeriksa dan mengonfirmasi permohonan Anda.</p>
+        <div class="aksi-utama"><a class="btn btn-hijau btn-besar" href="#janji">Buat Janji Temu</a>
+        <a class="btn btn-garis btn-besar" href="#status">Lihat Status Janji</a></div>
+        <p class="catatan">Janji belum terkonfirmasi sampai diperiksa petugas. Simpan kode permohonan yang Anda terima.</p>
+        <div style="margin-top:14px"><button class="btn btn-garis" id="btn-pasang" hidden>Simpan di Layar Utama Ponsel</button></div>
       </div>${papanJam()}
-    </section>
-    <section class="seksi"><h2>Layanan yang Tersedia</h2>${kartuLayanan()}</section>
-    <section class="seksi"><h2>Alur Pelayanan</h2>
-      <div class="alur" style="margin-top:18px">${alurLangkah().map((l,i) => `<div class="langkah"><span class="no">${i+1}</span><div><b>${esc(l.judul)}</b>${l.teks ? `<span>${esc(l.teks)}</span>` : ''}</div></div>`).join('')}</div>
-    </section>
+    </div>
+    <section class="seksi" aria-labelledby="judul-layanan">
+      <div class="kepala-seksi"><p class="penanda-seksi">Layanan POSBAKUM</p><h2 id="judul-layanan">Pilih yang Anda butuhkan</h2></div>
+      ${kartuLayanan(daftarDokumen ? !(daftarDokumen.template || []).length : false)}</section>
+    ${blokAlur()}
     ${blokSyarat()}
-    ${prodeo ? `<section class="seksi"><h2>${esc(prodeo.Judul || 'Prodeo dan Pro Bono')}</h2>
+    ${prodeo && (prodeo.Ringkasan || prodeo.Isi) ? `<section class="seksi" aria-labelledby="judul-prodeo"><h2 id="judul-prodeo">${esc(prodeo.Judul || 'Prodeo dan Pro Bono')}</h2>
       <div class="kartu panel-info" style="margin-top:18px"><p class="teks-isi">${esc(prodeo.Ringkasan || prodeo.Isi || '')}</p>
       <a class="btn btn-garis" href="#informasi">Baca informasi lengkap</a></div></section>` : ''}
-    ${faq.length ? `<section class="seksi"><h2>Pertanyaan yang Sering Diajukan</h2>
+    ${faq.length ? `<section class="seksi" aria-labelledby="judul-faq"><h2 id="judul-faq">Pertanyaan yang Sering Ditanyakan</h2>
       <div class="faq" style="margin-top:18px">${faq.map(f => `<details><summary>${esc(f.Pertanyaan)}</summary><p class="teks-isi">${esc(f.Jawaban)}</p></details>`).join('')}</div></section>` : ''}
     ${blokKontak()}`);
-  const bp = $('#btn-pasang');
-  if (S.promptPasang) { bp.hidden = false; bp.onclick = async () => { S.promptPasang.prompt(); await S.promptPasang.userChoice; S.promptPasang = null; bp.hidden = true; }; }
+  pasangTombolSimpan('btn-pasang');
 }
-function layarLayanan() {
+async function layarLayanan() {
+  const daftarDokumen = aktifNilai(set_('SAKLAR_TEMPLATE','1'))
+    ? await API.panggil('publik.templateList', {}).catch(() => null) : null;
+  const onlineAktif = aktifNilai(set_('SAKLAR_JANJI_ONLINE','1'))
+    && !(S.boot.layananStatus && S.boot.layananStatus.ONLINE && S.boot.layananStatus.ONLINE.aktif === false);
   $('#app').innerHTML = kerangkaPublik('layanan', `
-    ${judulLayar('Layanan POSBAKUM','Layanan Bantuan Hukum','Tiga layanan utama POSBAKUM. Konsultasi melalui WhatsApp, janji temu langsung di aplikasi ini, dan template dokumen yang dapat diunduh.')}
-    <section class="seksi" style="margin-top:26px"><h2>Layanan yang Tersedia</h2>${kartuLayanan()}</section>
-    <section class="seksi"><h2>Jam Pelayanan</h2><div style="margin-top:18px;max-width:560px">${papanJam()}</div></section>
-    ${set_('PETUNJUK_TATAP_MUKA') || set_('PETUNJUK_ONLINE') ? `<section class="seksi"><h2>Petunjuk Kehadiran</h2><div class="dua-kolom">
-      ${set_('PETUNJUK_TATAP_MUKA') ? `<div class="kartu panel-info"><h3>Tatap muka</h3><p class="teks-isi">${esc(set_('PETUNJUK_TATAP_MUKA'))}</p></div>` : ''}
-      ${set_('PETUNJUK_ONLINE') ? `<div class="kartu panel-info"><h3>Online</h3><p class="teks-isi">${esc(set_('PETUNJUK_ONLINE'))}</p></div>` : ''}
-    </div></section>` : ''}
-    ${blokSyarat()}
-    <section class="seksi"><h2>Alur Pelayanan</h2>
-      <div class="alur" style="margin-top:18px">${alurLangkah().map((l,i) => `<div class="langkah"><span class="no">${i+1}</span><div><b>${esc(l.judul)}</b>${l.teks ? `<span>${esc(l.teks)}</span>` : ''}</div></div>`).join('')}</div>
-    </section>${blokKontak()}`);
+    ${judulLayar('POSBAKUM PTUN Palembang','Layanan Bantuan Hukum','Pos Bantuan Hukum (POSBAKUM) Pengadilan Tata Usaha Negara Palembang membantu masyarakat yang membutuhkan bantuan hukum. Layanan yang dapat dipakai sekarang adalah membuat janji temu datang langsung.')}
+    <section class="seksi" style="margin-top:26px" aria-labelledby="judul-layanan2">
+      <div class="kepala-seksi"><p class="penanda-seksi">Layanan POSBAKUM</p><h2 id="judul-layanan2">Pilih yang Anda butuhkan</h2></div>
+      ${kartuLayanan(daftarDokumen ? !(daftarDokumen.template || []).length : false)}</section>
+    <section class="seksi" aria-labelledby="judul-cara"><h2 id="judul-cara">Cara bertemu</h2><div class="dua-kolom">
+      <div class="kartu panel-info"><h3>Datang langsung</h3><p>Datang langsung ke POSBAKUM pada hari dan jam yang Anda pilih. Permohonan diperiksa dan dikonfirmasi petugas terlebih dahulu.</p>
+      ${set_('PETUNJUK_TATAP_MUKA') ? `<p class="teks-isi">${esc(set_('PETUNJUK_TATAP_MUKA'))}</p>` : ''}
+      <a class="btn btn-hijau" href="#janji">Buat Janji Temu</a></div>
+      <div class="kartu panel-info"><h3>Lewat internet</h3><p>${onlineAktif
+        ? esc(set_('PETUNJUK_ONLINE') || 'Dilayani dari jarak jauh sesuai petunjuk petugas.')
+        : 'Layanan lewat internet belum tersedia. Untuk saat ini, silakan buat janji temu datang langsung.'}</p>
+      ${onlineAktif ? '<a class="btn btn-garis" href="#janji">Buat Janji Temu</a>' : '<span class="lencana">Belum tersedia</span>'}</div>
+    </div></section>
+    <section class="seksi" aria-label="Jam layanan"><div style="max-width:640px">${papanJam()}</div></section>
+    ${blokSyarat() || `<section class="seksi" aria-labelledby="judul-syarat2"><h2 id="judul-syarat2">Syarat dan biaya</h2>
+      <div class="kartu panel-info" style="margin-top:18px"><p>Syarat dan biaya belum diumumkan di aplikasi ini. Anda dapat menanyakannya kepada petugas saat janji temu.</p></div></section>`}
+    ${blokAlur()}${blokKontak()}`);
 }
 
-/* ---------- Janji temu publik ---------- */
+/* ---------- Janji temu publik: wizard 3 langkah ---------- */
 function tanggalPilihan() {
   const batas = Math.min(60, Math.max(1, +set_('BATAS_HARI_PEMESANAN','14') || 14));
-  const mulai = S.boot && S.boot.serverTime ? new Date(S.boot.serverTime) : new Date();
-  const wib = new Date(mulai.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+  const wib = tanggalServerWIB();
   return Array.from({ length: batas + 1 }, (_, i) => {
     const d = new Date(wib.getFullYear(), wib.getMonth(), wib.getDate() + i);
     const iso = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-    return { iso, hari: ['Min','Sen','Sel','Rab','Kam','Jum','Sab'][d.getDay()], tgl: d.getDate(), bln: BULAN[d.getMonth()].slice(0,3) };
+    return { iso, hari: ['Min','Sen','Sel','Rab','Kam','Jum','Sab'][d.getDay()], hariPanjang: ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][d.getDay()],
+      tgl: d.getDate(), bln: BULAN[d.getMonth()].slice(0,3), blnPanjang: BULAN[d.getMonth()], tahun: d.getFullYear(), hariKe: d.getDay() };
   });
 }
-async function ambilSlot(cara, tanggal, wadah, pilih) {
-  wadah.innerHTML = '<p class="catatan">Memeriksa slot tersedia…</p>';
+/* Hari tutup hanya dari data boot: pengecualian TUTUP (SEMUA/cara ini) atau
+   hari tanpa aturan untuk cara itu (bila aturan cara itu memang ada).
+   Nama libur hanya dari KeteranganPublik; tidak mengarang di luar data. */
+function infoTutupTanggal(iso, hariKe, cara) {
+  const peng = ((S.boot && S.boot.pengecualianTerdekat) || [])
+    .find(p => p.Tanggal === iso && p.Jenis === 'TUTUP' && (p.Cara === 'SEMUA' || p.Cara === cara));
+  if (peng) return { tutup: true, label: peng.KeteranganPublik ? 'Tutup · ' + peng.KeteranganPublik : 'Tutup' };
+  const aturan = ((S.boot && S.boot.aturanJadwal) || []).filter(r => r.Cara === cara);
+  if (aturan.length) {
+    const hariAturan = (hariKe + 6) % 7 + 1; // JS 0=Minggu -> Hari 1=Senin..7=Minggu
+    if (!aturan.some(r => +r.Hari === hariAturan))
+      return { tutup: true, label: (hariKe === 0 || hariKe === 6) ? 'Tutup · akhir pekan' : 'Tutup' };
+  }
+  return { tutup: false, label: 'Tersedia' };
+}
+function chipTanggalHtml(cara, terpilihIso) {
+  return tanggalPilihan().map(t => {
+    const info = infoTutupTanggal(t.iso, t.hariKe, cara);
+    const terpilih = !info.tutup && t.iso === terpilihIso;
+    const labelPanjang = t.hariPanjang + ', ' + t.tgl + ' ' + t.blnPanjang + ' ' + t.tahun + ' — ' + info.label;
+    return `<button type="button" class="tgl${info.tutup ? ' tutup' : ''}" data-tgl="${t.iso}" aria-pressed="${terpilih}" aria-label="${esc(labelPanjang)}" ${info.tutup ? 'disabled' : ''}>
+      <span class="tanda" aria-hidden="true">${info.tutup ? '✕' : terpilih ? '✓' : '○'}</span><small>${t.hari}</small><b>${t.tgl}</b><span>${t.bln}</span><small>${esc(info.label)}</small></button>`;
+  }).join('');
+}
+async function ambilSlot(cara, tanggal, wadah, pilih, terpilihJam) {
+  wadah.setAttribute('aria-busy', 'true');
+  wadah.innerHTML = '<p class="catatan" role="status">Memeriksa jam yang tersedia…</p>';
   try {
     const d = await API.panggil('janji.slot', { cara, tanggal });
     const slots = d.slots || [];
-    if (!slots.length) { wadah.innerHTML = `<div class="info-kotak" style="margin-top:0">${esc(d.keterangan || 'Tidak ada slot layanan pada tanggal ini. Pilih tanggal lain.')}</div>`; return; }
+    wadah.removeAttribute('aria-busy');
+    if (!slots.length) {
+      wadah.innerHTML = `<div class="info-kotak" style="margin-top:0">${esc(d.keterangan || 'Tidak ada jam yang dibuka pada hari ini. Silakan pilih hari layanan lain.')}</div>`;
+      return { kosong: true };
+    }
+    const adaTersedia = slots.some(x => x.tersedia);
     wadah.innerHTML = `${d.keterangan ? `<p class="catatan" style="margin-bottom:10px">${esc(d.keterangan)}</p>` : ''}
-      <div class="slot-kisi">${slots.map(s => `<button type="button" class="slot" data-jam="${esc(s.jamMulai)}" aria-pressed="false" ${s.tersedia ? '' : 'disabled'}>
-        ${jamTampil(s.jamMulai)}<small>${s.tersedia ? 'sisa ' + esc(s.sisa) + ' tempat' : 'penuh / tertutup'}</small></button>`).join('')}</div>`;
+      ${!adaTersedia ? '<p class="catatan" style="margin-bottom:10px">Semua jam pada hari ini sudah penuh. Silakan pilih hari layanan lain.</p>' : ''}
+      <div class="slot-kisi" role="group" aria-label="Pilih jam">${slots.map(x => {
+        const penuh = !x.tersedia && (+x.sisa || 0) <= 0;
+        const label = x.tersedia ? 'Masih ada ' + esc(x.sisa) + ' tempat' : penuh ? 'Sudah penuh' : 'Tidak dibuka';
+        const terpilih = x.tersedia && x.jamMulai === terpilihJam;
+        return `<button type="button" class="slot${penuh ? ' penuh' : ''}" data-jam="${esc(x.jamMulai)}" aria-pressed="${terpilih}"
+          aria-label="Pukul ${jamTampil(x.jamMulai)} WIB — ${label}" ${x.tersedia ? '' : 'disabled'}>
+          <span class="tanda" aria-hidden="true">${x.tersedia ? (terpilih ? '✓' : '○') : penuh ? '✕' : '—'}</span>
+          <span class="jam-slot">${jamTampil(x.jamMulai)} WIB</span><small>${label}</small></button>`;
+      }).join('')}</div>`;
     $$('.slot', wadah).forEach(b => b.onclick = () => {
-      $$('.slot', wadah).forEach(x => x.setAttribute('aria-pressed','false'));
-      b.setAttribute('aria-pressed','true'); pilih(b.dataset.jam);
+      $$('.slot', wadah).forEach(x => { x.setAttribute('aria-pressed','false');
+        const t = x.querySelector('.tanda'); if (t && !x.disabled) t.textContent = '○'; });
+      b.setAttribute('aria-pressed','true');
+      const t = b.querySelector('.tanda'); if (t) t.textContent = '✓';
+      pilih(b.dataset.jam);
     });
-  } catch (e) { wadah.innerHTML = galatKotak(e, false) + '<div style="margin-top:10px"><button class="btn btn-garis btn-kecil" id="slot-ulang">Coba lagi</button></div>';
-    const u = $('#slot-ulang', wadah); if (u) u.onclick = () => ambilSlot(cara, tanggal, wadah, pilih); }
+    return { kosong: false, adaTersedia };
+  } catch (e) {
+    wadah.removeAttribute('aria-busy');
+    wadah.innerHTML = `<div class="galat" role="alert">Jam yang tersedia belum dapat dimuat. Periksa sambungan internet Anda, lalu coba lagi.</div>
+      <div style="margin-top:10px"><button type="button" class="btn btn-garis btn-kecil" id="slot-ulang">Coba Lagi</button></div>`;
+    const u = $('#slot-ulang', wadah);
+    if (u) u.onclick = () => ambilSlot(cara, tanggal, wadah, pilih, terpilihJam);
+    return { galat: true };
+  }
 }
 function layarJanji() {
   const caraAktif = ['TATAP_MUKA','ONLINE'].filter(c => aktifNilai(set_('SAKLAR_JANJI_' + c, '1'))
     && !(S.boot.layananStatus && S.boot.layananStatus[c] && S.boot.layananStatus[c].aktif === false));
   if (!caraAktif.length) {
-    $('#app').innerHTML = kerangkaPublik('janji', judulLayar('Janji Temu','Permohonan Janji Temu')
-      + kosongKotak('Janji temu sedang tidak dibuka', 'Petugas belum mengaktifkan janji tatap muka maupun online. Silakan kembali pada jam layanan atau hubungi POSBAKUM.') + blokKontak());
+    $('#app').innerHTML = kerangkaPublik('janji', judulLayar('POSBAKUM PTUN Palembang','Buat Janji Temu')
+      + kosongKotak('Pembuatan janji temu sedang ditutup', 'Pembuatan janji temu sedang ditutup. Silakan periksa kembali pada jam layanan.',
+        '<div><a class="btn btn-garis" href="#beranda">Kembali ke Beranda</a></div>') + blokKontak());
     return;
   }
-  const J = { cara: caraAktif[0], tanggal: '', jamMulai: '', mulaiIsi: Date.now() };
+  const J = { cara: caraAktif[0], tanggal: '', jamMulai: '', mulaiIsi: Date.now(), langkah: 1, slotMemuat: false };
   const kategori = (S.boot.kategoriKebutuhan || []);
+  const namaLangkah = ['Pilih waktu','Isi data','Periksa & kirim'];
+  const kartuCara = c => {
+    const aktif = caraAktif.includes(c);
+    const nama = c === 'TATAP_MUKA' ? 'Datang langsung ke POSBAKUM' : 'Lewat internet';
+    const ket = !aktif ? 'Layanan ini belum dibuka.'
+      : (jamAturan(c) || set_('PETUNJUK_' + c) || (c === 'ONLINE' ? 'Dilayani dari jarak jauh sesuai petunjuk petugas.' : 'Datang langsung ke POSBAKUM.'));
+    return `<label class="pilih${aktif ? '' : ' nonaktif'}"><input type="radio" name="cara" value="${c}" ${J.cara===c?'checked':''} ${aktif?'':'disabled'}>
+      <span class="kotak"><span class="radio-tanda" aria-hidden="true"></span>
+      <span><b>${nama}</b><small>${esc(ket)}</small></span>
+      <span class="pil ${aktif ? 'pil-buka' : 'pil-belum'}">${aktif ? 'Dibuka' : 'Belum tersedia'}</span></span></label>`;
+  };
   $('#app').innerHTML = kerangkaPublik('janji', `
-    ${judulLayar('Janji Temu','Permohonan Janji Temu','Pilih cara layanan, tanggal, dan jam yang tersedia, lalu isi data minimum. Janji baru berstatus menunggu konfirmasi petugas; simpan kode permohonan Anda.')}
+    ${judulLayar('POSBAKUM PTUN Palembang','Buat Janji Temu','Pilih cara bertemu, hari, dan jam yang tersedia, lalu isi nama dan nomor WhatsApp. Janji berstatus menunggu konfirmasi petugas. Simpan kode permohonan Anda.')}
     ${blokSyarat()}
-    <div class="janji-kisi"><form class="kartu formulir" id="form-janji" novalidate>
-      <div class="tahap"><span class="kini">1 · Cara &amp; waktu</span><span>2 · Data pemohon</span><span>3 · Kode permohonan</span></div>
-      <fieldset><legend>Cara layanan</legend><p class="petunjuk">Hanya cara yang sedang dibuka petugas yang tampil.</p>
-        <div class="pilih-dua">${caraAktif.map((c,i) => `<label class="pilih"><input type="radio" name="cara" value="${c}" ${i===0?'checked':''}>
-          <span class="kotak">${ikon(c==='ONLINE'?'layar':'orang')}<span><b>${CARA[c]}</b><small>${esc(set_('PETUNJUK_' + c) || (c==='ONLINE' ? 'Dilayani dari jarak jauh sesuai petunjuk petugas.' : 'Datang langsung ke POSBAKUM.'))}</small></span></span></label>`).join('')}
-        </div></fieldset>
-      <fieldset><legend>Tanggal</legend><p class="petunjuk">Pemesanan dibuka ${esc(set_('BATAS_HARI_PEMESANAN','14'))} hari ke depan.</p>
-        <div class="tanggal-deret" id="deret-tanggal">${tanggalPilihan().map(t => `<button type="button" class="tgl" data-tgl="${t.iso}" aria-pressed="false"><small>${t.hari}</small><b>${t.tgl}</b><span>${t.bln}</span></button>`).join('')}</div></fieldset>
-      <fieldset><legend>Jam tersedia</legend><div id="wadah-slot"><p class="catatan">Pilih tanggal dulu untuk melihat slot nyata dari server.</p></div></fieldset>
-      <fieldset><legend>Data pemohon</legend>
-        <div class="field-dua">
-          <div class="field"><label for="j-nama">Nama pemohon *</label><input id="j-nama" autocomplete="name" maxlength="100" required></div>
-          <div class="field"><label for="j-wa">Nomor WhatsApp *</label><input id="j-wa" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" maxlength="20" required>
-            <p class="bantu">Empat digit terakhirnya dipakai untuk mengecek status.</p></div>
+    <div class="kemajuan" aria-label="Kemajuan pengisian">
+      <p><strong id="teks-langkah">Langkah 1 dari 3 — Pilih waktu</strong></p>
+      <ol class="segmen">${namaLangkah.map((n,i) => `<li class="${i===0?'aktif':''}" ${i===0?'aria-current="step"':''}><span aria-hidden="true">${i+1}</span>${n}</li>`).join('')}</ol>
+    </div>
+    <div class="janji-kisi">
+    <form class="form-janji" id="form-janji" novalidate>
+      <div class="panel-langkah" data-panel="1">
+        <fieldset class="blok-form" id="blok-cara" aria-describedby="bantuan-cara galat-cara">
+          <legend class="sr-saja">Pilih cara bertemu</legend>
+          <h2 class="judul-blok" id="judul-langkah-1" tabindex="-1"><span class="langkah-nomor" aria-hidden="true">1</span> Pilih cara bertemu</h2>
+          <div class="pilihan-cara">${['TATAP_MUKA','ONLINE'].map(kartuCara).join('')}</div>
+          ${caraAktif.includes('ONLINE') ? '' : '<p class="bantuan" id="bantuan-cara">Layanan lewat internet belum dibuka. Janji datang langsung tetap dapat dibuat untuk hari layanan berikutnya.</p>'}
+          <div id="galat-cara"></div>
+        </fieldset>
+        <fieldset class="blok-form" id="blok-tanggal" style="margin-top:20px" aria-describedby="bantuan-tanggal galat-tanggal">
+          <legend><span class="langkah-nomor" aria-hidden="true">2</span> Pilih hari</legend>
+          <p class="bantuan" id="bantuan-tanggal">Hari tutup ditandai kata “Tutup” dan tidak dapat dipilih. Pemesanan dibuka ${esc(set_('BATAS_HARI_PEMESANAN','14'))} hari ke depan.</p>
+          <div class="tanggal-deret" id="deret-tanggal" role="group" aria-label="Pilih hari">${chipTanggalHtml(J.cara, '')}</div>
+          <div id="galat-tanggal"></div>
+        </fieldset>
+        <fieldset class="blok-form" id="blok-jam" style="margin-top:20px" aria-describedby="bantuan-jam galat-jam">
+          <legend><span class="langkah-nomor" aria-hidden="true">3</span> Pilih jam</legend>
+          <p class="bantuan" id="bantuan-jam">Jam yang tersedia, sudah penuh, dan tidak dibuka dibedakan dengan kata dan tanda, bukan warna saja. Jam belum terkunci sampai permohonan terkirim.</p>
+          <div id="wadah-slot" aria-live="polite"><p class="catatan">Pilih hari terlebih dahulu untuk melihat jam yang tersedia.</p></div>
+          <div id="galat-jam"></div>
+        </fieldset>
+      </div>
+      <div class="panel-langkah" data-panel="2" hidden>
+        <div class="blok-form">
+          <h2 class="judul-blok" id="judul-langkah-2" tabindex="-1">Isi data Anda</h2>
+          <p class="bantuan" style="margin-bottom:16px">Isian bertanda * wajib diisi.</p>
+          <div class="field"><label for="j-nama">Nama Anda *</label>
+            <input id="j-nama" autocomplete="name" maxlength="100" aria-describedby="bantuan-nama galat-nama">
+            <p class="bantuan" id="bantuan-nama">Tulis nama Anda. Jangan menulis NIK.</p><div id="galat-nama"></div></div>
+          <div class="field"><label for="j-wa">Nomor WhatsApp *</label>
+            <input id="j-wa" type="tel" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" maxlength="20" aria-describedby="bantuan-wa galat-wa">
+            <p class="bantuan" id="bantuan-wa">Empat digit terakhir nomor ini dipakai untuk melihat status janji.</p><div id="galat-wa"></div></div>
+          <div class="field"><label for="j-kategori">Keperluan Anda *</label>
+            <select id="j-kategori" aria-describedby="bantuan-kategori galat-kategori"><option value="">— Pilih keperluan —</option>
+            ${kategori.map(k => `<option value="${esc(k.KategoriID)}">${esc(k.Nama)}</option>`).join('')}</select>
+            <p class="bantuan" id="bantuan-kategori">Pilih yang paling dekat dengan keperluan Anda.</p>
+            ${kategori.length ? '' : '<p class="galat" role="alert">Pilihan keperluan belum tersedia. Permohonan belum dapat dikirim. Silakan periksa kembali pada jam layanan.</p>'}
+            <div id="galat-kategori"></div></div>
+          <div class="field"><label for="j-ringkasan">Ceritakan singkat keperluan Anda <span class="opsional">(boleh kosong)</span></label>
+            <textarea id="j-ringkasan" maxlength="500" placeholder="Contoh: saya ingin bertanya tentang langkah awal." aria-describedby="bantuan-ringkasan"></textarea>
+            <p class="bantuan" id="bantuan-ringkasan">Jangan menulis NIK, kata sandi, atau rincian perkara yang sensitif.</p></div>
+          <input class="honeypot" id="j-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <label class="setuju" id="label-setuju"><input type="checkbox" id="j-setuju" aria-describedby="galat-setuju">
+            <span>${esc(set_('TEKS_PERSETUJUAN','Saya menyetujui data pada formulir ini dipakai hanya untuk memproses permohonan janji temu ini.'))}</span></label>
+          <div id="galat-setuju"></div>
         </div>
-        <div class="field"><label for="j-kategori">Kategori kebutuhan *</label>
-          <select id="j-kategori" required><option value="">— Pilih kategori —</option>
-          ${kategori.map(k => `<option value="${esc(k.KategoriID)}">${esc(k.Nama)}</option>`).join('')}</select>
-          ${kategori.length ? '' : '<p class="bantu">Kategori belum diisi admin; permohonan belum dapat dikirim.</p>'}</div>
-        <div class="field"><label for="j-ringkasan">Ringkasan kebutuhan (boleh kosong)</label>
-          <textarea id="j-ringkasan" maxlength="500"></textarea>
-          <p class="bantu">Jangan menulis NIK, kata sandi, atau uraian perkara yang sensitif. Cukup garis besarnya.</p></div>
-        <input class="honeypot" id="j-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <label class="setuju"><input type="checkbox" id="j-setuju"><span>${esc(set_('TEKS_PERSETUJUAN','Saya menyetujui data di atas dipakai hanya untuk memproses permohonan janji temu ini.'))}</span></label>
-      </fieldset>
-      <div id="janji-galat"></div>
-      <button class="btn btn-hijau" id="j-kirim" type="submit" style="width:100%">${ikon('kalender')}Kirim Permohonan Janji</button>
+      </div>
+      <div class="panel-langkah" data-panel="3" hidden>
+        <div class="blok-form">
+          <h2 class="judul-blok" id="judul-langkah-3" tabindex="-1">Periksa sebelum mengirim</h2>
+          <p>Periksa dulu sebelum mengirim. Pastikan nomor WhatsApp benar, karena empat digit terakhirnya dipakai untuk melihat status janji.</p>
+          <div id="periksa-isi" style="margin-top:16px"></div>
+          <div class="deret" style="margin-top:14px">
+            <button type="button" class="btn btn-garis btn-kecil" id="ubah-waktu">Ubah cara, hari, dan jam</button>
+            <button type="button" class="btn btn-garis btn-kecil" id="ubah-data">Ubah data Anda</button>
+          </div>
+          <div id="janji-galat"></div>
+          <p class="bantuan" style="margin-top:14px">Sesudah terkirim, Anda menerima kode permohonan. Simpan kode itu dan jangan dibagikan kepada orang lain.</p>
+        </div>
+      </div>
     </form>
-    <aside class="ringkasan"><h3>Ringkasan Pilihan</h3><dl>
-      <div class="baris"><dt>Cara</dt><dd id="r-cara">${CARA[J.cara]}</dd></div>
-      <div class="baris"><dt>Tanggal</dt><dd id="r-tanggal">Belum dipilih</dd></div>
-      <div class="baris"><dt>Jam</dt><dd id="r-jam">Belum dipilih</dd></div>
-      <div class="baris"><dt>Status awal</dt><dd>Menunggu konfirmasi</dd></div></dl>
-      <p class="catatan">Slot yang terlihat tersedia belum merupakan reservasi; ketersediaan diperiksa lagi server saat permohonan dikirim. Tidak ada unggahan KTP atau dokumen sensitif di aplikasi ini.</p>
-    </aside></div>`);
-  const segarkanSlot = () => { J.jamMulai = ''; $('#r-jam').textContent = 'Belum dipilih';
-    if (J.tanggal) ambilSlot(J.cara, J.tanggal, $('#wadah-slot'), j => { J.jamMulai = j; $('#r-jam').textContent = String(j).replace(':','.') + ' WIB'; }); };
-  $$('input[name=cara]').forEach(r => r.onchange = () => { J.cara = r.value; $('#r-cara').textContent = CARA[J.cara]; segarkanSlot(); });
-  $$('#deret-tanggal .tgl').forEach(b => b.onclick = () => {
-    $$('#deret-tanggal .tgl').forEach(x => x.setAttribute('aria-pressed','false')); b.setAttribute('aria-pressed','true');
-    J.tanggal = b.dataset.tgl; $('#r-tanggal').textContent = tglTampil(J.tanggal); segarkanSlot();
+    <aside class="ringkasan" aria-labelledby="judul-ringkasan">
+      <h2 id="judul-ringkasan">Ringkasan pilihan</h2>
+      <p class="kalimat-ringkasan" id="kalimat-ringkasan"></p>
+      <dl class="daftar-ringkasan">
+        <div><dt>Cara bertemu</dt><dd id="r-cara"></dd></div>
+        <div><dt>Hari</dt><dd id="r-tanggal">Belum dipilih</dd></div>
+        <div><dt>Jam</dt><dd id="r-jam">Belum dipilih</dd></div>
+        <div><dt>Nama</dt><dd id="r-nama">—</dd></div>
+        <div><dt>Keperluan</dt><dd id="r-kategori">—</dd></div>
+        <div><dt>Status awal</dt><dd>Menunggu diperiksa petugas — belum terkonfirmasi</dd></div>
+      </dl>
+      <p class="catatan">Jam belum terkunci sampai permohonan terkirim.</p>
+    </aside>
+    </div>
+    <p class="alasan-lanjut" id="alasan-lanjut" aria-live="polite"></p>
+    <div class="bilah-tindakan">
+      <button type="button" class="btn btn-garis" id="btn-kembali" hidden>Kembali ke pilih waktu</button>
+      <button type="button" class="btn btn-hijau" id="btn-lanjut">Lanjut isi data</button>
+      <button type="button" class="btn btn-hijau" id="j-kirim" data-label-proses="Mengirim permohonan…" hidden>${ikon('kalender')}Kirim Permohonan Janji</button>
+    </div>`);
+  const $id = id => document.getElementById(id);
+  const caraKalimat = () => J.cara === 'TATAP_MUKA' ? 'datang langsung' : 'lewat internet';
+  function segarkanRingkasan() {
+    const nama = $id('j-nama').value.trim();
+    const katEl = $id('j-kategori');
+    const katNama = katEl.value ? katEl.options[katEl.selectedIndex].textContent : '—';
+    $id('r-cara').textContent = CARA_LABEL[J.cara];
+    $id('r-tanggal').textContent = J.tanggal ? tglTampil(J.tanggal) : 'Belum dipilih';
+    $id('r-jam').textContent = J.jamMulai ? String(J.jamMulai).replace(':','.') + ' WIB' : 'Belum dipilih';
+    $id('r-nama').textContent = nama || '—';
+    $id('r-kategori').textContent = katNama;
+    $id('kalimat-ringkasan').innerHTML = (J.tanggal && J.jamMulai)
+      ? `Anda memilih <strong>${caraKalimat()}</strong> pada <strong>${tglTampil(J.tanggal)}</strong> pukul <strong>${String(J.jamMulai).replace(':','.') } WIB</strong>. Permohonan akan diperiksa petugas terlebih dahulu.`
+      : 'Pilih cara bertemu, hari, dan jam yang tersedia. Permohonan akan diperiksa petugas terlebih dahulu.';
+    $id('periksa-isi').innerHTML = `<p class="kalimat-ringkasan">${$id('kalimat-ringkasan').innerHTML}</p>
+      <dl class="daftar-ringkasan">
+        <div><dt>Cara bertemu</dt><dd>${esc(CARA_LABEL[J.cara])}</dd></div>
+        <div><dt>Hari</dt><dd>${J.tanggal ? tglTampil(J.tanggal) : 'Belum dipilih'}</dd></div>
+        <div><dt>Jam</dt><dd>${J.jamMulai ? String(J.jamMulai).replace(':','.') + ' WIB' : 'Belum dipilih'}</dd></div>
+        <div><dt>Nama</dt><dd>${esc(nama || '—')}</dd></div>
+        <div><dt>Nomor WhatsApp</dt><dd>${esc($id('j-wa').value.trim() || '—')}</dd></div>
+        <div><dt>Keperluan</dt><dd>${esc(katNama)}</dd></div>
+        <div><dt>Status awal</dt><dd>Menunggu diperiksa petugas — belum terkonfirmasi</dd></div>
+      </dl>`;
+  }
+  function alasan() {
+    const a = $id('alasan-lanjut');
+    if (J.langkah === 1) a.textContent = J.slotMemuat ? 'Memeriksa jam yang tersedia…'
+      : (J.tanggal && J.jamMulai) ? 'Hari dan jam sudah dipilih. Tekan “Lanjut isi data”.'
+      : 'Pilih hari dan jam yang tersedia untuk melanjutkan.';
+    else if (J.langkah === 2) a.textContent = 'Isian Anda tidak hilang bila Anda kembali.';
+    else a.textContent = 'Periksa ringkasan di atas. Bila sudah benar, tekan “Kirim Permohonan Janji”.';
+  }
+  function gambarLangkah(fokus) {
+    $$('.panel-langkah').forEach(p => { p.hidden = +p.dataset.panel !== J.langkah; });
+    $$('.segmen li').forEach((li, i) => {
+      li.classList.toggle('aktif', i < J.langkah);
+      if (i === J.langkah - 1) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    });
+    $id('teks-langkah').textContent = 'Langkah ' + J.langkah + ' dari 3 — ' + namaLangkah[J.langkah - 1];
+    const kembali = $id('btn-kembali'), lanjut = $id('btn-lanjut'), kirim = $id('j-kirim');
+    kembali.hidden = J.langkah === 1;
+    kembali.textContent = J.langkah === 3 ? 'Kembali ke isi data' : 'Kembali ke pilih waktu';
+    lanjut.hidden = J.langkah === 3;
+    lanjut.textContent = J.langkah === 1 ? 'Lanjut isi data' : 'Lanjut periksa';
+    kirim.hidden = J.langkah !== 3;
+    const kisi = document.querySelector('.janji-kisi');
+    if (kisi) kisi.classList.toggle('langkah-3', J.langkah === 3);
+    segarkanRingkasan(); alasan();
+    if (fokus) {
+      const judul = $id('judul-langkah-' + J.langkah);
+      if (judul) { if (!judul.hasAttribute('tabindex')) judul.setAttribute('tabindex', '-1'); judul.focus({ preventScroll: true }); }
+      window.scrollTo(0, 0);
+    }
+  }
+  function tandaiGalat(idField, idGalat, pesan) {
+    const f = $id(idField), g = $id(idGalat);
+    if (pesan) { if (f) f.setAttribute('aria-invalid', 'true'); g.innerHTML = `<p class="galat" role="alert">${esc(pesan)}</p>`; }
+    else { if (f) f.removeAttribute('aria-invalid'); g.innerHTML = ''; }
+    return !pesan;
+  }
+  async function segarkanSlot() {
+    J.jamMulai = ''; segarkanRingkasan(); alasan();
+    if (!J.tanggal) { $id('wadah-slot').innerHTML = '<p class="catatan">Pilih hari terlebih dahulu untuk melihat jam yang tersedia.</p>'; return; }
+    J.slotMemuat = true; alasan();
+    await ambilSlot(J.cara, J.tanggal, $id('wadah-slot'), j => {
+      J.jamMulai = j; tandaiGalat(null, 'galat-jam', ''); segarkanRingkasan(); alasan();
+    });
+    J.slotMemuat = false; alasan();
+  }
+  function pasangTanggal() {
+    $$('#deret-tanggal .tgl').forEach(b => b.onclick = () => {
+      if (b.disabled) return;
+      $$('#deret-tanggal .tgl').forEach(x => { x.setAttribute('aria-pressed','false');
+        const t = x.querySelector('.tanda'); if (t && !x.disabled) t.textContent = '○'; });
+      b.setAttribute('aria-pressed','true');
+      const t = b.querySelector('.tanda'); if (t) t.textContent = '✓';
+      J.tanggal = b.dataset.tgl; tandaiGalat(null, 'galat-tanggal', '');
+      segarkanRingkasan(); segarkanSlot();
+    });
+  }
+  $$('input[name=cara]').forEach(r => r.onchange = () => {
+    if (!r.checked) return;
+    J.cara = r.value; tandaiGalat(null, 'galat-cara', '');
+    $id('deret-tanggal').innerHTML = chipTanggalHtml(J.cara, J.tanggal);
+    pasangTanggal();
+    const terpilih = $('#deret-tanggal .tgl[aria-pressed="true"]');
+    if (J.tanggal && !terpilih) {
+      J.tanggal = ''; J.jamMulai = '';
+      $id('wadah-slot').innerHTML = '<p class="catatan">Pilih hari terlebih dahulu untuk melihat jam yang tersedia.</p>';
+      segarkanRingkasan(); alasan();
+    } else if (J.tanggal) segarkanSlot();
+    else { segarkanRingkasan(); alasan(); }
   });
-  $('#form-janji').onsubmit = async e => {
-    e.preventDefault();
-    const nama = $('#j-nama').value.trim(), noWA = $('#j-wa').value.trim(), kategoriId = $('#j-kategori').value;
-    const masalah = !J.tanggal ? 'Pilih tanggal dulu.' : !J.jamMulai ? 'Pilih jam yang tersedia dulu.'
-      : !nama ? 'Nama pemohon wajib diisi.' : noWA.replace(/\D/g,'').length < 9 ? 'Nomor WhatsApp belum benar.'
-      : !kategoriId ? 'Pilih kategori kebutuhan.' : !$('#j-setuju').checked ? 'Persetujuan penggunaan data wajib dicentang.' : '';
-    if (masalah) { $('#janji-galat').innerHTML = galatKotak(new Error(masalah), false); return; }
+  pasangTanggal();
+  ['j-nama','j-wa','j-kategori','j-ringkasan'].forEach(id => {
+    $id(id).addEventListener('input', () => { segarkanRingkasan(); });
+    $id(id).addEventListener('change', () => { segarkanRingkasan(); });
+  });
+  $id('j-nama').addEventListener('input', e => { if (e.target.value.trim()) tandaiGalat('j-nama','galat-nama',''); });
+  $id('j-wa').addEventListener('input', e => { if (e.target.value.replace(/\D/g,'').length >= 9) tandaiGalat('j-wa','galat-wa',''); });
+  $id('j-kategori').addEventListener('change', e => { if (e.target.value) tandaiGalat('j-kategori','galat-kategori',''); });
+  $id('j-setuju').addEventListener('change', e => {
+    if (e.target.checked) { tandaiGalat('j-setuju','galat-setuju',''); $id('label-setuju').removeAttribute('aria-invalid'); }
+  });
+  function validasiLangkah1() {
+    const masalah = [];
+    if (!J.cara) masalah.push(['galat-cara', 'Pilih cara bertemu terlebih dahulu.', $('#blok-cara')]);
+    else tandaiGalat(null, 'galat-cara', '');
+    if (!J.tanggal) masalah.push(['galat-tanggal', 'Pilih hari terlebih dahulu.', $('#deret-tanggal .tgl:not([disabled])') || $('#blok-tanggal')]);
+    else tandaiGalat(null, 'galat-tanggal', '');
+    if (J.tanggal && !J.jamMulai) masalah.push(['galat-jam', J.slotMemuat ? 'Memeriksa jam yang tersedia…' : 'Pilih jam yang tersedia terlebih dahulu.', $('#wadah-slot .slot:not([disabled])') || $('#blok-jam')]);
+    else if (J.jamMulai) tandaiGalat(null, 'galat-jam', '');
+    masalah.forEach(([g, pesan]) => tandaiGalat(null, g, pesan));
+    if (masalah.length) {
+      $id('alasan-lanjut').textContent = 'Masih ada isian yang perlu diperbaiki: ' + masalah.map(m => m[1].replace(/\.$/,'').toLowerCase()).join(', ') + '.';
+      const f = masalah[0][2]; if (f) f.focus();
+      return false;
+    }
+    return true;
+  }
+  function validasiLangkah2() {
+    const nama = $id('j-nama').value.trim(), wa = $id('j-wa').value.trim();
+    const hasil = [
+      tandaiGalat('j-nama', 'galat-nama', nama ? '' : 'Nama Anda belum diisi. Tulis nama Anda.'),
+      tandaiGalat('j-wa', 'galat-wa', !wa ? 'Nomor WhatsApp belum diisi. Tulis nomor WhatsApp Anda.'
+        : wa.replace(/\D/g,'').length < 9 ? 'Nomor WhatsApp belum lengkap. Periksa kembali nomor Anda.' : ''),
+      tandaiGalat('j-kategori', 'galat-kategori', $id('j-kategori').value ? '' : 'Keperluan Anda belum dipilih. Pilih salah satu keperluan.'),
+      tandaiGalat('j-setuju', 'galat-setuju', $id('j-setuju').checked ? '' : 'Persetujuan belum dicentang. Centang persetujuan untuk melanjutkan.')
+    ];
+    $id('label-setuju').toggleAttribute('aria-invalid', !$id('j-setuju').checked);
+    if (!$id('j-setuju').checked) $id('label-setuju').setAttribute('aria-invalid', 'true');
+    const idx = hasil.indexOf(false);
+    if (idx >= 0) {
+      $id('alasan-lanjut').textContent = 'Perbaiki isian yang ditandai, lalu tekan “Lanjut periksa”. Isian Anda tidak hilang bila Anda kembali.';
+      $id(['j-nama','j-wa','j-kategori','j-setuju'][idx]).focus();
+      return false;
+    }
+    return true;
+  }
+  $id('btn-lanjut').onclick = () => {
+    if (J.langkah === 1 && !validasiLangkah1()) return;
+    if (J.langkah === 2 && !validasiLangkah2()) return;
+    if (J.langkah < 3) { J.langkah++; gambarLangkah(true); }
+  };
+  $id('btn-kembali').onclick = () => { if (J.langkah > 1) { J.langkah--; gambarLangkah(true); } };
+  $id('ubah-waktu').onclick = () => { J.langkah = 1; gambarLangkah(true); };
+  $id('ubah-data').onclick = () => { J.langkah = 2; gambarLangkah(true); };
+  $id('form-janji').onsubmit = e => { e.preventDefault(); $id(J.langkah === 3 ? 'j-kirim' : 'btn-lanjut').click(); };
+  $id('j-kirim').onclick = async () => {
+    if (!validasiLangkah1()) { J.langkah = 1; gambarLangkah(false); validasiLangkah1(); return; }
+    if (!validasiLangkah2()) { J.langkah = 2; gambarLangkah(false); validasiLangkah2(); return; }
+    $id('janji-galat').innerHTML = '';
     try {
-      const d = await sibuk($('#j-kirim'), () => API.panggil('janji.buat', { nama, noWA, cara: J.cara, kategoriId,
-        tanggal: J.tanggal, jamMulai: J.jamMulai, ringkasan: $('#j-ringkasan').value.trim(),
-        persetujuan: true, versiPersetujuan: set_('VERSI_PERSETUJUAN','1'),
-        honeypot: $('#j-honeypot').value, mulaiIsi: J.mulaiIsi }));
+      const d = await sibuk($id('j-kirim'), () => API.panggil('janji.buat', {
+        nama: $id('j-nama').value.trim(), noWA: $id('j-wa').value.trim(), cara: J.cara,
+        kategoriId: $id('j-kategori').value, tanggal: J.tanggal, jamMulai: J.jamMulai,
+        ringkasan: $id('j-ringkasan').value.trim(), persetujuan: true,
+        versiPersetujuan: set_('VERSI_PERSETUJUAN','1'),
+        honeypot: $id('j-honeypot').value, mulaiIsi: J.mulaiIsi }));
+      document.body.dataset.rute = 'janji-sukses';
       $('#app').innerHTML = kerangkaPublik('janji', `
-        ${judulLayar('Janji Temu','Permohonan Diterima')}
         <div class="kartu sukses" style="max-width:640px;margin:26px auto 0">
-          <div class="centang">${ikon('centang')}</div>
-          <h2 style="font-size:22px;color:var(--hijau-tua)">Simpan kode permohonan Anda</h2>
-          <p class="catatan" style="margin-top:8px">Kode ini beserta empat digit terakhir nomor WhatsApp diperlukan untuk mengecek, membatalkan, atau menjadwalkan ulang permohonan. Jangan dibagikan ke orang lain.</p>
+          <div class="centang" aria-hidden="true">${ikon('centang')}</div>
+          <h1 tabindex="-1" style="font-size:28px">Permohonan Diterima</h1>
+          <p class="catatan" style="margin-top:10px">Permohonan janji temu Anda sudah diterima dan menunggu diperiksa petugas. Janji belum terkonfirmasi.</p>
+          <p style="margin-top:18px"><strong>Kode permohonan Anda</strong></p>
           <div class="kode-besar" id="kode-janji">${esc(d.kode)}</div>
-          <button class="btn btn-garis" id="btn-salin">${ikon('salin')}Salin kode</button>
-          <dl class="rincian" style="text-align:left;margin-top:24px">
+          <button class="btn btn-garis" id="btn-salin">${ikon('salin')}Salin Kode Permohonan</button>
+          <p class="catatan" id="hasil-salin" aria-live="polite" style="margin-top:10px"></p>
+          <p class="catatan">Simpan kode ini. Kode dan empat digit terakhir nomor WhatsApp Anda dipakai untuk melihat status janji. Jangan bagikan kode ini kepada orang lain.</p>
+          <dl class="rincian" style="text-align:left;margin-top:22px">
             <dt>Status</dt><dd>${pilStatus(d.status)}</dd>
-            <dt>Cara layanan</dt><dd>${esc(CARA[d.cara] || d.cara)}</dd>
-            <dt>Tanggal</dt><dd>${tglTampil(d.tanggal)}</dd>
+            <dt>Cara bertemu</dt><dd>${esc(CARA_LABEL[d.cara] || d.cara)}</dd>
+            <dt>Hari</dt><dd>${tglTampil(d.tanggal)}</dd>
             <dt>Jam</dt><dd>${jamTampil(d.jamMulai)}${d.jamSelesai ? '–' + jamTampil(d.jamSelesai) : ''} WIB</dd>
           </dl>
-          ${d.pesan ? `<p class="teks-isi" style="text-align:left">${esc(d.pesan)}</p>` : ''}
           <div class="deret" style="justify-content:center;margin-top:22px">
-            <a class="btn btn-hijau" href="#status">Cek Status</a><a class="btn btn-garis" href="#beranda">Kembali ke Beranda</a></div>
+            <a class="btn btn-hijau" href="#status">Lihat Status Janji</a><a class="btn btn-garis" href="#beranda">Kembali ke Beranda</a></div>
         </div>`);
-      $('#btn-salin').onclick = async () => {
-        try { await navigator.clipboard.writeText(d.kode); toast('Kode permohonan disalin.'); }
-        catch (err) { toast('Salin otomatis gagal; catat kode di layar ini.', true); }
-      };
+      document.title = 'Permohonan Diterima — SIPANKUM';
+      const h = $('#app h1'); if (h) h.focus({ preventScroll: true });
       window.scrollTo(0, 0);
+      $('#btn-salin').onclick = async () => {
+        try { await navigator.clipboard.writeText(d.kode);
+          $('#hasil-salin').textContent = 'Kode permohonan tersalin.'; toast('Kode permohonan tersalin.'); }
+        catch (err) { $('#hasil-salin').textContent = 'Kode belum dapat disalin otomatis. Catat kode yang tampil di layar ini.';
+          toast('Kode belum dapat disalin otomatis. Catat kode yang tampil di layar ini.', true); }
+      };
     } catch (err) {
-      $('#janji-galat').innerHTML = galatKotak(err, false);
-      if (err.code === 'SLOT_PENUH' || err.code === 'SLOT_TIDAK_TERSEDIA') segarkanSlot();
+      if (err.code === 'SLOT_PENUH' || err.code === 'SLOT_TIDAK_TERSEDIA') {
+        const jamLama = String(J.jamMulai).replace(':','.');
+        J.langkah = 1; gambarLangkah(true);
+        tandaiGalat(null, 'galat-jam', 'Jam ' + jamLama + ' WIB sudah penuh. Silakan pilih jam atau hari lain.');
+        $id('alasan-lanjut').textContent = 'Jam ' + jamLama + ' WIB sudah penuh. Silakan pilih jam atau hari lain. Isian data Anda tetap tersimpan.';
+        await segarkanSlot();
+        tandaiGalat(null, 'galat-jam', 'Jam ' + jamLama + ' WIB sudah penuh. Silakan pilih jam atau hari lain.');
+      } else if (err.code === 'VALIDATION' && err.fields && typeof err.fields === 'object') {
+        const peta = { nama: ['j-nama','galat-nama',2], noWA: ['j-wa','galat-wa',2],
+          kategoriId: ['j-kategori','galat-kategori',2], persetujuan: ['j-setuju','galat-setuju',2] };
+        const kunci = Object.keys(err.fields).find(k => peta[k]);
+        if (kunci) {
+          J.langkah = peta[kunci][2]; gambarLangkah(false);
+          tandaiGalat(peta[kunci][0], peta[kunci][1], 'Isian ini belum benar. Periksa kembali.');
+          $id(peta[kunci][0]).focus();
+        } else {
+          $id('janji-galat').innerHTML = `<div class="galat" role="alert">Permohonan belum terkirim. Periksa kembali isian Anda, lalu coba lagi. Isian Anda tetap tersimpan di halaman ini.</div>`;
+        }
+      } else {
+        $id('janji-galat').innerHTML = `<div class="galat" role="alert">${err.code === 'JARINGAN'
+          ? 'Permohonan belum terkirim. Periksa sambungan internet Anda, lalu coba lagi. Isian Anda tetap tersimpan di halaman ini.'
+          : 'Permohonan belum terkirim. Silakan coba lagi beberapa saat. Isian Anda tetap tersimpan di halaman ini.'}</div>`;
+        const g = $('#janji-galat .galat'); if (g) { g.setAttribute('tabindex','-1'); g.focus({ preventScroll: false }); }
+      }
     }
   };
+  gambarLangkah(false);
 }
 
-/* ---------- Cek status ---------- */
+/* ---------- Status Janji ---------- */
 function layarStatus() {
   $('#app').innerHTML = kerangkaPublik('status', `
-    ${judulLayar('Cek Status','Cek Status Permohonan','Masukkan kode permohonan dan empat digit terakhir nomor WhatsApp yang dipakai saat mendaftar. Hasilnya tidak disimpan di perangkat ini.')}
+    ${judulLayar('POSBAKUM PTUN Palembang','Lihat Status Janji','Masukkan kode permohonan dan empat digit terakhir nomor WhatsApp yang dipakai saat membuat janji. Hasilnya tidak disimpan di perangkat ini.')}
     <div class="status-kisi">
-      <form class="kartu formulir" id="form-status">
-        <div class="field"><label for="s-kode">Kode permohonan *</label><input id="s-kode" autocomplete="off" style="text-transform:uppercase" required></div>
+      <form class="kartu formulir" id="form-status" novalidate>
+        <div class="field"><label for="s-kode">Kode permohonan *</label>
+          <input id="s-kode" autocomplete="off" style="text-transform:uppercase" aria-describedby="bantuan-kode galat-kode">
+          <p class="bantuan" id="bantuan-kode">Kode yang Anda terima sesudah mengirim permohonan janji.</p><div id="galat-kode"></div></div>
         <div class="field"><label for="s-digit">Empat digit terakhir nomor WhatsApp *</label>
-          <input id="s-digit" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required></div>
+          <input id="s-digit" inputmode="numeric" maxlength="4" aria-describedby="bantuan-digit galat-digit">
+          <p class="bantuan" id="bantuan-digit">Empat digit terakhir nomor WhatsApp yang dipakai saat membuat janji.</p><div id="galat-digit"></div></div>
         <div id="status-galat"></div>
-        <button class="btn btn-hijau" id="s-kirim" style="width:100%">${ikon('cari')}Periksa Status</button>
+        <button class="btn btn-hijau" id="s-kirim" data-label-proses="Memeriksa status…" style="width:100%">${ikon('cari')}Periksa Status Janji</button>
       </form>
-      <div id="hasil-status"><div class="kartu kosong">Status permohonan akan tampil di sini sesudah diperiksa.</div></div>
+      <div id="hasil-status" aria-live="polite"><div class="kartu kosong">Status janji Anda akan tampil di sini sesudah diperiksa.</div></div>
     </div>`);
   let kredensial = null;
+  const tandai = (id, galatId, pesan) => {
+    const f = document.getElementById(id);
+    if (pesan) { f.setAttribute('aria-invalid','true');
+      document.getElementById(galatId).innerHTML = `<p class="galat" role="alert">${esc(pesan)}</p>`; }
+    else { f.removeAttribute('aria-invalid'); document.getElementById(galatId).innerHTML = ''; }
+    return !pesan;
+  };
   const tampil = d => {
     const t = d.tindakan || {};
+    const jelas = STATUS_JELAS[d.status] || '';
     $('#hasil-status').innerHTML = `<div class="kartu panel-info">
-      <div class="deret"><h3>Permohonan <span class="kode">${esc(d.kodeTersamar || '')}</span></h3><span class="kanan-auto">${pilStatus(d.status)}</span></div>
+      <h2 id="judul-hasil-status" tabindex="-1" style="font-size:21px">Permohonan ${esc(d.kodeTersamar || '')}</h2>
+      <div style="margin-top:12px">${pilStatus(d.status)}</div>
+      ${jelas ? `<p style="margin-top:10px">${esc(jelas)}</p>` : ''}
       <dl class="rincian" style="margin-top:14px">
-        <dt>Cara layanan</dt><dd>${esc(CARA[d.cara] || d.cara || '—')}</dd>
-        <dt>Tanggal</dt><dd>${tglTampil(d.tanggal)}</dd>
-        <dt>Jam</dt><dd>${jamTampil(d.jamMulai)}${d.jamSelesai ? '–' + jamTampil(d.jamSelesai) : ''} WIB</dd>
-        ${d.kategori ? `<dt>Kategori</dt><dd>${esc(d.kategori)}</dd>` : ''}
+        <dt>Cara bertemu</dt><dd>${esc(CARA_LABEL[d.cara] || d.cara || '—')}</dd>
+        <dt>Hari dan jam</dt><dd>${tglTampil(d.tanggal)}, ${jamTampil(d.jamMulai)}${d.jamSelesai ? '–' + jamTampil(d.jamSelesai) : ''} WIB</dd>
+        ${d.kategori ? `<dt>Keperluan</dt><dd>${esc(d.kategori)}</dd>` : ''}
       </dl>
-      ${d.pesanPublik ? `<div class="info-kotak">${esc(d.pesanPublik)}</div>` : ''}
-      ${d.usulan ? `<div class="info-kotak"><b>Usulan jadwal petugas:</b> ${tglTampil(d.usulan.tanggal)}, ${jamTampil(d.usulan.jamMulai)}${d.usulan.jamSelesai ? '–' + jamTampil(d.usulan.jamSelesai) : ''} WIB.
-        ${t.tanggapiUsulan ? `<div class="deret" style="margin-top:12px"><button class="btn btn-hijau btn-kecil" id="a-terima">Terima usulan</button>
-        <button class="btn btn-garis btn-kecil" id="a-tolak">Tolak usulan</button></div>` : ''}</div>` : ''}
+      ${d.pesanPublik ? `<div class="pesan-petugas"><strong>Pesan dari petugas</strong><p class="teks-isi" style="margin-top:6px">${esc(d.pesanPublik)}</p></div>` : ''}
+      ${d.usulan ? `<div class="info-kotak"><strong>Usulan jadwal dari petugas</strong>
+        <p style="margin-top:6px">${tglTampil(d.usulan.tanggal)} pukul ${jamTampil(d.usulan.jamMulai)}${d.usulan.jamSelesai ? '–' + jamTampil(d.usulan.jamSelesai) : ''} WIB</p>
+        ${t.tanggapiUsulan ? `<div class="deret" style="margin-top:12px"><button class="btn btn-hijau" id="a-terima">Terima Jadwal Baru</button>
+        <button class="btn btn-garis" id="a-tolak">Tidak Bisa pada Jadwal Itu</button></div>` : ''}</div>` : ''}
       ${(d.riwayat || []).length ? `<h3 style="margin-top:24px">Riwayat</h3><ol class="garis-waktu">
-        ${d.riwayat.map((r,i,a) => `<li class="${i===a.length-1?'kini':'beres'}"><span class="simpul">${ikon('centang')}</span>
+        ${d.riwayat.map((r,i,a) => `<li class="${i===a.length-1?'kini':'beres'}"><span class="simpul" aria-hidden="true">${ikon('centang')}</span>
           <div><b>${esc((STATUS[r.status]||[r.status])[0])}</b><span>${waktuTampil(r.waktu)}${r.pesanPublik ? ' — ' + esc(r.pesanPublik) : ''}</span></div></li>`).join('')}
       </ol>` : ''}
       <div id="wadah-aksi-status"></div>
       <div class="deret" style="margin-top:20px">
-        ${t.jadwalUlang ? '<button class="btn btn-garis" id="a-jadwal-ulang">Minta jadwal baru</button>' : ''}
-        ${t.batal ? '<button class="btn btn-merah" id="a-batal">Batalkan permohonan</button>' : ''}
+        ${t.jadwalUlang ? '<button class="btn btn-garis" id="a-jadwal-ulang">Minta Jadwal Lain</button>' : ''}
+        ${t.batal ? '<button class="btn btn-merah" id="a-batal">Batalkan Janji</button>' : ''}
       </div></div>`;
+    const judul = $('#judul-hasil-status');
+    if (judul) { judul.focus({ preventScroll: false }); }
     const jalankan = async (tombol, action, payload, pesan) => {
       try { const hasil = await sibuk(tombol, () => API.panggil(action, Object.assign({}, kredensial, payload)));
         toast(pesan); tampil(hasil && hasil.status ? hasil : await API.panggil('janji.status', kredensial)); }
-      catch (e) { toast(e.message, true); }
+      catch (e) { toast('Tindakan belum berhasil. Periksa sambungan internet Anda, lalu coba lagi.', true); }
     };
-    if ($('#a-terima')) $('#a-terima').onclick = e => jalankan(e.currentTarget, 'janji.tanggapiUsulan', { terima: true }, 'Usulan jadwal diterima.');
-    if ($('#a-tolak')) $('#a-tolak').onclick = e => jalankan(e.currentTarget, 'janji.tanggapiUsulan', { terima: false }, 'Usulan ditolak; petugas akan meninjau kembali.');
+    if ($('#a-terima')) $('#a-terima').onclick = e => jalankan(e.currentTarget, 'janji.tanggapiUsulan', { terima: true }, 'Jadwal baru diterima. Menunggu konfirmasi petugas.');
+    if ($('#a-tolak')) $('#a-tolak').onclick = e => jalankan(e.currentTarget, 'janji.tanggapiUsulan', { terima: false }, 'Usulan jadwal ditolak. Petugas akan meninjau kembali permohonan Anda.');
     if ($('#a-batal')) $('#a-batal').onclick = async e => {
-      if (await konfirmasi('Batalkan permohonan?', 'Slot Anda akan dilepaskan untuk pemohon lain. Tindakan ini tidak dapat dibatalkan dari aplikasi.', 'Ya, batalkan'))
-        jalankan(e.currentTarget, 'janji.batalPublik', {}, 'Permohonan dibatalkan.');
+      if (await konfirmasi('Batalkan janji ini?', 'Jam yang Anda pilih akan dibuka kembali untuk warga lain. Pembatalan ini tidak dapat dibatalkan dari aplikasi.', 'Ya, Batalkan Janji', 'Tidak Jadi'))
+        jalankan(e.currentTarget, 'janji.batalPublik', {}, 'Janji Anda sudah dibatalkan.');
     };
     if ($('#a-jadwal-ulang')) $('#a-jadwal-ulang').onclick = () => {
       let tanggal = '', jamMulai = '';
-      $('#wadah-aksi-status').innerHTML = `<div class="kartu" style="padding:18px;margin-top:18px"><b>Pilih jadwal baru</b>
-        <div class="tanggal-deret" id="u-tanggal" style="margin-top:12px">${tanggalPilihan().map(x => `<button type="button" class="tgl" data-tgl="${x.iso}" aria-pressed="false"><small>${x.hari}</small><b>${x.tgl}</b><span>${x.bln}</span></button>`).join('')}</div>
-        <div id="u-slot"><p class="catatan">Pilih tanggal dulu.</p></div>
-        <button class="btn btn-hijau" id="u-kirim" style="margin-top:16px">Kirim jadwal baru</button></div>`;
-      $$('#u-tanggal .tgl').forEach(b => b.onclick = () => { $$('#u-tanggal .tgl').forEach(x => x.setAttribute('aria-pressed','false'));
-        b.setAttribute('aria-pressed','true'); tanggal = b.dataset.tgl; jamMulai = '';
-        ambilSlot(d.cara, tanggal, $('#u-slot'), j => { jamMulai = j; }); });
-      $('#u-kirim').onclick = e => { if (!tanggal || !jamMulai) return toast('Pilih tanggal dan jam baru dulu.', true);
-        jalankan(e.currentTarget, 'janji.jadwalUlangPublik', { tanggal, jamMulai }, 'Jadwal baru diajukan; menunggu konfirmasi petugas.'); };
+      $('#wadah-aksi-status').innerHTML = `<div class="kartu" style="padding:18px;margin-top:18px"><h3>Pilih hari dan jam lain</h3>
+        <p class="bantuan" style="margin:8px 0 12px">Pilih hari dan jam yang tersedia. Jadwal baru tetap menunggu konfirmasi petugas. Hari tutup ditandai kata “Tutup” dan tidak dapat dipilih.</p>
+        <div class="tanggal-deret" id="u-tanggal" role="group" aria-label="Pilih hari lain">${chipTanggalHtml(d.cara, '')}</div>
+        <div id="u-slot" aria-live="polite" style="margin-top:14px"><p class="catatan">Pilih hari terlebih dahulu untuk melihat jam yang tersedia.</p></div>
+        <div id="u-galat"></div>
+        <button class="btn btn-hijau" id="u-kirim" style="margin-top:16px">Kirim Permintaan Jadwal Lain</button></div>`;
+      $$('#u-tanggal .tgl').forEach(b => b.onclick = () => {
+        if (b.disabled) return;
+        $$('#u-tanggal .tgl').forEach(x => { x.setAttribute('aria-pressed','false');
+          const t = x.querySelector('.tanda'); if (t && !x.disabled) t.textContent = '○'; });
+        b.setAttribute('aria-pressed','true');
+        const t = b.querySelector('.tanda'); if (t) t.textContent = '✓';
+        tanggal = b.dataset.tgl; jamMulai = ''; $('#u-galat').innerHTML = '';
+        ambilSlot(d.cara, tanggal, $('#u-slot'), j => { jamMulai = j; $('#u-galat').innerHTML = ''; });
+      });
+      $('#u-kirim').onclick = e => {
+        if (!tanggal || !jamMulai) {
+          $('#u-galat').innerHTML = '<p class="galat" role="alert">Pilih hari dan jam baru terlebih dahulu.</p>';
+          const f = $('#u-tanggal .tgl:not([disabled])'); if (f) f.focus();
+          return;
+        }
+        jalankan(e.currentTarget, 'janji.jadwalUlangPublik', { tanggal, jamMulai }, 'Permintaan jadwal lain terkirim. Menunggu konfirmasi petugas.');
+      };
     };
   };
   $('#form-status').onsubmit = async e => {
     e.preventDefault();
-    kredensial = { kode: $('#s-kode').value.trim().toUpperCase(), empatDigit: $('#s-digit').value.trim() };
+    const kode = $('#s-kode').value.trim().toUpperCase(), digit = $('#s-digit').value.trim();
+    const okKode = tandai('s-kode', 'galat-kode', kode ? '' : 'Kode permohonan belum diisi. Tulis kode permohonan Anda.');
+    const okDigit = tandai('s-digit', 'galat-digit', /^\d{4}$/.test(digit) ? '' : 'Empat digit terakhir nomor WhatsApp belum lengkap. Periksa kembali.');
+    if (!okKode || !okDigit) { $(okKode ? '#s-digit' : '#s-kode').focus(); return; }
+    kredensial = { kode, empatDigit: digit };
     $('#status-galat').innerHTML = '';
     try { tampil(await sibuk($('#s-kirim'), () => API.panggil('janji.status', kredensial))); }
-    catch (err) { $('#status-galat').innerHTML = galatKotak(err, false); }
+    catch (err) { $('#status-galat').innerHTML = galatKotak(err, false, 'status'); }
   };
 }
 
-/* ---------- Template publik ---------- */
+/* ---------- Contoh Dokumen publik ---------- */
 async function layarTemplate() {
-  if (!aktifNilai(set_('SAKLAR_TEMPLATE','1'))) {
-    $('#app').innerHTML = kerangkaPublik('template', judulLayar('Template Dokumen','Perpustakaan Template')
-      + kosongKotak('Template sedang tidak dibuka', 'Petugas belum mengaktifkan perpustakaan template.'));
-    return;
-  }
+  const kosongHtml = () => kerangkaPublik('template', judulLayar('POSBAKUM PTUN Palembang','Contoh Dokumen')
+    + kosongKotak('Contoh dokumen belum tersedia', 'Belum ada dokumen yang dapat diunduh. Anda dapat membuat janji temu untuk menanyakan kebutuhan dokumen.',
+      '<div><a class="btn btn-hijau" href="#janji">Buat Janji Temu</a></div>'));
+  if (!aktifNilai(set_('SAKLAR_TEMPLATE','1'))) { $('#app').innerHTML = kosongHtml(); return; }
   const d = await API.panggil('publik.templateList', {});
   const kategori = d.kategori || [], semua = d.template || [];
+  if (!semua.length) { $('#app').innerHTML = kosongHtml(); return; }
   const namaKat = id => (kategori.find(k => k.KategoriID === id) || {}).Nama || '';
   $('#app').innerHTML = kerangkaPublik('template', `
-    ${judulLayar('Template Dokumen','Perpustakaan Template','Cari berdasarkan kebutuhan, saring per kategori, lalu unduh berkas aktif. Unduhan tidak meminta nama atau nomor WhatsApp.')}
-    <div class="alat-cari"><div class="kotak-cari">${ikon('cari')}<input id="t-cari" type="search" placeholder="Cari judul, kata kunci, atau keterangan…" aria-label="Cari template"></div>
-      <div class="field" style="margin:0"><label for="t-urut" class="kecil">Urutan</label>
-      <select id="t-urut" style="min-height:46px"><option value="unggulan">Unggulan</option><option value="terbaru">Terbaru</option><option value="nama">Nama</option></select></div></div>
-    <div class="saringan" id="t-saringan"><button aria-pressed="true" data-kat="">Semua</button>
+    ${judulLayar('POSBAKUM PTUN Palembang','Contoh Dokumen','Contoh format dokumen yang dapat diunduh. Unduhan tidak meminta nama atau nomor WhatsApp.')}
+    <div class="alat-cari">
+      <div class="kotak-cari"><label for="t-cari">Cari contoh dokumen</label>
+        <div class="dalam">${ikon('cari')}<input id="t-cari" type="search" placeholder="Cari judul atau keterangan dokumen…"></div></div>
+      <div class="field"><label for="t-urut">Urutan</label>
+      <select id="t-urut"><option value="unggulan">Unggulan</option><option value="terbaru">Terbaru</option><option value="nama">Nama</option></select></div>
+    </div>
+    <div class="saringan" id="t-saringan" role="group" aria-label="Saring kategori"><button aria-pressed="true" data-kat="">Semua</button>
       ${kategori.map(k => `<button aria-pressed="false" data-kat="${esc(k.KategoriID)}">${esc(k.Nama)}</button>`).join('')}</div>
+    <p class="catatan" id="t-jumlah" aria-live="polite" style="margin-top:14px"></p>
     <div id="t-hasil"></div>`);
   let kat = '';
   const render = () => {
@@ -457,20 +922,26 @@ async function layarTemplate() {
     items.sort((a,b) => urut === 'nama' ? String(a.Judul).localeCompare(String(b.Judul))
       : urut === 'terbaru' ? String(b.DiperbaruiPada||'').localeCompare(String(a.DiperbaruiPada||''))
       : (aktifNilai(b.Unggulan) - aktifNilai(a.Unggulan)) || String(a.Judul).localeCompare(String(b.Judul)));
+    $('#t-jumlah').textContent = items.length ? items.length + ' contoh dokumen ditemukan.' : '';
     $('#t-hasil').innerHTML = items.length ? `<div class="template-kisi">${items.map(t => `
       <article class="kartu kartu-template"><div class="atas"><span class="format">${esc(t.Format || 'BERKAS')}</span>
         ${aktifNilai(t.Unggulan) ? '<span class="status-pil st-menunggu">Unggulan</span>' : ''}</div>
         <h3>${esc(t.Judul)}</h3><p>${esc(t.Keterangan || '')}</p>
         <div class="meta">${esc([namaKat(t.KategoriID), ukuranTampil(t.UkuranByte), t.Versi ? 'versi ' + t.Versi : '', t.DiperbaruiPada ? 'diperbarui ' + waktuTampil(t.DiperbaruiPada) : ''].filter(Boolean).join(' · '))}</div>
-        <button class="btn btn-hijau" data-unduh="${esc(t.TemplateID)}">${ikon('unduh')}Unduh</button></article>`).join('')}</div>`
-      : kosongKotak(semua.length ? 'Tidak ada yang cocok' : 'Belum ada template',
-          semua.length ? 'Coba kata kunci atau kategori lain.' : 'Petugas belum menerbitkan template dokumen. Silakan berkonsultasi untuk kebutuhan dokumen Anda.');
+        <button class="btn btn-hijau" data-unduh="${esc(t.TemplateID)}">${ikon('unduh')}Unduh Dokumen</button></article>`).join('')}</div>`
+      : kosongKotak('Dokumen tidak ditemukan', ($('#t-cari').value.trim()
+          ? 'Tidak ada contoh dokumen untuk kata “' + $('#t-cari').value.trim() + '”. Coba kata yang lebih sederhana, atau lihat semua contoh dokumen.'
+          : 'Coba kata yang lebih sederhana, atau lihat semua contoh dokumen.'),
+          '<div><button class="btn btn-garis" id="t-semua">Lihat Semua Contoh Dokumen</button></div>');
+    const semuaBtn = $('#t-semua');
+    if (semuaBtn) semuaBtn.onclick = () => { $('#t-cari').value = ''; kat = '';
+      $$('#t-saringan button').forEach(x => x.setAttribute('aria-pressed', x.dataset.kat === '' ? 'true' : 'false')); render(); };
     $$('[data-unduh]').forEach(b => b.onclick = async () => {
       try { const h = await sibuk(b, () => API.panggil('publik.templateUnduh', { templateId: b.dataset.unduh }));
-        if (!h.url) throw new Error('Tautan unduhan tidak diberikan server.');
+        if (!h.url) throw new Error('tanpa tautan');
         const a = document.createElement('a'); a.href = h.url; a.target = '_blank'; a.rel = 'noopener';
         if (h.namaBerkas) a.download = h.namaBerkas; document.body.appendChild(a); a.click(); a.remove();
-      } catch (e) { toast(e.message, true); }
+      } catch (e) { toast('Dokumen belum dapat diunduh. Periksa sambungan internet Anda, lalu coba lagi.', true); }
     });
   };
   $('#t-cari').oninput = render; $('#t-urut').onchange = render;
@@ -485,52 +956,67 @@ async function layarInformasi() {
   const konten = (d.konten || []).slice().sort((a,b) => (+a.Urutan||0) - (+b.Urutan||0));
   const struktur = (d.struktur || []).slice().sort((a,b) => (+a.Urutan||0) - (+b.Urutan||0));
   const profil = (d.profil || []).slice().sort((a,b) => (+a.Urutan||0) - (+b.Urutan||0));
-  $('#app').innerHTML = kerangkaPublik('informasi', `
-    ${judulLayar('Informasi','Informasi POSBAKUM','Sejarah, prodeo dan pro bono, pertanyaan umum, struktur, petugas, kontak, dan privasi — sebagai teks yang terbaca di ponsel.')}
-    ${konten.length ? konten.map(k => `<section class="seksi"><h2>${esc(k.Judul)}</h2>
-      ${k.Ringkasan ? `<p class="antar">${esc(k.Ringkasan)}</p>` : ''}
-      <div class="kartu panel-info" style="margin-top:16px"><p class="teks-isi" style="margin-top:0">${esc(k.Isi || '')}</p></div></section>`).join('')
-      : kosongKotak('Konten belum diterbitkan', 'Admin belum mengisi sejarah, prodeo/pro bono, dan privasi dari dashboard.')}
-    <section class="seksi"><h2>Pertanyaan yang Sering Diajukan</h2>
-      <div class="alat-cari"><div class="kotak-cari">${ikon('cari')}<input id="f-cari" type="search" placeholder="Cari pertanyaan…" aria-label="Cari FAQ"></div></div>
-      <div id="f-hasil"></div></section>
-    ${struktur.length ? `<section class="seksi"><h2>Struktur Organisasi</h2><div class="struktur" style="margin-top:18px">
-      ${struktur.map(s => `<div class="jabatan"><div class="inisial">${esc(String(s.Jabatan||'?').trim().charAt(0))}</div>
-        <b>${esc(s.Jabatan)}</b><span>${esc([s.NamaTampil, s.Kelompok].filter(Boolean).join(' · '))}</span></div>`).join('')}</div></section>` : ''}
-    ${profil.length ? `<section class="seksi"><h2>Petugas POSBAKUM</h2><div class="template-kisi">
-      ${profil.map(p => `<article class="kartu kartu-template">${p.FotoUrl ? `<img src="${esc(p.FotoUrl)}" alt="Foto ${esc(p.NamaTampil||'petugas')}" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:4px;border:1px solid var(--garis-hijau)">` : `<div class="inisial" style="width:44px;height:44px;background:var(--hijau-muda);border:1px solid var(--garis-hijau);color:var(--hijau);display:grid;place-items:center;font-weight:800">${esc(String(p.NamaTampil||'?').trim().charAt(0))}</div>`}
-        <h3>${esc(p.NamaTampil)}</h3><p><b>${esc(p.Jabatan || '')}</b>${p.KeteranganTampil ? '<br>' + esc(p.KeteranganTampil) : ''}</p></article>`).join('')}</div></section>` : ''}
-    ${blokKontak()}`);
   const faq = d.faq || [];
+  const prodeo = konten.filter(k => /prodeo/i.test((k.Kunci||'') + ' ' + (k.Judul||'')));
+  const kontenUmum = konten.filter(k => !prodeo.includes(k));
+  const blokKonten = daftar => daftar.map(k => `<section class="seksi"><h2>${esc(k.Judul)}</h2>
+      ${k.Ringkasan ? `<p class="antar">${esc(k.Ringkasan)}</p>` : ''}
+      <div class="kartu panel-info" style="margin-top:16px"><p class="teks-isi" style="margin-top:0">${esc(k.Isi || '')}</p></div></section>`).join('');
+  const adaIsi = konten.length || faq.length || struktur.length || profil.length || blokKontak() || blokSyarat();
+  $('#app').innerHTML = kerangkaPublik('informasi', `
+    ${judulLayar('POSBAKUM PTUN Palembang','Informasi POSBAKUM')}
+    ${!adaIsi ? kosongKotak('Informasi belum tersedia', 'Keterangan POSBAKUM belum ditampilkan di aplikasi ini. Untuk saat ini, silakan buat janji temu datang langsung.',
+        '<div><a class="btn btn-hijau" href="#janji">Buat Janji Temu</a></div>') : ''}
+    ${profil.length ? `<section class="seksi" aria-labelledby="judul-profil"><h2 id="judul-profil">Petugas POSBAKUM</h2><div class="template-kisi">
+      ${profil.map(p => `<article class="kartu kartu-template">${p.FotoUrl ? `<img src="${esc(p.FotoUrl)}" alt="Foto ${esc(p.NamaTampil||'petugas')}" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:12px;border:1px solid var(--garis)">` : `<div class="inisial" style="width:48px;height:48px;border-radius:50%;background:var(--hijau-muda);color:var(--tautan);display:grid;place-items:center;font-weight:800" aria-hidden="true">${esc(String(p.NamaTampil||'?').trim().charAt(0))}</div>`}
+        <h3>${esc(p.NamaTampil)}</h3><p><b>${esc(p.Jabatan || '')}</b>${p.KeteranganTampil ? '<br>' + esc(p.KeteranganTampil) : ''}</p></article>`).join('')}</div></section>` : ''}
+    ${struktur.length ? `<section class="seksi" aria-labelledby="judul-struktur"><h2 id="judul-struktur">Struktur Organisasi</h2><div class="struktur">
+      ${struktur.map(x => `<div class="kartu jabatan"><div class="inisial" aria-hidden="true">${esc(String(x.Jabatan||'?').trim().charAt(0))}</div>
+        <b>${esc(x.Jabatan)}</b><span>${esc([x.NamaTampil, x.Kelompok].filter(Boolean).join(' · '))}</span></div>`).join('')}</div></section>` : ''}
+    ${blokKonten(kontenUmum)}
+    ${blokSyarat()}
+    ${blokKonten(prodeo)}
+    ${faq.length ? `<section class="seksi" aria-labelledby="judul-faq2"><h2 id="judul-faq2">Pertanyaan yang Sering Ditanyakan</h2>
+      <div class="alat-cari"><div class="kotak-cari"><label for="f-cari">Cari pertanyaan</label>
+        <div class="dalam">${ikon('cari')}<input id="f-cari" type="search" placeholder="Cari pertanyaan…"></div></div></div>
+      <p class="catatan" id="f-jumlah" aria-live="polite" style="margin-top:14px"></p>
+      <div id="f-hasil"></div></section>` : ''}
+    ${blokKontak()}`);
+  if (!faq.length) return;
   const renderFaq = () => {
     const q = $('#f-cari').value.trim().toLowerCase();
     const items = faq.filter(f => !q || [f.Pertanyaan,f.Jawaban,f.Kategori].join(' ').toLowerCase().includes(q));
+    $('#f-jumlah').textContent = items.length ? items.length + ' pertanyaan ditemukan.' : '';
     $('#f-hasil').innerHTML = items.length
       ? `<div class="faq" style="margin-top:14px">${items.map(f => `<details><summary>${esc(f.Pertanyaan)}</summary><p class="teks-isi">${f.Kategori ? '<b>' + esc(f.Kategori) + '</b><br>' : ''}${esc(f.Jawaban)}</p></details>`).join('')}</div>`
-      : kosongKotak(faq.length ? 'Tidak ada yang cocok' : 'FAQ belum diisi', faq.length ? 'Coba kata lain.' : 'Admin belum menerbitkan pertanyaan umum.');
+      : kosongKotak('Pertanyaan tidak ditemukan', 'Coba kata lain yang lebih sederhana.');
   };
   $('#f-cari').oninput = renderFaq; renderFaq();
 }
-function layarLainnya() {
-  const menu = [['layanan','Layanan','Tiga layanan, jam, syarat, dan alur','timbangan'],
-    ['informasi','Informasi POSBAKUM','Sejarah, FAQ, struktur, petugas, privasi','info'],
-    ['status','Cek Status','Status permohonan dengan kode Anda','status'],
-    [S.pengguna ? 'staf-dashboard' : 'login', S.pengguna ? 'Dashboard Petugas' : 'Login Petugas', 'Khusus petugas dan admin POSBAKUM','kunci']];
+async function layarLainnya() {
+  const konten = await API.panggil('publik.konten', {}).catch(() => null);
+  const adaFaq = !!(konten && (konten.faq || []).length);
+  const menu = [['layanan','Layanan','Layanan, jam, dan langkah di POSBAKUM','timbangan'],
+    ['informasi','Informasi', adaFaq ? 'Pertanyaan umum dan keterangan POSBAKUM' : 'Keterangan tentang POSBAKUM','info'],
+    ['status','Status Janji','Lihat status janji dengan kode Anda','status'],
+    [S.pengguna ? 'staf-dashboard' : 'login', S.pengguna ? 'Ruang Petugas' : 'Masuk Petugas', 'Khusus petugas POSBAKUM','kunci']];
   $('#app').innerHTML = kerangkaPublik('lainnya', `
-    ${judulLayar('Lainnya','Menu Lainnya')}
-    <div class="menu-daftar">${menu.map(([k,j,t,i]) => `<a href="#${k}">${ikon(i)}<span><b>${j}</b><span>${t}</span></span><span class="panah">${ikon('panah')}</span></a>`).join('')}</div>
-    ${waSiap() ? `<div style="margin-top:18px">${tombolWA('btn-hijau')}</div>` : ''}
-    <div style="margin-top:14px"><button class="btn btn-garis" id="btn-pasang2" hidden>Pasang Aplikasi di Ponsel</button>
-    <p class="catatan" style="margin-top:10px">Bila tombol pasang tidak tampil, gunakan menu browser lalu pilih “Tambahkan ke layar utama”.</p></div>
+    ${judulLayar('POSBAKUM PTUN Palembang','Menu Lainnya')}
+    <div class="menu-daftar">${menu.map(([k,j,t,i]) => `<a href="#${k}">${ikon(i)}<span><b>${j}</b><span class="keterangan">${t}</span></span><span class="panah" aria-hidden="true">${ikon('panah')}</span></a>`).join('')}
+    ${waSiap()
+      ? `<a href="${esc(tautanWA())}" target="_blank" rel="noopener" data-konsultasi="1">${ikon('chat')}<span><b>Konsultasi WhatsApp</b><span class="keterangan">Tanya lewat WhatsApp pada jam layanan</span></span><span class="panah" aria-hidden="true">${ikon('panah')}</span></a>`
+      : `<a href="#janji">${ikon('chat')}<span><b>Konsultasi WhatsApp</b><span class="keterangan">Nomor WhatsApp layanan belum dibuka untuk publik</span></span><span class="lencana">Belum tersedia</span></a>`}
+    </div>
+    <div style="margin-top:20px"><button class="btn btn-garis" id="btn-pasang2" hidden>Simpan di Layar Utama Ponsel</button>
+    <p class="catatan" style="margin-top:10px">Simpan SIPANKUM di layar utama ponsel Anda agar mudah dibuka kembali. Bila tombol simpan tidak tampil, gunakan menu browser lalu pilih “Tambahkan ke layar utama”.</p></div>
     ${blokKontak()}`);
-  const b = $('#btn-pasang2');
-  if (S.promptPasang) { b.hidden = false; b.onclick = async () => { S.promptPasang.prompt(); await S.promptPasang.userChoice; S.promptPasang = null; b.hidden = true; }; }
+  pasangTombolSimpan('btn-pasang2');
 }
 
 /* ---------- Ruang staf ---------- */
 const MENU_STAF = [
   ['dashboard','Ringkasan','kisi','SEMUA'], ['janji','Janji Temu','kalender','SEMUA'],
-  ['jadwal','Jadwal & Libur','jam','SEMUA'], ['template','Template','dokumen','SEMUA'],
+  ['jadwal','Jadwal & Libur','jam','SEMUA'], ['template','Contoh Dokumen','dokumen','SEMUA'],
   ['kategori','Kategori','buku','ADMIN'], ['konten','Konten & FAQ','info','ADMIN'],
   ['profil','Profil & Struktur','orang','ADMIN'], ['crm','CRM Kontak','orang','SEMUA'],
   ['statistik','Statistik','grafik','SEMUA'], ['notifikasi','Notifikasi WA','lonceng','ADMIN'],
@@ -540,22 +1026,24 @@ const MENU_STAF = [
 const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'ADMIN';
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
-  return `<div class="dash">
+  return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.1.0')}</span>`)}
+  <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
         <div class="nama">${esc(set_('NAMA_APLIKASI','SIPANKUM'))}</div><div class="unit">Ruang Petugas POSBAKUM</div></div>
       <div class="pengguna-kotak"><b>${esc(S.pengguna.nama || S.pengguna.username)}</b>${esc(S.pengguna.peran)} · ${esc(S.pengguna.username)}</div>
       <nav aria-label="Menu petugas">${MENU_STAF.filter(m => m[3] === 'SEMUA' || admin_()).map(([k,l,i]) =>
-        `<a href="#staf-${k}" class="${aktif===k?'aktif':''}">${ikon(i)}${l}${k==='janji' && badge ? `<span class="badge">${badge}</span>` : ''}</a>`).join('')}
+        `<a href="#staf-${k}" class="${aktif===k?'aktif':''}" ${aktif===k?'aria-current="page"':''}>${ikon(i)}${l}${k==='janji' && badge ? `<span class="badge">${badge}</span>` : ''}</a>`).join('')}
       </nav>
       <div class="keluar"><a href="#beranda">${ikon('rumah')}Kembali ke situs publik</a>
       <a href="#" id="btn-keluar">${ikon('keluar')}Keluar</a></div>
     </aside>
     <div class="dash-isi">
-      <div class="dash-kepala"><div><p class="remah">Administrasi Pelayanan</p><h1>${esc(judul)}</h1>
+      <div class="dash-kepala"><div><p class="remah">Administrasi Pelayanan</p><h1 tabindex="-1">${esc(judul)}</h1>
         ${antar ? `<p>${esc(antar)}</p>` : ''}</div>
         <div class="kanan"><span class="ms">${API.ms()!=null ? API.ms() + ' ms' : ''}${API.versiServer() ? ' · server v' + esc(API.versiServer()) : ''}</span>${aksiHtml || ''}</div></div>
-      ${isi}
+      <main id="isi" tabindex="-1">${isi}</main>
     </div></div>`;
 }
 function pasangKeluar() {
@@ -566,16 +1054,29 @@ function pasangKeluar() {
 }
 function layarLogin() {
   $('#app').innerHTML = kerangkaPublik('login', `
-    <form class="kartu login-kotak" id="form-login">
-      <p class="remah">Ruang Petugas</p><h1 style="font-size:26px;color:var(--hijau-tua)">Login Petugas POSBAKUM</h1>
-      <p class="catatan" style="margin:10px 0 22px">Khusus petugas dan admin. Masyarakat tidak memerlukan akun.</p>
-      <div class="field"><label for="l-user">Nama pengguna</label><input id="l-user" autocomplete="username" required></div>
-      <div class="field"><label for="l-sandi">Kata sandi</label><input id="l-sandi" type="password" autocomplete="current-password" required></div>
+    <form class="kartu login-kotak" id="form-login" novalidate>
+      <p class="remah">Ruang Petugas</p><h1 tabindex="-1" style="font-size:26px">Masuk Petugas POSBAKUM</h1>
+      <p class="catatan" style="margin:10px 0 22px">Khusus petugas POSBAKUM. Masyarakat tidak perlu akun untuk membuat janji temu.</p>
       <div id="login-galat"></div>
-      <button class="btn btn-hijau" id="l-kirim" style="width:100%">${ikon('kunci')}Masuk</button>
+      <div class="field"><label for="l-user">Nama pengguna</label>
+        <input id="l-user" autocomplete="username" aria-describedby="galat-user"><div id="galat-user"></div></div>
+      <div class="field"><label for="l-sandi">Kata sandi</label>
+        <input id="l-sandi" type="password" autocomplete="current-password" aria-describedby="galat-sandi"><div id="galat-sandi"></div></div>
+      <button class="btn btn-hijau" id="l-kirim" data-label-proses="Memproses…" style="width:100%">${ikon('kunci')}Masuk</button>
+      <p style="margin-top:8px;text-align:center"><a class="tautan-aksi" href="#beranda">Kembali ke Beranda</a></p>
     </form>`);
+  const tandai = (id, galatId, pesan) => {
+    const f = document.getElementById(id);
+    if (pesan) { f.setAttribute('aria-invalid','true');
+      document.getElementById(galatId).innerHTML = `<p class="galat" role="alert">${esc(pesan)}</p>`; }
+    else { f.removeAttribute('aria-invalid'); document.getElementById(galatId).innerHTML = ''; }
+    return !pesan;
+  };
   $('#form-login').onsubmit = async e => {
     e.preventDefault(); $('#login-galat').innerHTML = '';
+    const okUser = tandai('l-user', 'galat-user', $('#l-user').value.trim() ? '' : 'Nama pengguna belum diisi.');
+    const okSandi = tandai('l-sandi', 'galat-sandi', $('#l-sandi').value ? '' : 'Kata sandi belum diisi.');
+    if (!okUser || !okSandi) { $(okUser ? '#l-sandi' : '#l-user').focus(); return; }
     try {
       // Turbo2: login + auth.boot + dash.data dalam 1 panggilan lewat _sesudah.
       const d = await sibuk($('#l-kirim'), () => API.panggil('auth.login',
@@ -585,7 +1086,8 @@ function layarLogin() {
       const b = API.dariCache('auth.boot', {}) || await API.panggil('auth.boot', {}).catch(() => null);
       if (b) { S.pengguna = b.pengguna || S.pengguna; S.badge = b.badge || {}; }
       location.hash = '#staf-dashboard';
-    } catch (err) { $('#login-galat').innerHTML = galatKotak(err, false); }
+    } catch (err) { $('#login-galat').innerHTML = galatKotak(err, false, 'masuk');
+      const g = $('#login-galat .galat-kotak'); if (g) { g.setAttribute('tabindex','-1'); g.focus(); } }
   };
 }
 
@@ -632,12 +1134,12 @@ function panelCrud(cfg) {
       ${cfg.tambah === false ? '' : `<button class="btn btn-hijau btn-kecil kanan-auto" data-tambah="${id}">${ikon('tambah')}Tambah</button>`}</div>
     ${cfg.catatan ? `<p class="catatan">${esc(cfg.catatan)}</p>` : ''}
     ${cfg.items.length ? `<div class="tabel-gulir"><table><thead><tr>${cfg.kolom.map(k => `<th>${esc(k[1])}</th>`).join('')}<th>Tindakan</th></tr></thead>
-      <tbody>${cfg.items.map((r,i) => `<tr>${cfg.kolom.map(k => `<td>${k[2] ? k[2](r) : esc(r[k[0]] == null || r[k[0]] === '' ? '—' : r[k[0]])}</td>`).join('')}
-        <td><div class="deret" style="flex-wrap:nowrap">
+      <tbody>${cfg.items.map((r,i) => `<tr>${cfg.kolom.map(k => `<td data-label="${esc(k[1])}">${k[2] ? k[2](r) : esc(r[k[0]] == null || r[k[0]] === '' ? '—' : r[k[0]])}</td>`).join('')}
+        <td class="tanpa-label"><div class="deret">
         ${cfg.ubah === false ? '' : `<button class="btn btn-garis btn-kecil" data-ubah="${id}:${i}">Ubah</button>`}
         ${(cfg.aksi || []).map((a,j) => `<button class="btn ${a.merah?'btn-merah':'btn-garis'} btn-kecil" data-aksi-baris="${id}:${j}:${i}">${esc(a.label)}</button>`).join('')}
         </div></td></tr>`).join('')}</tbody></table></div>`
-      : `<p class="catatan">Belum ada data. ${cfg.tambah === false ? '' : 'Gunakan tombol Tambah.'}</p>`}
+      : `<p class="catatan">Belum ada data pada daftar ini. ${cfg.tambah === false ? '' : 'Gunakan tombol Tambah.'}</p>`}
   </section>`;
 }
 function pasangCrud(daftarCfg) {
@@ -660,7 +1162,7 @@ async function stafDashboard() {
   const d = await API.panggil('dash.data', {});
   const k = d.kpi || {};
   S.badge = { menunggu: k.menunggu || 0, jadwalBaru: k.jadwalBaru || 0 }; // badge menu ikut data terbaru
-  $('#app').innerHTML = kerangkaStaf('dashboard','Dashboard Petugas POSBAKUM','Antrean janji temu dan kapasitas hari ini.', `
+  $('#app').innerHTML = kerangkaStaf('dashboard','Ruang Petugas POSBAKUM','Antrean janji temu dan kapasitas hari ini.', `
     <div class="kpi">
       <div class="kartu sorot"><div class="label">Menunggu konfirmasi</div><div class="nilai">${esc(k.menunggu ?? 0)}</div><div class="ket">Tinjau yang terdekat dulu</div></div>
       <div class="kartu"><div class="label">Janji hari ini</div><div class="nilai">${esc(k.hariIni ?? 0)}</div><div class="ket">Tatap muka dan online</div></div>
@@ -671,9 +1173,9 @@ async function stafDashboard() {
       <section class="kartu panel"><div class="panel-kepala"><h2>Janji Terdekat</h2>
         <a class="btn btn-garis btn-kecil kanan-auto" href="#staf-janji">Semua janji</a></div>
         ${(d.janjiTerdekat||[]).length ? `<div class="tabel-gulir"><table><thead><tr><th>Kode</th><th>Pemohon</th><th>Waktu</th><th>Cara</th><th>Status</th><th></th></tr></thead>
-          <tbody>${d.janjiTerdekat.map(j => `<tr><td class="kode">${esc(j.Kode)}</td><td><b>${esc(j.Nama)}</b></td>
-            <td class="angka">${tglPendek(j.Tanggal)}<br>${jamTampil(j.JamMulai)} WIB</td><td>${esc(CARA[j.Cara]||j.Cara)}</td>
-            <td>${pilStatus(j.Status)}</td><td><button class="btn btn-garis btn-kecil" data-detail="${esc(j.JanjiID)}">Tinjau</button></td></tr>`).join('')}</tbody></table></div>`
+          <tbody>${d.janjiTerdekat.map(j => `<tr><td class="kode" data-label="Kode">${esc(j.Kode)}</td><td data-label="Pemohon"><b>${esc(j.Nama)}</b></td>
+            <td class="angka" data-label="Waktu">${tglPendek(j.Tanggal)}<br>${jamTampil(j.JamMulai)} WIB</td><td data-label="Cara">${esc(CARA_LABEL[j.Cara]||j.Cara)}</td>
+            <td data-label="Status">${pilStatus(j.Status)}</td><td class="tanpa-label"><button class="btn btn-garis btn-kecil" data-detail="${esc(j.JanjiID)}">Tinjau</button></td></tr>`).join('')}</tbody></table></div>`
           : '<p class="catatan">Belum ada janji mendatang.</p>'}
         <p class="catatan">Nomor WhatsApp dan ringkasan kebutuhan hanya terlihat pada detail, tidak pernah ke publik.</p></section>
       <section class="kartu panel"><div class="panel-kepala"><h2>Kapasitas Hari Ini</h2></div>
@@ -681,7 +1183,7 @@ async function stafDashboard() {
           <div class="baris"><span><b>${jamTampil(s.jamMulai)}</b><br><span class="kecil">${esc(CARA[s.cara]||s.cara||'')}</span></span>
           <span class="rel"><i class="${s.sisa<=0?'penuh':''}" style="width:${s.kapasitas ? Math.min(100, Math.round(s.terisi/s.kapasitas*100)) : 0}%"></i></span>
           <span>${esc(s.terisi)} dari ${esc(s.kapasitas)}</span></div>`).join('')}</div>`
-          : '<p class="catatan">Tidak ada slot layanan hari ini.</p>'}
+          : '<p class="catatan">Tidak ada jam layanan hari ini.</p>'}
         ${!waSiap() || !set_('SYARAT_LAYANAN') ? `<div class="belum-siap">${ikon('info')}<span>${[!waSiap()?'Nomor WhatsApp layanan':null, !set_('SYARAT_LAYANAN')?'syarat layanan':null, !set_('KONTAK_ALAMAT')?'kontak':null].filter(Boolean).join(', ')} belum diisi. Bagian publiknya tetap nonaktif/tersembunyi sampai dikonfirmasi dan diisi admin.</span></div>` : ''}
       </section>
     </div>`, '<button class="btn btn-hijau" id="btn-manual">Catat janji manual</button>');
@@ -746,7 +1248,7 @@ async function detailJanji(janjiId) {
   };
   $('#d-usul').onclick = () => {
     $('#d-wadah-usul').innerHTML = `<div class="kartu" style="padding:18px;margin-top:16px"><b>Usulan jadwal baru</b>
-      <p class="catatan" style="margin:6px 0 12px">Slot usulan ditahan server sampai pemohon menerima atau menolaknya.</p>
+      <p class="catatan" style="margin:6px 0 12px">Jam usulan ditahan server sampai pemohon menerima atau menolaknya.</p>
       <div class="field-dua"><div class="field"><label for="d-tanggal">Tanggal</label><input id="d-tanggal" type="date"></div>
       <div class="field"><label for="d-jam">Jam mulai</label><input id="d-jam" type="time"></div></div>
       <div class="field"><label for="d-pesan-usul">Pesan publik</label><textarea id="d-pesan-usul"></textarea></div>
@@ -779,9 +1281,9 @@ async function stafJanji() {
         <button class="btn btn-hijau">Saring</button>
       </form>
       ${(d.items||[]).length ? `<div class="tabel-gulir"><table><thead><tr><th>Kode</th><th>Pemohon</th><th>Waktu</th><th>Cara</th><th>Status</th><th></th></tr></thead>
-        <tbody>${d.items.map(j => `<tr><td class="kode">${esc(j.Kode)}</td><td><b>${esc(j.Nama)}</b></td>
-          <td class="angka">${tglPendek(j.Tanggal)}<br>${jamTampil(j.JamMulai)} WIB</td><td>${esc(CARA[j.Cara]||j.Cara)}</td>
-          <td>${pilStatus(j.Status)}</td><td><button class="btn btn-garis btn-kecil" data-detail="${esc(j.JanjiID)}">Detail</button></td></tr>`).join('')}</tbody></table></div>`
+        <tbody>${d.items.map(j => `<tr><td class="kode" data-label="Kode">${esc(j.Kode)}</td><td data-label="Pemohon"><b>${esc(j.Nama)}</b></td>
+          <td class="angka" data-label="Waktu">${tglPendek(j.Tanggal)}<br>${jamTampil(j.JamMulai)} WIB</td><td data-label="Cara">${esc(CARA_LABEL[j.Cara]||j.Cara)}</td>
+          <td data-label="Status">${pilStatus(j.Status)}</td><td class="tanpa-label"><button class="btn btn-garis btn-kecil" data-detail="${esc(j.JanjiID)}">Detail</button></td></tr>`).join('')}</tbody></table></div>`
         : '<p class="catatan">Tidak ada janji yang cocok dengan saringan.</p>'}
       <div class="halaman-nav"><span class="kecil">${esc(d.total ?? 0)} janji · halaman ${esc(d.halaman || F.halaman)} dari ${totalHal}</span>
         <button class="btn btn-garis btn-kecil kanan-auto" id="hal-sebelum" ${F.halaman<=1?'disabled':''}>Sebelumnya</button>
@@ -799,7 +1301,7 @@ async function stafJanji() {
 async function stafJadwal() {
   const d = await API.panggil('jadwal.list', {});
   const aturan = { id:'aturan', judul:'Aturan Jadwal Mingguan', items:d.aturan || [],
-    catatan: admin_() ? 'Hari 1=Senin sampai 7=Minggu. Slot dibentuk server dari aturan ini.' : 'Aturan mingguan hanya diubah admin; petugas mengelola libur/pengecualian.',
+    catatan: admin_() ? 'Hari 1=Senin sampai 7=Minggu. Jam yang tersedia dibentuk server dari aturan ini.' : 'Aturan mingguan hanya diubah admin; petugas mengelola libur/pengecualian.',
     tambah: admin_(), ubah: admin_(),
     kolom: [['Cara','Cara',r=>esc(CARA[r.Cara]||r.Cara)],['Hari','Hari',r=>esc(HARI[+r.Hari]||r.Hari)],
       ['JamMulai','Jam',r=>jamTampil(r.JamMulai)+'–'+jamTampil(r.JamSelesai)],['DurasiMenit','Durasi (mnt)'],
@@ -807,8 +1309,8 @@ async function stafJadwal() {
     fields: [ {k:'Cara',label:'Cara layanan',jenis:'select',opsi:Object.entries(CARA)},
       {k:'Hari',label:'Hari',jenis:'select',opsi:HARI.slice(1).map((h,i)=>[String(i+1),h])},
       {k:'JamMulai',label:'Jam mulai',jenis:'time',wajib:true},{k:'JamSelesai',label:'Jam selesai',jenis:'time',wajib:true},
-      {k:'DurasiMenit',label:'Durasi slot (menit)',jenis:'number',wajib:true},{k:'JedaMenit',label:'Jeda (menit)',jenis:'number'},
-      {k:'Kapasitas',label:'Kapasitas per slot',jenis:'number',wajib:true},
+      {k:'DurasiMenit',label:'Durasi jam (menit)',jenis:'number',wajib:true},{k:'JedaMenit',label:'Jeda (menit)',jenis:'number'},
+      {k:'Kapasitas',label:'Kapasitas per jam',jenis:'number',wajib:true},
       {k:'Status',label:'Status',jenis:'select',opsi:OPSI_STATUS_AKTIF} ],
     simpan: data => API.panggil('jadwal.simpanAturan', { data }) };
   const pengecualian = { id:'pengecualian', judul:'Hari Libur & Pengecualian', items:d.pengecualian || [],
@@ -826,7 +1328,7 @@ async function stafJadwal() {
       if (!await konfirmasi('Hapus pengecualian?', tglTampil(r.Tanggal) + ' — ' + (r.KeteranganPublik || r.Jenis), 'Ya, hapus')) return;
       try { await API.panggil('jadwal.hapusPengecualian', { id: r.PengecualianID }); toast('Pengecualian dihapus.'); rute(); }
       catch (e) { toast(e.message, true); } } }] };
-  $('#app').innerHTML = kerangkaStaf('jadwal','Jadwal & Hari Libur','Aturan mingguan membentuk slot; pengecualian menutup atau mengubah hari tertentu.',
+  $('#app').innerHTML = kerangkaStaf('jadwal','Jadwal & Hari Libur','Aturan mingguan membentuk jam yang tersedia; pengecualian menutup atau mengubah hari tertentu.',
     `<div class="isi-pad">${panelCrud(aturan)}${panelCrud(pengecualian)}</div>`);
   pasangKeluar(); pasangCrud([aturan, pengecualian]);
 }
@@ -834,8 +1336,8 @@ async function stafTemplate() {
   const d = await API.panggil('template.listStaf', {});
   const kategori = d.kategori || [];
   const namaKat = id => (kategori.find(k => k.KategoriID === id) || {}).Nama || id || '—';
-  const cfg = { id:'template', judul:'Template Dokumen', items:d.template || [], tambah:false,
-    catatan:'Hanya template AKTIF yang tampil publik. Berkas baru lewat tombol Unggah (PDF/DOCX/XLSX, maks 5 MB); mengganti berkas menaikkan versi di server.',
+  const cfg = { id:'template', judul:'Contoh Dokumen', items:d.template || [], tambah:false,
+    catatan:'Hanya contoh dokumen AKTIF yang tampil publik. Berkas baru lewat tombol Unggah (PDF/DOCX/XLSX, maks 5 MB); mengganti berkas menaikkan versi di server.',
     kolom: [['Judul','Judul',r=>'<b>'+esc(r.Judul)+'</b>'],['KategoriID','Kategori',r=>esc(namaKat(r.KategoriID))],
       ['Format','Format'],['Versi','Versi'],['Status','Status'],['JumlahUnduh','Unduh'],
       ['DiperbaruiPada','Diperbarui',r=>waktuTampil(r.DiperbaruiPada)]],
@@ -846,13 +1348,13 @@ async function stafTemplate() {
       {k:'Status',label:'Status',jenis:'select',opsi:[['AKTIF','Aktif (publik)'],['DRAF','Draf'],['ARSIP','Arsip']]} ],
     simpan: data => API.panggil('template.simpan', { data }),
     aksi: [{ label:'Ganti berkas', jalan: r => formUnggahTemplate(kategori, r) }] };
-  $('#app').innerHTML = kerangkaStaf('template','Template Dokumen','Perpustakaan dokumen non-sensitif di Google Drive.',
-    `<div class="isi-pad">${panelCrud(cfg)}</div>`, '<button class="btn btn-hijau" id="btn-unggah">Unggah template</button>');
+  $('#app').innerHTML = kerangkaStaf('template','Contoh Dokumen','Contoh format dokumen non-sensitif di Google Drive.',
+    `<div class="isi-pad">${panelCrud(cfg)}</div>`, '<button class="btn btn-hijau" id="btn-unggah">Unggah contoh dokumen</button>');
   pasangKeluar(); pasangCrud([cfg]);
   $('#btn-unggah').onclick = () => formUnggahTemplate(kategori, null);
 }
 function formUnggahTemplate(kategori, lama) {
-  modal(lama ? 'Ganti Berkas Template' : 'Unggah Template', `<form id="form-unggah">
+  modal(lama ? 'Ganti Berkas Contoh Dokumen' : 'Unggah Contoh Dokumen', `<form id="form-unggah">
     ${fieldHtml({k:'judul',label:'Judul',wajib:true}, lama && lama.Judul)}
     ${fieldHtml({k:'kategoriId',label:'Kategori',jenis:'select',opsi:kategori.map(k=>[k.KategoriID,k.Nama])}, lama && lama.KategoriID)}
     ${fieldHtml({k:'keterangan',label:'Keterangan',jenis:'textarea'}, lama && lama.Keterangan)}
@@ -879,7 +1381,7 @@ function formUnggahTemplate(kategori, lama) {
         kataKunci: $('#f-kataKunci').value.trim(), namaBerkas: f.name,
         mime: f.type || 'application/octet-stream', base64,
         unggulan: nilaiSaklar(lama && lama.Unggulan, $('#f-unggulan').checked) }));
-      tutupModal(); toast('Template terunggah ke server.'); rute();
+      tutupModal(); toast('Contoh dokumen terunggah ke server.'); rute();
     } catch (err) { galat(err.message); }
   };
 }
@@ -892,8 +1394,8 @@ async function stafKategori() {
     simpan: data => API.panggil('kategori.simpan', { jenis, data }) });
   const kebutuhan = buat('kat-kebutuhan','Kategori Kebutuhan Janji','KEBUTUHAN', d.kategoriKebutuhan || []);
   kebutuhan.catatan = 'Semua kategori termasuk nonaktif (daftar staf). Yang nonaktif tidak tampil pada formulir publik.';
-  const template = buat('kat-template','Kategori Template','TEMPLATE', d.kategori || []);
-  $('#app').innerHTML = kerangkaStaf('kategori','Kategori','Kategori kebutuhan janji dan kategori template, tanpa edit kode.',
+  const template = buat('kat-template','Kategori Contoh Dokumen','TEMPLATE', d.kategori || []);
+  $('#app').innerHTML = kerangkaStaf('kategori','Kategori','Kategori keperluan janji dan kategori contoh dokumen, tanpa edit kode.',
     `<div class="isi-pad">${panelCrud(kebutuhan)}${panelCrud(template)}</div>`);
   pasangKeluar(); pasangCrud([kebutuhan, template]);
 }
@@ -1012,7 +1514,7 @@ async function stafStatistik() {
       </form>
       <div class="kpi" style="margin:16px 0 0">
         <div class="kartu sorot"><div class="label">Total permohonan</div><div class="nilai">${esc(d.total ?? 0)}</div><div class="ket">${tglTampil(d.dari)} – ${tglTampil(d.sampai)}</div></div>
-        <div class="kartu"><div class="label">Template terunduh</div><div class="nilai">${esc(d.templateUnduh ?? 0)}</div><div class="ket">Agregat, tanpa identitas</div></div>
+        <div class="kartu"><div class="label">Contoh dokumen terunduh</div><div class="nilai">${esc(d.templateUnduh ?? 0)}</div><div class="ket">Agregat, tanpa identitas</div></div>
         <div class="kartu"><div class="label">Klik konsultasi</div><div class="nilai">${esc(d.konsultasiKlik ?? 0)}</div><div class="ket">Agregat, tanpa identitas</div></div>
         <div class="kartu"><div class="label">Rata-rata konfirmasi</div><div class="nilai">${d.rataJamKonfirmasi == null ? '—' : esc(String(d.rataJamKonfirmasi).replace('.',',')) + ' j'}</div><div class="ket">Dari permohonan sampai konfirmasi</div></div>
       </div>
@@ -1073,14 +1575,14 @@ async function stafPengguna() {
 const GRUP_PENGATURAN = [
   ['Identitas & Beranda', [
     ['NAMA_APLIKASI','Nama aplikasi'],['NAMA_LEMBAGA','Nama lembaga'],['SLOGAN','Kepanjangan / slogan'],
-    ['JUDUL_BERANDA','Judul beranda','penuh'],['DESKRIPSI_BERANDA','Deskripsi beranda','textarea'],
+    ['JUDUL_BERANDA','Judul beranda (tidak lagi menimpa H1 terkunci v1.1.0)','penuh'],['DESKRIPSI_BERANDA','Deskripsi beranda (tidak lagi menimpa penjelasan terkunci v1.1.0)','textarea'],
     ['LOGO_URL','URL lambang resmi (kosong = penanda S sementara)','penuh'],
-    ['FOOTER_TEKS','Teks footer','textarea'],['ALUR_JSON','Alur layanan (JSON [{"judul":"…","teks":"…"}])','textarea']]],
+    ['FOOTER_TEKS','Teks footer (tidak lagi menimpa footer terkunci v1.1.0)','textarea'],['ALUR_JSON','Alur layanan (JSON [{"judul":"…","teks":"…"}])','textarea']]],
   ['Saklar Fitur', [
     ['SAKLAR_JANJI_TATAP_MUKA','Janji tatap muka','saklar'],['SAKLAR_JANJI_ONLINE','Janji online','saklar'],
-    ['SAKLAR_KONSULTASI','Konsultasi WhatsApp','saklar'],['SAKLAR_TEMPLATE','Perpustakaan template','saklar'],
+    ['SAKLAR_KONSULTASI','Konsultasi WhatsApp','saklar'],['SAKLAR_TEMPLATE','Contoh Dokumen','saklar'],
     ['BATAS_HARI_PEMESANAN','Batas hari pemesanan ke depan','number'],
-    ['BATAS_JAM_SEBELUM_SLOT','Batas jam sebelum slot (buat/batal/jadwal ulang)','number']]],
+    ['BATAS_JAM_SEBELUM_SLOT','Batas jam sebelum jam janji (buat/batal/jadwal ulang)','number']]],
   ['Syarat & Petunjuk (hanya tampil bila diisi)', [
     ['SYARAT_LAYANAN','Syarat layanan','textarea'],['DOKUMEN_DIBAWA','Dokumen yang dibawa','textarea'],
     ['BIAYA_LAYANAN','Biaya layanan','textarea'],['PETUNJUK_TATAP_MUKA','Petunjuk tatap muka','textarea'],
@@ -1246,7 +1748,7 @@ function stafAkun() {
     try { await sibuk($('#sd-simpan'), () => API.panggil('auth.gantiSandi',
       { sandiLama: $('#f-sandiLama').value, sandiBaru: $('#f-sandiBaru').value }, { sesudah: [] }));
       API.setToken(''); API.hapusCacheSesi(); S.pengguna = null; S.badge = {};
-      toast('Kata sandi diganti. Semua sesi dicabut server — silakan login lagi.'); location.hash = '#login';
+      toast('Kata sandi diganti. Semua sesi dicabut server — silakan masuk lagi.'); location.hash = '#login';
     } catch (err) { $('#sandi-galat').innerHTML = galatKotak(err, false); }
   };
 }
@@ -1256,7 +1758,7 @@ function stafAkun() {
    dipakai prefetch niat/idle DAN _sesudah sesudah tulis (1 panggilan). */
 function dataHalaman(nama) {
   const peta = {
-    'beranda': [['publik.konten', {}]], 'informasi': [['publik.konten', {}]],
+    'beranda': [['publik.konten', {}], ['publik.templateList', {}]], 'informasi': [['publik.konten', {}]], 'lainnya': [['publik.konten', {}]], 'layanan': [['publik.templateList', {}]],
     'template': [['publik.templateList', {}]],
     'staf-dashboard': [['dash.data', {}]],
     'staf-janji': [['janji.list', stafJanji._f || { q:'', status:'', cara:'', tanggalDari:'', tanggalSampai:'', kategoriId:'', halaman:1, perHalaman:20 }]],
@@ -1296,13 +1798,14 @@ const RUTE = { 'beranda':layarBeranda, 'layanan':layarLayanan, 'janji':layarJanj
   'staf-profil':stafProfil, 'staf-crm':stafCrm, 'staf-statistik':stafStatistik,
   'staf-notifikasi':stafNotifikasi, 'staf-pengguna':stafPengguna, 'staf-pengaturan':stafPengaturan,
   'staf-migrasi':stafMigrasi, 'staf-audit':stafAudit, 'staf-akun':stafAkun };
+const JUDUL_TAB = { beranda:'SIPANKUM — Pos Bantuan Hukum PTUN Palembang', layanan:'Layanan Bantuan Hukum — SIPANKUM',
+  janji:'Buat Janji Temu — SIPANKUM', template:'Contoh Dokumen — SIPANKUM', status:'Lihat Status Janji — SIPANKUM',
+  informasi:'Informasi POSBAKUM — SIPANKUM', lainnya:'Menu Lainnya — SIPANKUM', login:'Masuk Petugas — SIPANKUM' };
 const HANYA_ADMIN = ['staf-kategori','staf-konten','staf-profil','staf-notifikasi','staf-pengguna','staf-pengaturan','staf-migrasi','staf-audit'];
 const namaRute = () => (location.hash || '#beranda').slice(1).split(/[?/]/)[0] || 'beranda';
-let seqRute = 0, ruteJalan = false, ruteLagi = false;
+let seqRute = 0, ruteJalan = false, ruteLagi = false, fokusJudulBerikut = false;
 /* Rute diserialkan: klik/hash cepat saat render berjalan tidak membuat dua
-   render tumpang tindih (yang lama menimpa yang baru, atau berputar) —
-   cukup tandai, lalu render hash terakhir sekali lagi. Ketahuan di uji
-   integrasi + frontend (logout lalu login cepat). */
+   render tumpang tindih — cukup tandai, lalu render hash terakhir sekali lagi. */
 async function rute() {
   if (ruteJalan) { ruteLagi = true; return; }
   ruteJalan = true;
@@ -1312,43 +1815,58 @@ async function rute() {
 async function ruteSekali() {
   const seq = ++seqRute;
   const nama = RUTE[namaRute()] ? namaRute() : 'beranda';
+  document.body.dataset.rute = nama;
+  document.title = JUDUL_TAB[nama] || (nama.replace('staf-','').replace(/-/g,' ') + ' — Ruang Petugas SIPANKUM');
   const bootSegar = API.dariCache('publik.boot', {}); if (bootSegar) S.boot = bootSegar;
   if (/^staf-/.test(nama) && !S.pengguna) { location.hash = '#login'; return; }
   if (nama === 'login' && S.pengguna) { location.hash = '#staf-dashboard'; return; }
   if (HANYA_ADMIN.includes(nama) && !admin_()) {
     $('#app').innerHTML = kerangkaStaf(nama.replace('staf-',''), 'Tidak Ada Akses', '',
       '<div class="isi-pad">' + kosongKotak('Khusus admin', 'Menu ini hanya untuk admin. Server juga menolak aksi di luar peran Anda.') + '</div>');
-    pasangKeluar(); return;
+    pasangKeluar(); selesaiRender(nama); return;
   }
   // Skeleton hanya bila render > 90 ms: data cache tampil tanpa kedip.
   const tunda = setTimeout(() => {
     if (seq === seqRute) $('#app').innerHTML = /^staf-/.test(nama)
-      ? kerangkaStaf(nama.replace('staf-',''), 'Memuat…', '', '<div class="memuat"><div class="spin"></div>Memuat data server…</div>')
-      : kerangkaPublik(nama, '<div class="memuat"><div class="spin"></div>Memuat data server…</div>');
+      ? kerangkaStaf(nama.replace('staf-',''), 'Memuat…', '', '<div class="memuat"><div class="spin"></div>Memuat…</div>')
+      : kerangkaPublik(nama, '<div class="memuat"><div class="spin"></div>Memuat…</div>');
     if (/^staf-/.test(nama)) pasangKeluar();
   }, 90);
   try {
     await RUTE[nama]();
-    if (seq !== seqRute) return; // rute yang lebih baru sudah menangani layar kini; memanggil rute() lagi di sini bisa berputar tanpa akhir bila dua rute tumpang tindih (ketahuan di uji integrasi)
+    if (seq !== seqRute) return;
+    selesaiRender(nama);
   } catch (e) {
     if (seq !== seqRute) return;
-    const isi = `<div class="isi-pad" style="max-width:680px">${galatKotak(e)}
-      <p class="catatan" style="margin-top:14px">Janji tidak pernah dinyatakan berhasil tanpa jawaban server. Isian formulir yang belum terkirim tidak disimpan sebagai permohonan.</p></div>`;
+    const isi = `<div class="isi-pad" style="max-width:680px">${galatKotak(e, true, 'publik')}
+      <p class="catatan" style="margin-top:14px">Janji tidak pernah dinyatakan berhasil tanpa jawaban petugas. Isian formulir yang belum terkirim tidak disimpan sebagai permohonan.</p></div>`;
     $('#app').innerHTML = /^staf-/.test(nama) && S.pengguna
       ? kerangkaStaf(nama.replace('staf-',''), 'Belum Berhasil Dimuat', '', isi)
-      : kerangkaPublik(nama, judulLayar('SIPANKUM','Belum Berhasil Dimuat') + isi);
-    pasangKeluar();
+      : kerangkaPublik(nama, judulLayar('POSBAKUM PTUN Palembang','Belum Berhasil Dimuat') + isi);
+    pasangKeluar(); selesaiRender(nama);
   } finally { clearTimeout(tunda); }
 }
-window.addEventListener('hashchange', () => { rute(); window.scrollTo(0, 0); });
+function selesaiRender(nama) {
+  if (!fokusJudulBerikut) return;
+  fokusJudulBerikut = false;
+  const h = $('#app h1');
+  if (h) { if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex','-1'); h.focus({ preventScroll: true }); }
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#isi') { const isi = document.getElementById('isi');
+    if (isi) isi.focus({ preventScroll: true }); return; }
+  fokusJudulBerikut = true; rute();
+});
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.promptPasang = e; });
-window.addEventListener('offline', () => toast('Sambungan terputus. Informasi tersimpan tetap dapat dibaca; janji memerlukan jaringan.', true));
-window.addEventListener('online', () => toast('Sambungan kembali.'));
+window.addEventListener('offline', () => toast('Sambungan internet terputus. Informasi yang sudah tampil tetap dapat dibaca. Membuat janji memerlukan sambungan internet.', true));
+window.addEventListener('online', () => toast('Sambungan internet kembali.'));
 
 function layarSetup() {
-  $('#app').innerHTML = `<main class="wrap"><div class="kartu setup">
+  document.body.dataset.rute = 'setup';
+  $('#app').innerHTML = `${bilahIdentitas('')}<main class="wrap" id="isi" tabindex="-1"><div class="kartu setup">
     <p class="remah">Penyiapan SIPANKUM</p>
-    <h1 style="font-size:28px;color:var(--hijau-tua)">Backend belum dikonfigurasi</h1>
+    <h1 tabindex="-1" style="font-size:28px">Backend belum dikonfigurasi</h1>
     <p class="teks-isi">Aplikasi ini sengaja tidak punya mode demo. Untuk menjalankannya:</p>
     <ol style="color:var(--redup);line-height:1.9">
       <li>Deploy backend Google Apps Script sebagai Web App (Execute as: Me, Access: Anyone), jalankan <code>setupAppEnvironment</code> dari editor.</li>
@@ -1374,11 +1892,11 @@ function layarSetup() {
       S.boot = await API.panggil('publik.boot', {});
     }
   } catch (e) {
-    $('#app').innerHTML = `<main class="wrap"><div class="kartu setup">
-      <p class="remah">SIPANKUM</p><h1 style="font-size:26px;color:var(--hijau-tua)">Server belum dapat dihubungi</h1>
-      ${galatKotak(e, false)}
-      <div style="margin-top:16px"><button class="btn btn-hijau" onclick="location.reload()">Coba lagi</button></div>
-      <p class="catatan" style="margin-top:14px">Kerangka aplikasi tersimpan untuk dibuka offline, tetapi data terbaru, janji, dan status memerlukan sambungan ke server.</p>
+    $('#app').innerHTML = `${bilahIdentitas('')}<main class="wrap" id="isi" tabindex="-1"><div class="kartu setup">
+      <p class="remah">SIPANKUM</p><h1 tabindex="-1" style="font-size:26px">Informasi belum dapat dimuat</h1>
+      ${galatKotak(e, false, 'publik')}
+      <div style="margin-top:16px"><button class="btn btn-hijau" onclick="location.reload()">Coba Lagi</button></div>
+      <p class="catatan" style="margin-top:14px">Kerangka aplikasi tersimpan untuk dibuka tanpa sambungan, tetapi informasi terbaru, janji, dan status memerlukan sambungan internet.</p>
     </div></main>`;
     return;
   }
