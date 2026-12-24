@@ -1,5 +1,7 @@
-/* SIPANKUM Modern v2.0.0 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
-   v2.0.0 (Turbo): router konkuren anti-balapan (klik menu langsung merespons,
+/* SIPANKUM Modern v2.0.1 — logo SI-PANKUM Lengkung Pendamping terpasang
+   (header, footer, pratinjau pengaturan, favicon, ikon PWA/maskable);
+   URL lambang admin tetap menang bila terisi.
+   Sebelumnya Turbo: router konkuren anti-balapan (klik menu langsung merespons,
    render lama tidak menimpa), segarkan diam sesudah revalidasi SWR (gulir tetap,
    tanpa kedip), F5 sesi staf tampil seketika dari sessionStorage per pengguna
    lalu revalidasi diam, prefetch idle per peran + niat, muat awal 1 batch,
@@ -11,7 +13,7 @@
    uji kirim admin (notif.ujiKirim), panel kesiapan (notif.status).
    Gaya card Buat Janji Temu disamakan dengan card Konsultasi
    WhatsApp, Contoh Dokumen, dan Jam Layanan di beranda maupun Layanan.
-   Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
+   Bilah identitas hijau tua+emas+logo selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
    payload (termasuk honeypot+mulaiIsi) dan hak akses TIDAK berubah. Semua data server di-escape; CMS teks biasa, bukan HTML bebas.
    Jam selalu per cara dari boot; nama libur hanya dari KeteranganPublik;
@@ -72,8 +74,9 @@ const kartuBeranda = () => kartuBerandaDari(S.boot && S.boot.settings ? S.boot.s
    publik HEADER_JSON. Nilai bawaan di bawah persis header sebelumnya;
    kosong/rusak/field hilang selalu jatuh ke bawaan per field. Id menu
    dipetakan ke route aman bawaan di RUTE_MENU_HEADER — admin tidak pernah
-   memasukkan URL bebas. Urutan array menu = urutan tampil. Bila LOGO_URL
-   terisi, gambar lambang tetap menggantikan huruf logo. */
+   memasukkan URL bebas. Urutan array menu = urutan tampil. Logo bawaan
+   SI-PANKUM tampil bila LOGO_URL kosong; bila LOGO_URL terisi, gambar
+   lambang admin tetap menang menggantikan logo bawaan. */
 const HEADER_BAWAAN = {
   logo: 'S', judul: 'SIPANKUM', subjudul: 'POSBAKUM PTUN Palembang',
   menu: [
@@ -1050,21 +1053,27 @@ document.addEventListener('click', e => {
 document.addEventListener('sipankum:sesi-habis', () => { S.pengguna = null; S.badge = {}; if (/^#staf/.test(location.hash)) location.hash = '#login'; });
 
 /* ---------- Kerangka publik (B berpagar A) ---------- */
-/* Header desktop: huruf logo, judul, dan subjudul di kiri; lima menu
+/* Header desktop: logo SI-PANKUM, judul, dan subjudul di kiri; lima menu
    (Beranda, Layanan, Informasi, Struktur Organisasi, Profil Petugas)
    presisi di tengah — label, tampil/sembunyi, dan urutannya mengikuti
    Pengaturan Header. Tombol Masuk Petugas tetap di kanan atas (sebelumnya);
    bila sudah login tombol berubah menjadi Ruang Petugas. */
-function penandaDari(huruf, logoUrl) {
-  const h = String(huruf == null ? '' : huruf).trim().slice(0, BATAS_HEADER.logo) || HEADER_BAWAAN.logo;
+/* Penanda merek: URL lambang admin (LOGO_URL) menang bila terisi; bila
+   kosong memakai logo bawaan SI-PANKUM Lengkung Pendamping — varian
+   terang untuk latar terang (header/pratinjau), varian gelap untuk
+   latar hijau tua (bilah identitas, footer, login). Huruf logo lama
+   tetap tersimpan di HEADER_JSON sebagai cadangan, tidak ditampilkan. */
+function penandaDari(huruf, logoUrl, varian) {
   const url = String(logoUrl == null ? '' : logoUrl).trim();
-  return `<div class="penanda${!url && h.length > 1 ? ' penanda-banyak' : ''}" aria-hidden="true">${url ? `<img src="${esc(url)}" alt="">` : `<b>${esc(h)}</b>`}</div>`;
+  if (url) return `<div class="penanda" aria-hidden="true"><img src="${esc(url)}" alt=""></div>`;
+  const berkas = varian === 'gelap' ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg';
+  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.0.1" alt=""></div>`;
 }
-function penanda() {
-  return penandaDari(headerAktif().logo, set_('LOGO_URL'));
+function penanda(varian) {
+  return penandaDari(headerAktif().logo, set_('LOGO_URL'), varian);
 }
 function bilahIdentitas(pilHtml) {
-  return `<div class="bilah-identitas"><div class="wrap bilah-in">${penanda()}
+  return `<div class="bilah-identitas"><div class="wrap bilah-in">${penanda('gelap')}
     <span class="bilah-teks"><strong>${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</strong> · Pos Bantuan Hukum (POSBAKUM)</span>
     ${pilHtml || ''}</div></div>`;
 }
@@ -1122,7 +1131,7 @@ function kakiPublikDari(f, opsi) {
   if (merek.tampil !== false) {
     const paragraf = String(merek.keterangan || '').split(/\n+/)
       .map(s => s.trim()).filter(Boolean).map(s => `<p>${esc(s)}</p>`).join('');
-    kolom.push(`<div class="kaki-merek"><div class="kaki-nama">${penanda()}<span>${esc(String(merek.judul || '').trim() || headerAktif().judul)}</span></div>
+    kolom.push(`<div class="kaki-merek"><div class="kaki-nama">${penanda('gelap')}<span>${esc(String(merek.judul || '').trim() || headerAktif().judul)}</span></div>
       ${merek.subjudul ? `<p class="kaki-sub">${esc(merek.subjudul)}</p>` : ''}
       ${paragraf}
       ${merek.tampilKontak !== false && kontak.length ? `<p class="kaki-kontak">${kontak.join('<br>')}</p>` : ''}</div>`);
@@ -1506,8 +1515,8 @@ async function layarBeranda(seq) {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.0.0">
-        <img src="./assets/hero-posbakum.webp?v=2.0.0" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.0.1">
+        <img src="./assets/hero-posbakum.webp?v=2.0.1" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -2276,7 +2285,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.0.0')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.0.1')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -2306,7 +2315,7 @@ function layarLogin(seq) {
   if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('login', `
     <form class="kartu login-kotak" id="form-login" novalidate>
       <div class="login-kepala"><div class="hero-pola" aria-hidden="true"><span class="hero-s">S</span></div>
-      <div class="login-kepala-in">${penanda()}<div><p class="label-seksi label-gelap">RUANG PETUGAS</p>
+      <div class="login-kepala-in">${penanda('gelap')}<div><p class="label-seksi label-gelap">RUANG PETUGAS</p>
       <h1 tabindex="-1">Masuk Petugas POSBAKUM</h1></div></div></div>
       <div class="login-isi">
       <p class="catatan" style="margin-bottom:22px">Khusus petugas POSBAKUM. Masyarakat tidak perlu akun untuk membuat janji temu.</p>
@@ -3707,19 +3716,19 @@ async function stafPengaturanHeader(seq) {
   let urutan = nilai.menu.map(m => ({ id: m.id, label: m.label, tampil: m.tampil }));
   const labelBawaan = id => (HEADER_BAWAAN.menu.find(m => m.id === id) || {}).label || id;
   if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('header', 'Pengaturan Header',
-    'Ubah huruf logo, judul, subjudul, serta label, tampil/sembunyi, dan urutan lima menu di header publik tanpa mengubah kode. Halaman tujuan tiap menu tetap sama; menyembunyikan menu hanya menyembunyikannya dari header dan Menu Lainnya, halamannya tetap dapat dibuka dari tautan lain.', `
+    'Ubah judul, subjudul, serta label, tampil/sembunyi, dan urutan lima menu di header publik tanpa mengubah kode. Logo bawaan SI-PANKUM tampil selama URL lambang resmi kosong. Halaman tujuan tiap menu tetap sama; menyembunyikan menu hanya menyembunyikannya dari header dan Menu Lainnya, halamannya tetap dapat dibuka dari tautan lain.', `
     <div class="isi-pad">
       <form id="form-header" novalidate>
         <section class="kartu panel grup-atur"><div class="panel-kepala"><h2>Identitas Header</h2></div>
           <div class="panel-isi">
-            ${fieldHtml({ k:'hd-logo', label:'Huruf logo (kotak hijau)', wajib:true, maks:BATAS_HEADER.logo,
-              bantu:'Maksimal ' + BATAS_HEADER.logo + ' karakter, contoh: S.' }, nilai.logo)}
+            ${fieldHtml({ k:'hd-logo', label:'Huruf logo cadangan', wajib:true, maks:BATAS_HEADER.logo,
+              bantu:'Disimpan sebagai cadangan. Header memakai logo bawaan SI-PANKUM selama URL lambang resmi kosong.' }, nilai.logo)}
             ${fieldHtml({ k:'hd-judul', label:'Judul header', wajib:true, maks:BATAS_HEADER.judul,
               bantu:'Maksimal ' + BATAS_HEADER.judul + ' karakter.' }, nilai.judul)}
             ${fieldHtml({ k:'hd-subjudul', label:'Subjudul header', wajib:true, penuh:true, maks:BATAS_HEADER.subjudul,
               bantu:'Maksimal ' + BATAS_HEADER.subjudul + ' karakter.' }, nilai.subjudul)}
-            ${fieldHtml({ k:'hd-logo-url', label:'URL lambang resmi (kosong = huruf logo)', penuh:true,
-              bantu:'Bila diisi, gambar lambang ini menggantikan huruf logo di header. Kosongkan untuk kembali memakai huruf logo.' },
+            ${fieldHtml({ k:'hd-logo-url', label:'URL lambang resmi (kosong = logo bawaan SI-PANKUM)', penuh:true,
+              bantu:'Bila diisi, gambar lambang ini menggantikan logo bawaan di header dan footer. Kosongkan untuk kembali memakai logo bawaan SI-PANKUM.' },
               settings.LOGO_URL || '')}
           </div></section>
         <section class="kartu panel grup-atur"><div class="panel-kepala"><h2>Menu Header</h2></div>
