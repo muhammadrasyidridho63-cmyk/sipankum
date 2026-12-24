@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v2.1.0 — gaya referensi hijau-emas pengadilan:
+/* SIPANKUM Modern v2.1.1 — gaya referensi hijau-emas pengadilan:
    kop putih lengket, hero pola hijau-emas + S raksasa,
    strip overlap, seksi serif berlabel emas, banner CTA, footer kaya.
    Emas tombol hanya di bidang hijau tua; label terang memakai emas tua.
@@ -1675,7 +1675,13 @@ body[data-rute="beranda"] .strip-layanan.strip-jumlah-4{grid-template-columns:re
    tinggi yang sama. Tombol utama Buat janji tetap hijau agar aksi utama
    mudah dikenali; Status Janji tetap tombol sekunder di sampingnya. */
 .strip-layanan,.layanan-tiga{align-items:stretch}
-.sel-strip,.kartu-layanan{box-sizing:border-box;height:100%;min-width:0;overflow:hidden;
+/* v2.1.1: latar/border/bayangan krem HANYA tema terang (scope
+   html:not gelap), agar aturan gelap di bawah tidak lagi kalah
+   perang !important (card WA/Dokumen krem dengan
+   teks putih pada tema gelap). Nilai terang persis sama seperti
+   sebelumnya. */
+html:not([data-tema="gelap"]) .sel-strip,
+html:not([data-tema="gelap"]) .kartu-layanan{box-sizing:border-box;height:100%;min-width:0;overflow:hidden;
   padding:20px;border-radius:var(--radius-kartu);
   background:
     radial-gradient(circle at 92% 0,rgba(217,169,47,.20),transparent 9rem),
@@ -1683,7 +1689,9 @@ body[data-rute="beranda"] .strip-layanan.strip-jumlah-4{grid-template-columns:re
     linear-gradient(160deg,#fffefa,#f6f1df)!important;
   border:1px solid rgba(111,143,121,.42)!important;
   box-shadow:0 18px 42px rgba(7,59,41,.13),inset 0 1px 0 #fff!important}
-.sel-strip.sel-utama,.kartu-layanan.utama,.sel-strip.sel-jam-layanan{
+html:not([data-tema="gelap"]) .sel-strip.sel-utama,
+html:not([data-tema="gelap"]) .kartu-layanan.utama,
+html:not([data-tema="gelap"]) .sel-strip.sel-jam-layanan{
   border-radius:var(--radius-kartu);
   background:
     radial-gradient(circle at 92% 0,rgba(217,169,47,.20),transparent 9rem),
@@ -1712,17 +1720,20 @@ body[data-rute="beranda"] .strip-layanan.strip-jumlah-4{grid-template-columns:re
   padding-inline:12px;white-space:nowrap}
 /* Layanan yang belum tersedia tetap redup sebagai penanda status,
    tetapi bentuk, radius, jarak, dan tingginya sama dengan card lain. */
-.sel-strip.sel-belum,.kartu-layanan.kartu-belum{border-radius:var(--radius-kartu);
+html:not([data-tema="gelap"]) .sel-strip.sel-belum,
+html:not([data-tema="gelap"]) .kartu-layanan.kartu-belum{border-radius:var(--radius-kartu);
   background:
     radial-gradient(circle at 92% 0,rgba(124,82,0,.10),transparent 9rem),
     linear-gradient(160deg,#fbfbf7,#eef1ec)!important;color:#526158;
   box-shadow:0 12px 30px rgba(7,59,41,.08)!important}
-.sel-strip.sel-belum .ikon-lengkung,.kartu-layanan.kartu-belum .ikon-lengkung{
+html:not([data-tema="gelap"]) .sel-strip.sel-belum .ikon-lengkung,
+html:not([data-tema="gelap"]) .kartu-layanan.kartu-belum .ikon-lengkung{
   background:linear-gradient(145deg,#eef1ec,#dde5dd)!important;color:#5d6d62;
   border-color:rgba(111,143,121,.35);box-shadow:0 9px 20px rgba(7,59,41,.10)}
 @media (hover:hover){
-  .sel-strip,.kartu-layanan{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
-  .sel-strip:hover,.kartu-layanan:hover{transform:translateY(-5px);
+  .sel-strip,.kartu-layanan{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease,background-color .25s ease,color .25s ease}
+  html:not([data-tema="gelap"]) .sel-strip:hover,
+  html:not([data-tema="gelap"]) .kartu-layanan:hover{transform:translateY(-5px);
     border-color:rgba(217,169,47,.75)!important;box-shadow:0 28px 58px rgba(7,59,41,.20)!important}
 }
 @media (max-width:640px){
@@ -1842,7 +1853,7 @@ body[data-rute="beranda"] .strip-layanan.strip-jumlah-4{grid-template-columns:re
 .hero-posbakum .pengantar{max-width:min(52ch,100%);overflow-wrap:break-word}
 @media(max-width:560px){.hero-posbakum h1{font-size:clamp(32px,10vw,40px);line-height:1.08}.hero-posbakum .pengantar{font-size:16px;line-height:1.58}}
 
-/* v2.1.0 Turbo: bilah progres klik menu — umpan balik seketika selagi
+/* v2.1.1 Turbo: bilah progres klik menu — umpan balik seketika selagi
    data menu baru diambil; hilang begitu render selesai. */
 body[data-memuat="1"]::after{content:"";position:fixed;inset:0 auto auto 0;height:3px;width:40%;
   background:linear-gradient(90deg,var(--utama,#0b3d2a),#c9a227);z-index:9999;pointer-events:none;
@@ -1850,23 +1861,25 @@ body[data-memuat="1"]::after{content:"";position:fixed;inset:0 auto auto 0;heigh
 @keyframes bilah-memuat{from{transform:translateX(-60%)}to{transform:translateX(220%)}}
 @media (prefers-reduced-motion:reduce){body[data-memuat="1"]::after{animation:none;width:100%}}
 
-/* v2.1.0 logo SI-PANKUM: simbol transparan tanpa kotak huruf S;
+/* v2.1.1 logo SI-PANKUM: simbol transparan tanpa kotak huruf S;
    wadah lama (header/footer/login/bilah/pratinjau) menentukan ukuran. */
 .penanda.penanda-logo{border:0;background:transparent;box-shadow:none;overflow:visible}
 .penanda.penanda-logo img{width:100%;height:100%;object-fit:contain;background:transparent}
 .merek .penanda.penanda-logo,.pratinjau-header .penanda.penanda-logo{background:transparent}
 
-/* ================= tema terang/gelap v2.1.0 =================
+/* ================= tema terang/gelap v2.1.1 =================
    Tombol tema di kanan atas header, dekat Masuk Petugas. Tema terang
    persis tampilan hijau-emas sebelumnya; tema gelap memakai latar
    hijau sangat tua, card gelap, teks terang, aksen emas. Pilihan
    tersimpan di perangkat; awal mengikuti preferensi sistem. */
 .header-aksi{justify-self:end;align-self:center;display:flex;align-items:center;gap:10px;min-width:0}
 .tombol-tema{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:10px 16px;
-  border-radius:999px;border:2px solid rgba(180,132,24,.72);background:rgba(255,255,255,.78);
+  border-radius:999px;border:2px solid rgba(180,132,24,.85);
+  background:linear-gradient(135deg,#fff8df,#f7e7b8);
+  box-shadow:0 8px 20px rgba(124,82,0,.16),inset 0 1px 0 #fff;
   color:#075c38;font-weight:800;font-size:15px;line-height:1;cursor:pointer;white-space:nowrap}
 .tombol-tema .ic{width:19px;height:19px;flex:none;color:var(--emas-tua)}
-.tombol-tema:hover{background:#fff8df;border-color:var(--emas)}
+.tombol-tema:hover{background:linear-gradient(135deg,#fff3cf,#f2cd67);border-color:var(--emas)}
 .tombol-tema:focus-visible{outline:3px solid rgba(217,169,47,.65);outline-offset:2px}
 .pratinjau-tema{cursor:default}
 @media (min-width:901px) and (max-width:1120px){
@@ -1887,9 +1900,13 @@ body[data-memuat="1"]::after{content:"";position:fixed;inset:0 auto auto 0;heigh
   .tombol-tema .ic{width:17px;height:17px}
 }
 @media (prefers-reduced-motion:no-preference){
-  body,.kop,.kartu,.sel-strip,.kartu-layanan,.modal,.nav-bawah,.dash-kepala,
+  body,.kop,.kartu,.modal,.nav-bawah,.dash-kepala,
   .field input,.field select,.field textarea,.kotak-cari input{
     transition:background-color .25s ease,color .25s ease,border-color .25s ease}
+  /* v2.1.1: transisi card digabung agar hover (transform/bayangan)
+     tidak hilang tertimpa transisi ganti tema. */
+  .sel-strip,.kartu-layanan{
+    transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease,background-color .25s ease,color .25s ease}
 }
 
 /* ---------- tema gelap ---------- */
@@ -1962,17 +1979,20 @@ html[data-tema="gelap"] .sel-strip,html[data-tema="gelap"] .kartu-layanan{
   background:
     radial-gradient(circle at 92% 0,rgba(217,169,47,.14),transparent 9rem),
     radial-gradient(circle at 0 100%,rgba(47,191,127,.10),transparent 10rem),
-    linear-gradient(160deg,#102e20,#0a2116);
+    linear-gradient(160deg,#102e20,#0a2116)!important;
   border-color:var(--garis)!important;
-  box-shadow:0 18px 42px rgba(0,0,0,.35)}
+  box-shadow:0 18px 42px rgba(0,0,0,.35)!important}
 html[data-tema="gelap"] .sel-strip.sel-utama,html[data-tema="gelap"] .kartu-layanan.utama,
 html[data-tema="gelap"] .sel-strip.sel-jam-layanan{
   background:
     radial-gradient(circle at 88% 0,rgba(242,205,103,.22),transparent 11rem),
     linear-gradient(155deg,#143d27 0,#1d2f16 72%,#2e2a12)!important;
-  border-color:rgba(217,169,47,.55)!important}
+  border-color:rgba(217,169,47,.55)!important;
+  box-shadow:0 18px 42px rgba(0,0,0,.35)!important}
 html[data-tema="gelap"] .sel-belum,html[data-tema="gelap"] .kartu-belum{
-  background:linear-gradient(160deg,#0c2418,#081c11)!important;color:var(--redup)}
+  background:linear-gradient(160deg,#0c2418,#081c11)!important;color:var(--redup);
+  border-color:var(--garis)!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.30)!important}
 html[data-tema="gelap"] .sel-strip h3,html[data-tema="gelap"] .kartu-layanan h3,
 html[data-tema="gelap"] .sel-belum h3,html[data-tema="gelap"] .kartu-belum h3{color:var(--tinta)}
 html[data-tema="gelap"] .sel-strip p,html[data-tema="gelap"] .kartu-layanan p{color:var(--redup)}
@@ -2093,3 +2113,104 @@ html[data-tema="gelap"] .sisi{background:linear-gradient(180deg,#052015,#03170f)
 
 /* Footer tetap hijau tua, diperdalam pada tema gelap */
 html[data-tema="gelap"] .kaki-publik{background:linear-gradient(180deg,#052015,#03170f)}
+
+/* ================= perbaikan v2.1.1 (audit Laras) =================
+   1) Card layanan satu set di kedua tema: latar krem terang hanya
+      untuk tema terang; tema gelap selalu card hijau tua dengan teks
+      terang terbaca (beranda 4 card, Layanan 3 card, aktif maupun
+      belum tersedia). Nilai warna persis target audit; tampilan
+      terang tidak berubah dari versi sebelumnya.
+   2) Header dua baris diperpanjang sampai 1280px agar pill menu
+      tidak membungkus oval karena tombol tema.
+   3) HP <=360px: merek utuh satu baris, tidak pecah per huruf.
+   4) Tombol tema terang krem-emas terlihat (di aturan tombol tema).
+   5) Transisi hover card digabung dengan transisi ganti tema. */
+
+/* Card terang: judul/keterangan/tombol gelap di atas krem. */
+html:not([data-tema="gelap"]) .sel-strip h3,
+html:not([data-tema="gelap"]) .kartu-layanan h3{color:#10251b}
+html:not([data-tema="gelap"]) .sel-strip p,
+html:not([data-tema="gelap"]) .kartu-layanan p{color:#46554c}
+html:not([data-tema="gelap"]) .sel-strip .tautan-aksi,
+html:not([data-tema="gelap"]) .kartu-layanan .tautan-aksi,
+html:not([data-tema="gelap"]) .sel-strip .btn-garis,
+html:not([data-tema="gelap"]) .kartu-layanan .btn-garis,
+html:not([data-tema="gelap"]) .sel-strip .btn-status-janji,
+html:not([data-tema="gelap"]) .sel-strip .rincian-libur-kartu summary{color:#075c38}
+
+/* Card gelap: judul/keterangan/tombol terang di atas hijau tua,
+   termasuk card belum tersedia dan ikonnya. */
+html[data-tema="gelap"] .sel-strip h3,
+html[data-tema="gelap"] .kartu-layanan h3{color:#eef6ef}
+html[data-tema="gelap"] .sel-strip p,
+html[data-tema="gelap"] .kartu-layanan p{color:#b7c9bb}
+html[data-tema="gelap"] .sel-strip .tautan-aksi,
+html[data-tema="gelap"] .kartu-layanan .tautan-aksi,
+html[data-tema="gelap"] .sel-strip .btn-garis,
+html[data-tema="gelap"] .kartu-layanan .btn-garis,
+html[data-tema="gelap"] .sel-strip .btn-status-janji,
+html[data-tema="gelap"] .sel-strip .rincian-libur-kartu summary{color:#8fe6b8}
+html[data-tema="gelap"] .sel-strip.sel-belum .ikon-lengkung,
+html[data-tema="gelap"] .kartu-layanan.kartu-belum .ikon-lengkung{
+  background:linear-gradient(145deg,#22392c,#16281d)!important;color:#b7c9bb;
+  border-color:rgba(217,169,47,.35);
+  box-shadow:0 9px 20px rgba(0,0,0,.30)}
+html[data-tema="gelap"] .tombol-tema{
+  box-shadow:0 8px 20px rgba(0,0,0,.30),inset 0 1px 0 rgba(242,205,103,.25)}
+
+/* Hover gelap: bayangan hitam lembut, aksen emas; hanya perangkat
+   hover dan gerak tidak dikurangi. */
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  html[data-tema="gelap"] .sel-strip:hover,
+  html[data-tema="gelap"] .kartu-layanan:hover{transform:translateY(-5px);
+    border-color:rgba(242,205,103,.65)!important;
+    box-shadow:0 28px 58px rgba(0,0,0,.50)!important}
+}
+
+/* Header 901-1280px: dua baris. Baris atas merek kiri + aksi kanan
+   (tombol tema dan Masuk Petugas), pill menu utuh di bawah tengah.
+   Di atas 1280px header kembali satu baris seperti sebelumnya. */
+@media (min-width:901px) and (max-width:1280px){
+  .header-in{grid-template-columns:minmax(0,1fr) auto;column-gap:14px;
+    row-gap:9px;padding-top:11px;padding-bottom:12px}
+  .header-in .merek{grid-column:1;grid-row:1;justify-self:start;
+    width:min(100%,640px)}
+  .header-in .header-aksi{grid-column:2;grid-row:1;justify-self:end}
+  .header-in .header-aksi .tombol-petugas-header{grid-column:auto;grid-row:auto}
+  .header-in .nav-atas{grid-column:1/-1;grid-row:2;justify-self:center;
+    width:min(100%,760px);gap:2px;padding:4px}
+  .header-in .nav-atas a{flex:1 1 auto;padding-inline:7px;font-size:14px;
+    white-space:normal;overflow-wrap:normal;word-break:normal}
+  .header-penyeimbang{display:none}
+  .seksi,h2[id],#judul-struktur,#judul-profil{scroll-margin-top:150px}
+}
+
+/* HP sempit <=360px: logo, merek, subjudul, dan tombol dirapikan
+   agar nama merek utuh satu baris (tidak pecah SIPANKU/M).
+   Subjudul boleh membungkus di batas kata, bukan per huruf. */
+@media (max-width:360px){
+  .header-in{column-gap:8px;padding-left:12px;padding-right:12px}
+  .header-in .merek{gap:7px;min-width:0}
+  .header-in .merek .penanda{width:32px;height:32px;border-radius:10px}
+  .header-in .merek .penanda b{font-size:18px}
+  .header-in .merek-teks{min-width:0}
+  .header-in .merek-nama{font-size:17px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;word-break:normal}
+  .header-in .merek-sub2{font-size:10.5px;line-height:1.3;
+    white-space:normal;overflow-wrap:normal;word-break:normal}
+  .header-aksi{gap:6px}
+  .tombol-tema{min-height:44px;padding:8px 9px}
+  .tombol-tema .ic{width:17px;height:17px}
+  .header-in .tombol-petugas-header{min-height:44px;padding:8px 9px;
+    font-size:13.5px;gap:6px}
+  .header-in .tombol-petugas-header .ic{width:17px;height:17px}
+}
+
+/* Gerak dikurangi tetap menang atas hover card kedua tema. */
+@media (prefers-reduced-motion:reduce){
+  .sel-strip,.kartu-layanan{transition:none}
+  html:not([data-tema="gelap"]) .sel-strip:hover,
+  html:not([data-tema="gelap"]) .kartu-layanan:hover,
+  html[data-tema="gelap"] .sel-strip:hover,
+  html[data-tema="gelap"] .kartu-layanan:hover{transform:none}
+}
