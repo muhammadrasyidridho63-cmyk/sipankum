@@ -1,5 +1,7 @@
-/* SIPANKUM Modern v1.8.5 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
-   v1.8.5: notifikasi WA jujur — Coba lagi hanya Gagal/Antri, template
+/* SIPANKUM Modern v1.9.0 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+   v1.9.0: Pengaturan Footer khusus ADMIN (FOOTER_JSON + pratinjau langsung);
+   kontak/footer lama dipindah dari Pengaturan umum ke menu itu.
+   v1.9.0: notifikasi WA jujur — Coba lagi hanya Gagal/Antri, template
    petugas terpisah, catatan opt-out promosi vs transaksional, error lima
    jenis, uji kirim admin (notif.ujiKirim), panel kesiapan (notif.status).
    Gaya card Buat Janji Temu disamakan dengan card Konsultasi
@@ -112,6 +114,158 @@ function headerDari(mentah, judulCadangan) {
 }
 const headerAktif = () => headerDari(
   S.boot && S.boot.settings ? S.boot.settings.HEADER_JSON : '', set_('NAMA_APLIKASI'));
+/* Footer publik diatur admin (menu Pengaturan Footer) mengikuti kontrak
+   backend v1.6.0: publik.boot mengirim settings.FOOTER_JSON berupa
+   string JSON efektif yang selalu valid; admin membaca footer.get,
+   menyimpan objek lengkap lewat footer.simpan {footer}, dan
+   mengembalikan bawaan lewat footer.reset {} (semuanya khusus ADMIN).
+   Nilai bawaan di bawah persis footer sebelumnya; alamat/telepon/email
+   bawaan berasal dari kontak lama (backend), bukan karangan frontend.
+   merek.judul kosong = mengikuti judul Pengaturan Header;
+   akses.jamLayanan kosong = jam tatap muka otomatis dari jadwal,
+   terisi tampil apa adanya; {TAHUN} pada hakCipta diganti tahun WIB;
+   baris baru pada keterangan menjadi paragraf. Tautan cepat/bantuan
+   hanya menuju rute dikenal, gulir hanya '' , 'jam' pada rute beranda,
+   atau 'tentang-informasi' pada rute informasi. Tautan luar hanya
+   http/https tanpa kredensial. Semua teks admin di-escape. */
+const RUTE_TAUTAN_FOOTER = {
+  beranda: 'Beranda', layanan: 'Layanan', janji: 'Buat Janji Temu',
+  status: 'Lihat Status Janji', template: 'Contoh Dokumen',
+  informasi: 'Informasi POSBAKUM', 'struktur-organisasi': 'Struktur Organisasi',
+  'profil-petugas': 'Profil Petugas', lainnya: 'Menu Lainnya', login: 'Masuk Petugas'
+};
+const GULIR_TAUTAN_FOOTER = { '': 'Tanpa gulir seksi', jam: 'Jam Layanan (rute Beranda)',
+  'tentang-informasi': 'Tentang POSBAKUM (rute Informasi)' };
+const gulirFooterSah = (rute, gulir) => gulir === ''
+  || (gulir === 'jam' && rute === 'beranda')
+  || (gulir === 'tentang-informasi' && rute === 'informasi');
+const FOOTER_BAWAAN = {
+  tampil: true,
+  merek: { tampil: true, judul: '', subjudul: 'Sistem Informasi Pelayanan Bantuan Hukum',
+    keterangan: 'Pos Bantuan Hukum (POSBAKUM) Pengadilan Tata Usaha Negara Palembang\n' +
+      'Buat janji temu datang langsung dan lihat status permohonan Anda di satu tempat.\n' +
+      'Data permohonan Anda tidak ditampilkan ke publik.',
+    alamat: '', telepon: '', email: '', tampilKontak: true },
+  layanan: { tampil: true, judul: 'Layanan', tautan: [
+    { label: 'Buat Janji Temu', rute: 'janji', gulir: '', tampil: true },
+    { label: 'Jam Layanan', rute: 'beranda', gulir: 'jam', tampil: true },
+    { label: 'Contoh Dokumen', rute: 'template', gulir: '', tampil: true },
+    { label: 'Informasi POSBAKUM', rute: 'informasi', gulir: '', tampil: true }] },
+  bantuan: { tampil: true, judul: 'Bantuan', tautan: [
+    { label: 'Lihat Status Janji', rute: 'status', gulir: '', tampil: true },
+    { label: 'Layanan Bantuan Hukum', rute: 'layanan', gulir: '', tampil: true },
+    { label: 'Tentang POSBAKUM', rute: 'informasi', gulir: 'tentang-informasi', tampil: true },
+    { label: 'Struktur Organisasi', rute: 'struktur-organisasi', gulir: '', tampil: true },
+    { label: 'Profil Petugas', rute: 'profil-petugas', gulir: '', tampil: true }] },
+  akses: { tampil: true, judul: 'Akses',
+    keterangan: 'Masyarakat tidak perlu akun untuk membuat janji temu.',
+    jamLayanan: '', tampilJam: true, tampilPasang: true,
+    labelPasang: 'Simpan di Layar Utama Ponsel',
+    keteranganPasang: 'Simpan SIPANKUM di layar utama ponsel Anda agar mudah dibuka kembali.',
+    tampilPetugas: true, keteranganPetugas: 'Khusus petugas POSBAKUM.' },
+  luar: { tampil: true, judul: 'Tautan Resmi', tautan: [] },
+  bawah: { tampil: true,
+    hakCipta: '© {TAHUN} Pengadilan Tata Usaha Negara Palembang · POSBAKUM',
+    teksKanan: 'SIPANKUM — Sistem Informasi Pelayanan Bantuan Hukum' }
+};
+const BATAS_FOOTER = { judul: 60, subjudul: 100, keterangan: 600, alamat: 240,
+  telepon: 30, email: 80, judulBagian: 40, label: 40, url: 300,
+  keteranganAkses: 180, jamLayanan: 140, labelPasang: 60, keteranganPasang: 180,
+  keteranganPetugas: 100, hakCipta: 140, teksKanan: 140 };
+const MAKS_TAUTAN_CEPAT_FOOTER = 8, MAKS_TAUTAN_LUAR_FOOTER = 6;
+function urlLuarAman(nilai) {
+  const teks = String(nilai == null ? '' : nilai).trim();
+  if (!teks || /\s/.test(teks)) return '';
+  try {
+    const u = new URL(teks);
+    return (u.protocol === 'http:' || u.protocol === 'https:') && !u.username && !u.password ? u.href : '';
+  } catch (e) { return ''; }
+}
+const emailFooterSah = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
+const teleponFooterSah = v => { const t = String(v || '').trim();
+  return /^[+()\-.\s\d]+$/.test(t) && t.replace(/\D/g, '').length >= 6; };
+/* Toleran per field terhadap data lama/rusak, tanpa mengubah semantik
+   kontrak: FOOTER_JSON valid dari backend selalu lengkap dan dipakai
+   apa adanya (kontak yang dikosongkan admin tetap kosong). Cadangan
+   kontak lama hanya dipakai bila FOOTER_JSON belum ada/rusak atau
+   field kontaknya hilang, agar footer lama tidak berubah tiba-tiba. */
+function footerDari(mentah, cadangan) {
+  let data = mentah;
+  if (typeof mentah === 'string') { try { data = JSON.parse(mentah); } catch (e) { data = null; } }
+  const sah = !!(data && typeof data === 'object' && !Array.isArray(data));
+  if (!sah) data = {};
+  const cad = cadangan || {};
+  const objek = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const bool = (v, bawaan) => typeof v === 'boolean' ? v : bawaan;
+  const teks = (v, batas, bawaan) => typeof v === 'string' ? v.trim().slice(0, batas) : (bawaan || '');
+  const wajib = (v, bawaan, batas) =>
+    typeof v === 'string' && v.trim() !== '' ? v.trim().slice(0, batas) : bawaan;
+  const kontak = (v, lama, batas) => typeof v === 'string' ? v.trim().slice(0, batas)
+    : String(lama == null ? '' : lama).trim().slice(0, batas);
+  const tautan = (masuk, bawaan) => {
+    if (!Array.isArray(masuk)) return bawaan.map(t => ({ ...t }));
+    const hasil = [];
+    masuk.slice(0, MAKS_TAUTAN_CEPAT_FOOTER).forEach((item, i) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return;
+      const ref = bawaan[i] || {};
+      const label = teks(item.label, BATAS_FOOTER.label) || ref.label || '';
+      const ruteSah = Object.prototype.hasOwnProperty.call(RUTE_TAUTAN_FOOTER, item.rute);
+      const rute = ruteSah ? item.rute : (ref.rute || '');
+      const gulir = ruteSah
+        ? (gulirFooterSah(rute, item.gulir) ? item.gulir : '')
+        : (ref.gulir || '');
+      if (!label || !rute) return;
+      hasil.push({ label, rute, gulir, tampil: bool(item.tampil, true) });
+    });
+    return hasil;
+  };
+  const merek = objek(data.merek), layanan = objek(data.layanan),
+    bantuan = objek(data.bantuan), akses = objek(data.akses),
+    luar = objek(data.luar), bawah = objek(data.bawah);
+  const B = FOOTER_BAWAAN;
+  return {
+    tampil: bool(data.tampil, true),
+    merek: { tampil: bool(merek.tampil, true),
+      judul: teks(merek.judul, BATAS_FOOTER.judul),
+      subjudul: teks(merek.subjudul, BATAS_FOOTER.subjudul, B.merek.subjudul),
+      keterangan: teks(merek.keterangan, BATAS_FOOTER.keterangan, B.merek.keterangan),
+      alamat: kontak(merek.alamat, cad.alamat, BATAS_FOOTER.alamat),
+      telepon: kontak(merek.telepon, cad.telepon, BATAS_FOOTER.telepon),
+      email: kontak(merek.email, cad.email, BATAS_FOOTER.email),
+      tampilKontak: bool(merek.tampilKontak, true) },
+    layanan: { tampil: bool(layanan.tampil, true),
+      judul: wajib(layanan.judul, B.layanan.judul, BATAS_FOOTER.judulBagian),
+      tautan: tautan(layanan.tautan, B.layanan.tautan) },
+    bantuan: { tampil: bool(bantuan.tampil, true),
+      judul: wajib(bantuan.judul, B.bantuan.judul, BATAS_FOOTER.judulBagian),
+      tautan: tautan(bantuan.tautan, B.bantuan.tautan) },
+    akses: { tampil: bool(akses.tampil, true),
+      judul: wajib(akses.judul, B.akses.judul, BATAS_FOOTER.judulBagian),
+      keterangan: teks(akses.keterangan, BATAS_FOOTER.keteranganAkses, B.akses.keterangan),
+      jamLayanan: teks(akses.jamLayanan, BATAS_FOOTER.jamLayanan),
+      tampilJam: bool(akses.tampilJam, true), tampilPasang: bool(akses.tampilPasang, true),
+      labelPasang: wajib(akses.labelPasang, B.akses.labelPasang, BATAS_FOOTER.labelPasang),
+      keteranganPasang: teks(akses.keteranganPasang, BATAS_FOOTER.keteranganPasang, B.akses.keteranganPasang),
+      tampilPetugas: bool(akses.tampilPetugas, true),
+      keteranganPetugas: teks(akses.keteranganPetugas, BATAS_FOOTER.keteranganPetugas, B.akses.keteranganPetugas) },
+    luar: { tampil: bool(luar.tampil, true),
+      judul: wajib(luar.judul, B.luar.judul, BATAS_FOOTER.judulBagian),
+      tautan: Array.isArray(luar.tautan)
+        ? luar.tautan.slice(0, MAKS_TAUTAN_LUAR_FOOTER)
+          .filter(t => t && typeof t === 'object' && !Array.isArray(t))
+          .map(t => ({ label: teks(t.label, BATAS_FOOTER.label),
+            url: teks(t.url, BATAS_FOOTER.url), tampil: bool(t.tampil, true) }))
+          .filter(t => t.label || t.url)
+        : [] },
+    bawah: { tampil: bool(bawah.tampil, true),
+      hakCipta: wajib(bawah.hakCipta, B.bawah.hakCipta, BATAS_FOOTER.hakCipta),
+      teksKanan: teks(bawah.teksKanan, BATAS_FOOTER.teksKanan, B.bawah.teksKanan) }
+  };
+}
+const footerAktif = () => footerDari(
+  S.boot && S.boot.settings ? S.boot.settings.FOOTER_JSON : '',
+  { alamat: set_('KONTAK_ALAMAT'), telepon: set_('KONTAK_TELEPON'), email: set_('KONTAK_EMAIL') });
+const footerBawaanSalin = cadangan => footerDari(null, cadangan);
 const HARI = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']; // Hari 1=Senin … 7=Minggu
 const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const CARA = { TATAP_MUKA: 'Tatap muka', ONLINE: 'Online' };
@@ -142,7 +296,7 @@ function waktuTampil(t) {
   return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(':', '.') + ' WIB';
 }
 const ukuranTampil = b => { b = +b || 0; return !b ? '' : b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB'; };
-/* Gambar Struktur Organisasi (v1.8.5): admin cukup mengunggah satu gambar
+/* Gambar Struktur Organisasi (v1.9.0): admin cukup mengunggah satu gambar
    lewat struktur.gambarUpload/gambarSimpan/gambarHapus. Data struktur lama
    tidak dihapus dan tetap jadi cadangan publik bila gambar belum ada atau
    sesudah gambar dihapus. URL gambar server hanya diterima http/https.
@@ -323,7 +477,7 @@ function validasiBerkasStruktur(berkas) {
     return { galat: 'Berkas melebihi 5 MB. Kecilkan gambarnya, lalu coba lagi.' };
   return { mime };
 }
-/* ---------- Foto profil petugas (v1.8.5) ----------
+/* ---------- Foto profil petugas (v1.9.0) ----------
    Kontrak backend: publik.konten.profil hanya AKTIF urut Urutan dengan
    ProfilID, NamaTampil, Jabatan, Kelompok, KeteranganTampil, Urutan,
    FotoUrl (lh3 langsung), FotoCadanganUrl (thumbnail), FotoPenuhUrl.
@@ -332,7 +486,7 @@ function validasiBerkasStruktur(berkas) {
    nama dan jabatan tetap tampil. URL foto hanya diterima http/https. */
 const BATAS_FOTO_PROFIL = 5 * 1024 * 1024;
 const validasiBerkasFotoProfil = validasiBerkasStruktur; // JPG/PNG/WebP maks 5 MB
-/* Frame foto profil v1.8.5: potret 4:5 sama untuk pratinjau admin dan
+/* Frame foto profil v1.9.0: potret 4:5 sama untuk pratinjau admin dan
    kartu publik. Foto diproses di browser sebelum upload agar wajah tidak
    terpotong sisi kiri-kanan seperti frame landscape lama. Hasil maksimal
    1200x1500 JPEG, jauh di bawah batas backend 5 MB. */
@@ -543,7 +697,7 @@ function pesanRamah(e, konteks) {
 const galatKotak = (e, cobaLagi, konteks) => `<div class="galat-kotak" role="alert"><b>Belum berhasil.</b> ${esc(konteks ? pesanRamah(e, konteks) : (e && e.message || e))}
   ${cobaLagi === false ? '' : '<div style="margin-top:12px"><button class="btn btn-garis btn-kecil" data-aksi="muat-ulang">' + ikon('segar') + 'Coba Lagi</button></div>'}</div>`;
 const kosongKotak = (judul, teks, aksiHtml) => `<div class="kartu kosong"><div class="ikon-lengkung" aria-hidden="true">${ikon('info')}</div><b>${esc(judul)}</b><p>${esc(teks)}</p>${aksiHtml || ''}</div>`;
-/* ---------- Notifikasi WA v1.8.5: error jujur, kesiapan, uji kirim ----------
+/* ---------- Notifikasi WA v1.9.0: error jujur, kesiapan, uji kirim ----------
    Kontrak backend v1.5.1: action ADMIN notif.ujiKirim {nomor} dan status
    kesiapan lewat notif.status (atau perluasan matriks/pengaturan) berisi
    saklarAktif, tokenTerisi, nomorPetugasTerisi, triggerTerpasang,
@@ -895,7 +1049,7 @@ document.addEventListener('sipankum:sesi-habis', () => { S.pengguna = null; if (
 /* Header desktop: huruf logo, judul, dan subjudul di kiri; lima menu
    (Beranda, Layanan, Informasi, Struktur Organisasi, Profil Petugas)
    presisi di tengah — label, tampil/sembunyi, dan urutannya mengikuti
-   Pengaturan Header. Tombol Masuk Petugas tetap di kanan atas (v1.8.5);
+   Pengaturan Header. Tombol Masuk Petugas tetap di kanan atas (v1.9.0);
    bila sudah login tombol berubah menjadi Ruang Petugas. */
 function penandaDari(huruf, logoUrl) {
   const h = String(huruf == null ? '' : huruf).trim().slice(0, BATAS_HEADER.logo) || HEADER_BAWAAN.logo;
@@ -921,43 +1075,95 @@ function tombolPetugasHeader() {
     : 'Masuk sebagai petugas POSBAKUM';
   return `<a class="tombol-petugas-header${masuk ? ' sudah-masuk' : ''}" href="#${ruteTujuan}" aria-label="${esc(keterangan)}" title="${esc(keterangan)}">${ikon(masuk ? 'kisi' : 'kunci')}<span class="label-penuh">${label}</span><span class="label-ringkas" aria-hidden="true">${ringkas}</span></a>`;
 }
-function kakiPublik() {
-  const masuk = S.pengguna ? 'Ruang Petugas' : 'Masuk Petugas';
-  const ruteMasuk = S.pengguna ? 'staf-dashboard' : 'login';
+function tautanCepatFooterHtml(daftar) {
+  return (daftar || []).filter(t => t && t.tampil !== false).map(t => {
+    if (!Object.prototype.hasOwnProperty.call(RUTE_TAUTAN_FOOTER, t.rute)) return '';
+    const gulir = gulirFooterSah(t.rute, t.gulir) && t.gulir ? t.gulir : '';
+    return `<a href="#${t.rute}"${gulir ? ` data-gulir="${gulir}"` : ''}>${esc(String(t.label || '').trim() || RUTE_TAUTAN_FOOTER[t.rute])}</a>`;
+  }).join('');
+}
+/* Render footer dari objek pengaturan (publik maupun pratinjau admin,
+   persis sama). Bawaan menghasilkan footer yang sama dengan
+   sebelumnya: empat kolom merek/kontak, Layanan, Bantuan, Akses, lalu
+   baris bawah dengan {TAHUN} menjadi tahun WIB. Bagian yang
+   disembunyikan/kosong tidak meninggalkan kolom kosong; tautan luar
+   hanya tampil bila ada tautan yang ditampilkan; tombol pasang hanya
+   muncul bila browser mendukung (wadah dibuka pasangTombolSimpan);
+   Masuk/Ruang Petugas mengikuti keadaan login. */
+function kakiPublikDari(f, opsi) {
+  f = f || FOOTER_BAWAAN; opsi = opsi || {};
+  if (f.tampil === false) return '';
+  const merek = f.merek || {}, layanan = f.layanan || {}, bantuan = f.bantuan || {},
+    akses = f.akses || {}, luar = f.luar || {}, bawah = f.bawah || {};
+  const masuk = !opsi.pratinjau && S.pengguna ? 'Ruang Petugas' : 'Masuk Petugas';
+  const ruteMasuk = !opsi.pratinjau && S.pengguna ? 'staf-dashboard' : 'login';
   const stKaki = (S.boot && S.boot.layananStatus) || {};
-  const jamTm = stKaki.TATAP_MUKA && stKaki.TATAP_MUKA.aktif === false ? '' : jamAturan('TATAP_MUKA');
+  const jamOtomatis = stKaki.TATAP_MUKA && stKaki.TATAP_MUKA.aktif === false ? '' : jamAturan('TATAP_MUKA');
+  const jamFooter = String(akses.jamLayanan || '').trim()
+    || (jamOtomatis ? 'Datang langsung — ' + jamOtomatis : '');
   const belumTersedia = [];
   if (!waSiap()) belumTersedia.push('Konsultasi WhatsApp');
   const kontak = [];
-  if (set_('KONTAK_ALAMAT')) kontak.push(esc(set_('KONTAK_ALAMAT')));
-  if (set_('KONTAK_TELEPON')) kontak.push(`<a href="tel:${esc(set_('KONTAK_TELEPON').replace(/[^\d+]/g,''))}">${esc(set_('KONTAK_TELEPON'))}</a>`);
-  if (set_('KONTAK_EMAIL')) kontak.push(`<a href="mailto:${esc(set_('KONTAK_EMAIL'))}">${esc(set_('KONTAK_EMAIL'))}</a>`);
-  return `<footer class="kaki-publik"><div class="wrap kaki-kolom">
-    <div class="kaki-merek"><div class="kaki-nama">${penanda()}<span>${esc(headerAktif().judul)}</span></div>
-      <p class="kaki-sub">Sistem Informasi Pelayanan Bantuan Hukum</p>
-      <p>Pos Bantuan Hukum (POSBAKUM) Pengadilan Tata Usaha Negara Palembang</p>
-      <p>Buat janji temu datang langsung dan lihat status permohonan Anda di satu tempat.</p>
-      <p>Data permohonan Anda tidak ditampilkan ke publik.</p>
-      ${kontak.length ? `<p class="kaki-kontak">${kontak.join('<br>')}</p>` : ''}</div>
-    <nav aria-label="Layanan di kaki halaman"><h2 class="kaki-judul">Layanan</h2>
-      <a href="#janji">Buat Janji Temu</a><a href="#beranda" data-gulir="jam">Jam Layanan</a>
-      <a href="#template">Contoh Dokumen</a><a href="#informasi">Informasi POSBAKUM</a></nav>
-    <nav aria-label="Bantuan di kaki halaman"><h2 class="kaki-judul">Bantuan</h2>
-      <a href="#status">Lihat Status Janji</a><a href="#layanan">Layanan Bantuan Hukum</a>
-      <a href="#informasi" data-gulir="tentang-informasi">Tentang POSBAKUM</a>
-      <a href="#struktur-organisasi">Struktur Organisasi</a><a href="#profil-petugas">Profil Petugas</a>
-      ${belumTersedia.length ? `<p class="kaki-kecil">${belumTersedia.join(' dan ')} belum tersedia.</p>` : ''}</nav>
-    <div><h2 class="kaki-judul">Akses</h2>
-      <p>Masyarakat tidak perlu akun untuk membuat janji temu.</p>
-      ${jamTm ? `<p class="kaki-jam">Datang langsung — ${esc(jamTm)}</p>` : ''}
-      <div id="wadah-pasang" hidden><button class="btn btn-emas-garis btn-kecil" id="btn-pasang">Simpan di Layar Utama Ponsel</button>
-      <p class="kaki-kecil">Simpan SIPANKUM di layar utama ponsel Anda agar mudah dibuka kembali.</p></div>
-      <a class="kaki-petugas" href="#${ruteMasuk}">${masuk}</a>
-      <p class="kaki-kecil">Khusus petugas POSBAKUM.</p></div>
-  </div><div class="wrap kaki-bawah">
-    <span>© ${tanggalServerWIB().getFullYear()} Pengadilan Tata Usaha Negara Palembang · POSBAKUM</span>
-    <span>SIPANKUM — Sistem Informasi Pelayanan Bantuan Hukum</span></div></footer>`;
+  if (String(merek.alamat || '').trim())
+    kontak.push(esc(String(merek.alamat).trim()).replace(/\n/g, '<br>'));
+  if (String(merek.telepon || '').trim())
+    kontak.push(teleponFooterSah(merek.telepon)
+      ? `<a href="tel:${esc(String(merek.telepon).replace(/[^\d+]/g, ''))}">${esc(String(merek.telepon).trim())}</a>`
+      : esc(String(merek.telepon).trim()));
+  if (String(merek.email || '').trim())
+    kontak.push(emailFooterSah(merek.email)
+      ? `<a href="mailto:${esc(String(merek.email).trim())}">${esc(String(merek.email).trim())}</a>`
+      : esc(String(merek.email).trim()));
+  const kolom = [];
+  if (merek.tampil !== false) {
+    const paragraf = String(merek.keterangan || '').split(/\n+/)
+      .map(s => s.trim()).filter(Boolean).map(s => `<p>${esc(s)}</p>`).join('');
+    kolom.push(`<div class="kaki-merek"><div class="kaki-nama">${penanda()}<span>${esc(String(merek.judul || '').trim() || headerAktif().judul)}</span></div>
+      ${merek.subjudul ? `<p class="kaki-sub">${esc(merek.subjudul)}</p>` : ''}
+      ${paragraf}
+      ${merek.tampilKontak !== false && kontak.length ? `<p class="kaki-kontak">${kontak.join('<br>')}</p>` : ''}</div>`);
+  }
+  const layananHtml = tautanCepatFooterHtml(layanan.tautan);
+  if (layanan.tampil !== false && layananHtml)
+    kolom.push(`<nav aria-label="Layanan di kaki halaman"><h2 class="kaki-judul">${esc(layanan.judul || FOOTER_BAWAAN.layanan.judul)}</h2>
+      ${layananHtml}</nav>`);
+  const bantuanHtml = tautanCepatFooterHtml(bantuan.tautan);
+  if (bantuan.tampil !== false && (bantuanHtml || belumTersedia.length))
+    kolom.push(`<nav aria-label="Bantuan di kaki halaman"><h2 class="kaki-judul">${esc(bantuan.judul || FOOTER_BAWAAN.bantuan.judul)}</h2>
+      ${bantuanHtml}
+      ${belumTersedia.length ? `<p class="kaki-kecil">${belumTersedia.join(' dan ')} belum tersedia.</p>` : ''}</nav>`);
+  /* Tautan luar tidak valid (mis. javascript:) tidak pernah menjadi href;
+     labelnya tampil sebagai teks agar admin melihatnya di pratinjau. */
+  const luarHtml = (luar.tautan || [])
+    .filter(t => t && t.tampil !== false && String(t.label || '').trim()).map(t => {
+      const url = urlLuarAman(t.url);
+      return url
+        ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(String(t.label).trim())}<span aria-hidden="true"> ↗</span></a>`
+        : `<span class="kaki-tautan-tidak-valid" title="Tautan luar belum valid">${esc(String(t.label).trim())}</span>`;
+    }).join('');
+  if (luar.tampil !== false && luarHtml)
+    kolom.push(`<nav aria-label="Tautan resmi di kaki halaman"><h2 class="kaki-judul">${esc(luar.judul || FOOTER_BAWAAN.luar.judul)}</h2>
+      ${luarHtml}</nav>`);
+  if (akses.tampil !== false)
+    kolom.push(`<div><h2 class="kaki-judul">${esc(akses.judul || FOOTER_BAWAAN.akses.judul)}</h2>
+      ${akses.keterangan ? `<p>${esc(akses.keterangan)}</p>` : ''}
+      ${akses.tampilJam !== false && jamFooter ? `<p class="kaki-jam">${esc(jamFooter)}</p>` : ''}
+      ${akses.tampilPasang !== false ? `<div id="wadah-pasang" hidden><button class="btn btn-emas-garis btn-kecil" id="btn-pasang">${esc(akses.labelPasang || FOOTER_BAWAAN.akses.labelPasang)}</button>
+      ${akses.keteranganPasang ? `<p class="kaki-kecil">${esc(akses.keteranganPasang)}</p>` : ''}</div>` : ''}
+      ${akses.tampilPetugas !== false ? `<a class="kaki-petugas" href="#${ruteMasuk}">${masuk}</a>
+      ${akses.keteranganPetugas ? `<p class="kaki-kecil">${esc(akses.keteranganPetugas)}</p>` : ''}` : ''}</div>`);
+  const hakCipta = String(bawah.hakCipta || '')
+    .replace(/\{TAHUN\}/gi, String(tanggalServerWIB().getFullYear()));
+  const barisBawah = bawah.tampil !== false && (hakCipta.trim() || String(bawah.teksKanan || '').trim())
+    ? `<div class="wrap kaki-bawah">
+    ${hakCipta.trim() ? `<span>${esc(hakCipta)}</span>` : ''}
+    ${bawah.teksKanan ? `<span>${esc(bawah.teksKanan)}</span>` : ''}</div>` : '';
+  if (!kolom.length && !barisBawah) return '';
+  const kelasKolom = kolom.length && kolom.length !== 4 ? ' kaki-kolom-' + kolom.length : '';
+  return `<footer class="kaki-publik">${kolom.length
+    ? `<div class="wrap kaki-kolom${kelasKolom}">${kolom.join('')}</div>` : ''}${barisBawah}</footer>`;
 }
+function kakiPublik() { return kakiPublikDari(footerAktif()); }
 function kerangkaPublik(aktif, isi, opsi) {
   const bawah = [['beranda','Beranda','rumah'],['janji','Janji Temu','kalender'],['template','Contoh Dokumen','dokumen'],['status','Status Janji','status'],['lainnya','Lainnya','menu']];
   const aktifBawah = ['layanan','informasi','struktur-organisasi','profil-petugas','login'].includes(aktif) ? 'lainnya' : aktif;
@@ -1121,14 +1327,21 @@ function blokSyarat() {
   </div></section>`;
 }
 function blokKontak() {
+  /* Kontak resmi memakai alamat/telepon/email yang sama dengan footer
+     (menu Pengaturan Footer). URL peta lama yang tersimpan tetap
+     dipakai selama http/https aman; kontrak footer tidak memuatnya. */
+  const merek = footerAktif().merek;
   const baris = [];
-  if (set_('KONTAK_ALAMAT')) baris.push(['pin', esc(set_('KONTAK_ALAMAT'))]);
-  if (set_('KONTAK_TELEPON')) baris.push(['telepon', `<a href="tel:${esc(set_('KONTAK_TELEPON').replace(/[^\d+]/g,''))}">${esc(set_('KONTAK_TELEPON'))}</a>`]);
-  if (set_('KONTAK_EMAIL')) baris.push(['surel', `<a href="mailto:${esc(set_('KONTAK_EMAIL'))}">${esc(set_('KONTAK_EMAIL'))}</a>`]);
-  if (!baris.length && !set_('KONTAK_PETA_URL')) return '';
+  if (merek.alamat) baris.push(['pin', esc(merek.alamat).replace(/\n/g, '<br>')]);
+  if (merek.telepon) baris.push(['telepon', teleponFooterSah(merek.telepon)
+    ? `<a href="tel:${esc(merek.telepon.replace(/[^\d+]/g, ''))}">${esc(merek.telepon)}</a>` : esc(merek.telepon)]);
+  if (merek.email) baris.push(['surel', emailFooterSah(merek.email)
+    ? `<a href="mailto:${esc(merek.email)}">${esc(merek.email)}</a>` : esc(merek.email)]);
+  const peta = urlLuarAman(set_('KONTAK_PETA_URL'));
+  if (!baris.length && !peta) return '';
   return `<section class="seksi" aria-labelledby="judul-kontak"><div class="kepala-seksi"><p class="label-seksi">KONTAK RESMI</p><h2 id="judul-kontak">Kontak resmi</h2></div><div class="kartu panel-info">
     ${baris.map(([i,t]) => `<div class="kontak-baris">${ikon(i)}<span>${t}</span></div>`).join('')}
-    ${set_('KONTAK_PETA_URL') ? `<a class="btn btn-garis" href="${esc(set_('KONTAK_PETA_URL'))}" target="_blank" rel="noopener">${ikon('pin')}Lihat Lokasi di Peta</a>` : ''}
+    ${peta ? `<a class="btn btn-garis" href="${esc(peta)}" target="_blank" rel="noopener noreferrer">${ikon('pin')}Lihat Lokasi di Peta</a>` : ''}
   </div></section>`;
 }
 function pasangTombolSimpan(id) {
@@ -1289,8 +1502,8 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.8.5">
-        <img src="./assets/hero-posbakum.webp?v=1.8.5" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.9.0">
+        <img src="./assets/hero-posbakum.webp?v=1.9.0" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -2052,13 +2265,14 @@ const MENU_STAF = [
   ['pengguna','Pengguna','kunci','ADMIN'], ['pengaturan','Pengaturan','atur','ADMIN'],
   ['kartu','Pengaturan Kartu Beranda','atur','ADMIN'],
   ['header','Pengaturan Header','atur','ADMIN'],
+  ['footer','Pengaturan Footer','atur','ADMIN'],
   ['migrasi','Migrasi Data','segar','ADMIN'], ['audit','Audit','status','ADMIN'],
   ['akun','Akun Saya','orang','SEMUA']];
 const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'ADMIN';
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.8.5')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.9.0')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -2219,7 +2433,7 @@ async function stafDashboard() {
           <span class="rel"><i class="${s.sisa<=0?'penuh':''}" style="width:${s.kapasitas ? Math.min(100, Math.round(s.terisi/s.kapasitas*100)) : 0}%"></i></span>
           <span>${esc(s.terisi)} dari ${esc(s.kapasitas)}</span></div>`).join('')}</div>`
           : '<p class="catatan">Tidak ada jam layanan hari ini.</p>'}
-        ${!waSiap() || !set_('SYARAT_LAYANAN') ? `<div class="belum-siap">${ikon('info')}<span>${[!waSiap()?'Nomor WhatsApp layanan':null, !set_('SYARAT_LAYANAN')?'syarat layanan':null, !set_('KONTAK_ALAMAT')?'kontak':null].filter(Boolean).join(', ')} belum diisi. Bagian publiknya tetap nonaktif/tersembunyi sampai dikonfirmasi dan diisi admin.</span></div>` : ''}
+        ${!waSiap() || !set_('SYARAT_LAYANAN') ? `<div class="belum-siap">${ikon('info')}<span>${[!waSiap()?'Nomor WhatsApp layanan':null, !set_('SYARAT_LAYANAN')?'syarat layanan':null, !footerAktif().merek.alamat?'kontak':null].filter(Boolean).join(', ')} belum diisi. Bagian publiknya tetap nonaktif/tersembunyi sampai dikonfirmasi dan diisi admin.</span></div>` : ''}
       </section>
     </div>`, '<button class="btn btn-hijau" id="btn-manual">Catat janji manual</button>');
   pasangKeluar(); pasangDetailJanji();
@@ -2606,7 +2820,7 @@ function pasangPanelStrukturGambar(mentah) {
   };
   segarkanKontrol(); renderPratinjau();
 }
-/* Panel Profil Petugas khusus ADMIN (v1.8.5): daftar petugas dengan foto,
+/* Panel Profil Petugas khusus ADMIN (v1.9.0): daftar petugas dengan foto,
    tambah/ubah nama-jabatan-kelompok-keterangan-urutan-status, unggah/ganti/
    hapus foto profil, dan hapus petugas. Bukan CRUD generik; admin tidak
    lagi mengisi ID foto Drive manual. */
@@ -3223,7 +3437,7 @@ const GRUP_PENGATURAN = [
   ['Identitas & Beranda', [
     ['NAMA_APLIKASI','Nama aplikasi (Ruang Petugas; judul header di Pengaturan Header)'],['NAMA_LEMBAGA','Nama lembaga'],['SLOGAN','Kepanjangan / slogan'],
     ['JUDUL_BERANDA','Judul beranda (tidak lagi menimpa H1 terkunci v1.4.1)','penuh'],['DESKRIPSI_BERANDA','Deskripsi beranda (tidak lagi menimpa penjelasan terkunci v1.4.1)','textarea'],
-    ['FOOTER_TEKS','Teks footer (tidak lagi menimpa footer terkunci v1.4.1)','textarea'],['ALUR_JSON','Alur layanan (JSON [{"judul":"…","teks":"…"}])','textarea']]],
+    ['ALUR_JSON','Alur layanan (JSON [{"judul":"…","teks":"…"}])','textarea']]],
   ['Saklar Fitur', [
     ['SAKLAR_JANJI_TATAP_MUKA','Janji tatap muka','saklar'],['SAKLAR_JANJI_ONLINE','Janji online','saklar'],
     ['SAKLAR_KONSULTASI','Konsultasi WhatsApp','saklar'],['SAKLAR_TEMPLATE','Contoh Dokumen','saklar'],
@@ -3234,11 +3448,9 @@ const GRUP_PENGATURAN = [
     ['BIAYA_LAYANAN','Biaya layanan','textarea'],['PETUNJUK_TATAP_MUKA','Petunjuk tatap muka','textarea'],
     ['PETUNJUK_ONLINE','Petunjuk online','textarea'],
     ['TEKS_PERSETUJUAN','Teks persetujuan privasi','textarea'],['VERSI_PERSETUJUAN','Versi persetujuan']]],
-  ['Kontak & WhatsApp', [
+  ['WhatsApp', [
     ['WA_LAYANAN_NOMOR','Nomor WhatsApp layanan'],['WA_PESAN_PEMBUKA','Pesan pembuka WhatsApp','textarea'],
-    ['WA_PETUGAS_NOMOR','Nomor WhatsApp petugas (tujuan notifikasi janji baru ke petugas)'],
-    ['KONTAK_ALAMAT','Alamat','textarea'],['KONTAK_TELEPON','Telepon'],['KONTAK_EMAIL','Email'],
-    ['KONTAK_PETA_URL','URL peta','penuh']]]];
+    ['WA_PETUGAS_NOMOR','Nomor WhatsApp petugas (tujuan notifikasi janji baru ke petugas)']]]];
 async function stafPengaturan() {
   const [hasilPengaturan, hasilMatriks] = await Promise.allSettled(
     [API.panggil('pengaturan.get', {}), API.panggil('notif.matriks', {})]);
@@ -3252,14 +3464,21 @@ async function stafPengaturan() {
   const galatMatriks = hasilMatriks.status === 'rejected' ? hasilMatriks.reason : null;
   const settings = d.settings || {};
   /* HEADER_JSON dan LOGO_URL diatur di Pengaturan Header, KARTU_BERANDA_JSON
-     di Pengaturan Kartu Beranda, dan STRUKTUR_GAMBAR_JSON lewat panel gambar
-     Struktur Organisasi — bukan di sini; semuanya dikenal agar tidak muncul
-     lagi sebagai pengaturan ekstra. */
+     di Pengaturan Kartu Beranda, footer (footer.get/footer.simpan/
+     footer.reset) beserta kontak lama KONTAK_ALAMAT, KONTAK_TELEPON,
+     KONTAK_EMAIL, dan KONTAK_PETA_URL di Pengaturan Footer, dan
+     STRUKTUR_GAMBAR_JSON lewat panel gambar Struktur Organisasi — bukan
+     di sini; semuanya dikenal agar tidak muncul lagi sebagai pengaturan
+     ekstra bila server masih mengirimnya. FOOTER_TEKS lama tidak lagi
+     dipakai dan tidak ditampilkan, tetapi nilai tersimpannya tidak
+     dihapus. Karena field-field itu tidak ada di formulir ini,
+     menyimpan Pengaturan umum tidak menimpanya. */
   /* NOTIF_WA_AKTIF diatur saklar global matriks dan NOTIF_MATRIKS_JSON
      lewat form matriks — keduanya dikenal agar tidak tampil ganda
      sebagai field mentah 0/1 di pengaturan ekstra. */
   const dikenal = new Set(GRUP_PENGATURAN.flatMap(g => g[1].map(f => f[0]))
     .concat(['KARTU_BERANDA_JSON', 'HEADER_JSON', 'LOGO_URL', 'STRUKTUR_GAMBAR_JSON',
+      'FOOTER_JSON', 'FOOTER_TEKS', 'KONTAK_ALAMAT', 'KONTAK_TELEPON', 'KONTAK_EMAIL', 'KONTAK_PETA_URL',
       'NOTIF_WA_AKTIF', 'NOTIF_MATRIKS_JSON']));
   const ekstra = Object.keys(settings).filter(k => !dikenal.has(k));
   const grup = ekstra.length ? GRUP_PENGATURAN.concat([['Pengaturan Lain dari Server', ekstra.map(k => [k, k])]]) : GRUP_PENGATURAN;
@@ -3618,6 +3837,286 @@ async function stafPengaturanHeader() {
     } catch (err) { $('#header-galat').innerHTML = galatKotak(err, false); }
   };
 }
+/* Pengaturan Footer (khusus ADMIN) mengikuti kontrak backend v1.6.0:
+   nilai awal dari footer.get {footer, bawaan, tersimpan}, simpan objek
+   lengkap semua field lewat footer.simpan {footer}, dan tombol
+   Kembalikan bawaan memakai footer.reset {} sesudah konfirmasi.
+   Sesudah simpan/reset boot disegarkan seperti Pengaturan Header.
+   Pratinjau memakai render footer publik yang sama dan berubah
+   langsung saat formulir diubah; tautan di pratinjau tidak dapat
+   diklik agar isian tidak hilang. */
+async function stafPengaturanFooter() {
+  const d = await API.panggil('footer.get', {});
+  const nilai = footerDari(d && (d.footer || d.bawaan));
+  let daftarLayanan = nilai.layanan.tautan.map(t => ({ ...t }));
+  let daftarBantuan = nilai.bantuan.tautan.map(t => ({ ...t }));
+  let tautanLuar = nilai.luar.tautan.map(t => ({ ...t }));
+  const opsiRute = Object.entries(RUTE_TAUTAN_FOOTER);
+  const opsiGulir = Object.entries(GULIR_TAUTAN_FOOTER);
+  const saklar = (k, label, v) => fieldHtml(
+    { k: 'ft-' + k, label, jenis: 'saklar', penuh: true }, v);
+  const fieldTeks = (k, label, v, batas, opsi) => fieldHtml(Object.assign(
+    { k: 'ft-' + k, label, maks: batas, bantu: 'Maksimal ' + batas + ' karakter.' }, opsi || {}), v);
+  $('#app').innerHTML = kerangkaStaf('footer', 'Pengaturan Footer',
+    'Ubah footer publik tanpa mengubah kode. Pengaturan kontak dan footer lama kini ada di menu ini; nilai kontak lama menjadi nilai awal alamat, telepon, dan email. Bagian yang disembunyikan tidak tampil di footer, halamannya tetap dapat dibuka dari tautan lain.', `
+    <div class="isi-pad">
+      ${d && d.tersimpan ? '' : '<div class="peringatan-kotak" role="status" style="margin:0 0 16px">Footer masih memakai nilai bawaan. Perubahan baru tersimpan sesudah Anda menekan Simpan footer.</div>'}
+      <form id="form-footer" novalidate>
+        <section class="kartu panel grup-atur"><div class="panel-kepala"><h2>Footer</h2></div>
+          <div class="panel-isi">
+            ${saklar('tampil', 'Tampilkan footer di halaman publik', nilai.tampil)}
+          </div></section>
+        <section class="kartu panel grup-atur"><div class="panel-kepala"><h2>Merek &amp; Kontak</h2></div>
+          <div class="panel-isi">
+            ${saklar('merek-tampil', 'Tampilkan merek dan keterangan', nilai.merek.tampil)}
+            ${fieldTeks('merek-judul', 'Judul / merek footer (kosong = mengikuti judul header)', nilai.merek.judul, BATAS_FOOTER.judul,
+              { bantu: 'Kosong berarti memakai judul Pengaturan Header saat ini (' + headerAktif().judul + '). Maksimal ' + BATAS_FOOTER.judul + ' karakter.' })}
+            ${fieldTeks('merek-subjudul', 'Subjudul di bawah merek', nilai.merek.subjudul, BATAS_FOOTER.subjudul)}
+            ${fieldTeks('merek-keterangan', 'Keterangan merek (satu paragraf per baris)', nilai.merek.keterangan, BATAS_FOOTER.keterangan,
+              { jenis: 'textarea', penuh: true, bantu: 'Tekan Enter untuk paragraf baru. Maksimal ' + BATAS_FOOTER.keterangan + ' karakter.' })}
+            ${saklar('merek-tampilKontak', 'Tampilkan kontak di footer', nilai.merek.tampilKontak)}
+            ${fieldTeks('merek-alamat', 'Alamat (kosong = tidak tampil)', nilai.merek.alamat, BATAS_FOOTER.alamat, { jenis: 'textarea' })}
+            ${fieldTeks('merek-telepon', 'Telepon (kosong = tidak tampil)', nilai.merek.telepon, BATAS_FOOTER.telepon,
+              { bantu: 'Contoh: (0711) 000000. Maksimal ' + BATAS_FOOTER.telepon + ' karakter.' })}
+            ${fieldTeks('merek-email', 'Email (kosong = tidak tampil)', nilai.merek.email, BATAS_FOOTER.email)}
+            <p class="catatan lebar-penuh">Alamat, telepon, dan email yang sama juga tampil pada blok Kontak resmi. Isi hanya kontak resmi yang sudah dikonfirmasi. Huruf logo mengikuti Pengaturan Header.</p>
+          </div></section>
+        <section class="kartu panel grup-atur"><div class="panel-kepala"><h2>Layanan</h2></div>
+          <div class="panel-isi panel-isi-blok">
+            ${saklar('layanan-tampil', 'Tampilkan bagian Layanan', nilai.layanan.tampil)}
+            ${fieldTeks('layanan-judul', 'Judul bagian Layanan', nilai.layanan.judul, BATAS_FOOTER.judulBagian, { wajib: true })}
+            <p class="catatan" style="margin:0 0 14px">Tujuan hanya dapat dipilih dari halaman SIPANKUM yang dikenal. Gulir seksi hanya untuk Jam Layanan di Beranda dan Tentang POSBAKUM di Informasi.</p>
+            <div class="daftar-tautan-footer" id="daftar-tautan-layanan"></div>
+          </div></section>
+        <section class="kartu panel grup-atur"><div class="panel-kepala"><h2>Bantuan</h2></div>
+          <div class="panel-isi panel-isi-blok">
+            ${saklar('bantuan-tampil', 'Tampilkan bagian Bantuan', nilai.bantuan.tampil)}
+            ${fieldTeks('bantuan-judul', 'Judul bagian Bantuan', nilai.bantuan.judul, BATAS_FOOTER.judulBagian, { wajib: true })}
+            <div class="daftar-tautan-footer" id="daftar-tautan-bantuan"></div>
+          </div></section>
+        <section class="kartu panel grup-atur"><div class="panel-kepala"><h2>Tautan Luar Resmi</h2></div>
+          <div class="panel-isi panel-isi-blok">
+            ${saklar('luar-tampil', 'Tampilkan bagian tautan luar resmi', nilai.luar.tampil)}
+            ${fieldTeks('luar-judul', 'Judul bagian tautan luar', nilai.luar.judul, BATAS_FOOTER.judulBagian, { wajib: true })}
+            <p class="catatan" style="margin:0 0 14px">Paling banyak ${MAKS_TAUTAN_LUAR_FOOTER} tautan, hanya http:// atau https://, dan dibuka di tab baru. Bagian ini hanya tampil bila ada tautan yang ditampilkan.</p>
+            <div class="daftar-tautan-footer" id="daftar-tautan-luar"></div>
+            <div class="deret" style="margin-top:14px"><button type="button" class="btn btn-garis btn-kecil" id="ft-tambah-luar">Tambah tautan luar</button></div>
+          </div></section>
+        <section class="kartu panel grup-atur"><div class="panel-kepala"><h2>Akses &amp; Jam Layanan</h2></div>
+          <div class="panel-isi">
+            ${saklar('akses-tampil', 'Tampilkan bagian Akses', nilai.akses.tampil)}
+            ${fieldTeks('akses-judul', 'Judul bagian Akses', nilai.akses.judul, BATAS_FOOTER.judulBagian, { wajib: true })}
+            ${fieldTeks('akses-keterangan', 'Keterangan akses', nilai.akses.keterangan, BATAS_FOOTER.keteranganAkses, { jenis: 'textarea' })}
+            ${saklar('akses-tampilJam', 'Tampilkan jam layanan', nilai.akses.tampilJam)}
+            ${fieldTeks('akses-jamLayanan', 'Jam layanan singkat (kosong = otomatis dari jadwal)', nilai.akses.jamLayanan, BATAS_FOOTER.jamLayanan,
+              { bantu: 'Kosong berarti memakai jam tatap muka dari jadwal backend. Isi hanya bila ingin teks singkat sendiri, tampil apa adanya. Maksimal ' + BATAS_FOOTER.jamLayanan + ' karakter.' })}
+            ${saklar('akses-tampilPasang', 'Tampilkan tombol simpan di layar utama ponsel', nilai.akses.tampilPasang)}
+            ${fieldTeks('akses-labelPasang', 'Label tombol simpan di layar utama', nilai.akses.labelPasang, BATAS_FOOTER.labelPasang, { wajib: true })}
+            ${fieldTeks('akses-keteranganPasang', 'Keterangan tombol simpan', nilai.akses.keteranganPasang, BATAS_FOOTER.keteranganPasang, { jenis: 'textarea' })}
+            ${saklar('akses-tampilPetugas', 'Tampilkan tautan Masuk/Ruang Petugas', nilai.akses.tampilPetugas)}
+            ${fieldTeks('akses-keteranganPetugas', 'Keterangan di bawah tautan petugas', nilai.akses.keteranganPetugas, BATAS_FOOTER.keteranganPetugas, { jenis: 'textarea' })}
+            <p class="catatan lebar-penuh">Label Masuk Petugas/Ruang Petugas mengikuti keadaan login, dan tombol simpan hanya muncul bila browser mendukung.</p>
+          </div></section>
+        <section class="kartu panel grup-atur"><div class="panel-kepala"><h2>Baris Bawah</h2></div>
+          <div class="panel-isi">
+            ${saklar('bawah-tampil', 'Tampilkan baris bawah', nilai.bawah.tampil)}
+            ${fieldTeks('bawah-hakCipta', 'Teks hak cipta', nilai.bawah.hakCipta, BATAS_FOOTER.hakCipta,
+              { wajib: true, bantu: 'Tulis {TAHUN} untuk tahun berjalan (WIB), contoh: © {TAHUN} Pengadilan Tata Usaha Negara Palembang · POSBAKUM.' })}
+            ${fieldTeks('bawah-teksKanan', 'Teks kanan baris bawah (kosong = tidak tampil)', nilai.bawah.teksKanan, BATAS_FOOTER.teksKanan)}
+          </div></section>
+        <section class="kartu panel grup-atur"><div class="panel-kepala"><h2>Pratinjau Footer</h2></div>
+          <div class="panel-isi panel-isi-blok">
+            <p class="catatan" style="margin:0 0 14px">Pratinjau sama dengan footer publik, berubah langsung mengikuti isian formulir, dan menyesuaikan lebar panel. Tautan di pratinjau tidak dapat diklik.</p>
+            <div id="pratinjau-footer"></div>
+          </div></section>
+        <div id="footer-galat"></div>
+        <div class="deret" style="margin-top:18px"><button class="btn btn-hijau" id="ft-simpan">Simpan footer</button>
+        <button type="button" class="btn btn-garis" id="ft-bawaan">Kembalikan bawaan</button>
+        <span class="kecil">Kembalikan bawaan langsung mengganti pengaturan footer tersimpan dengan nilai bawaan sesudah konfirmasi.</span></div>
+      </form>
+    </div>`);
+  pasangKeluar();
+  const ambil = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+  const tercentang = id => { const el = document.getElementById(id); return !!(el && el.checked); };
+  const gambarBarisCepat = (jenis, daftar) => {
+    $('#daftar-tautan-' + jenis).innerHTML = daftar.map((t, i) => `
+      <div class="baris-tautan-footer baris-tautan-cepat">
+        ${fieldHtml({ k: 'ft-' + jenis + '-' + i + '-label', label: 'Label tautan ' + (i + 1), wajib: true,
+          maks: BATAS_FOOTER.label, bantu: 'Maksimal ' + BATAS_FOOTER.label + ' karakter.' }, t.label)}
+        ${fieldHtml({ k: 'ft-' + jenis + '-' + i + '-rute', label: 'Tujuan tautan ' + (i + 1),
+          jenis: 'select', opsi: opsiRute }, t.rute)}
+        ${fieldHtml({ k: 'ft-' + jenis + '-' + i + '-gulir', label: 'Gulir seksi tautan ' + (i + 1),
+          jenis: 'select', opsi: opsiGulir }, t.gulir)}
+        <label class="saklar"><input type="checkbox" id="f-ft-${jenis}-${i}-tampil" ${t.tampil ? 'checked' : ''}>Tampilkan</label>
+      </div>`).join('');
+  };
+  const gambarBarisLuar = () => {
+    $('#daftar-tautan-luar').innerHTML = tautanLuar.length ? tautanLuar.map((t, i) => `
+      <div class="baris-tautan-footer baris-tautan-luar">
+        ${fieldHtml({ k: 'ft-luar-' + i + '-label', label: 'Label tautan luar ' + (i + 1), wajib: true,
+          maks: BATAS_FOOTER.label, bantu: 'Maksimal ' + BATAS_FOOTER.label + ' karakter.' }, t.label)}
+        ${fieldHtml({ k: 'ft-luar-' + i + '-url', label: 'Alamat tautan luar ' + (i + 1), wajib: true,
+          maks: BATAS_FOOTER.url, bantu: 'Diawali http:// atau https://.' }, t.url)}
+        <label class="saklar"><input type="checkbox" id="f-ft-luar-${i}-tampil" ${t.tampil ? 'checked' : ''}>Tampilkan</label>
+        <button type="button" class="btn btn-garis btn-kecil" data-hapus-luar="${i}"
+          aria-label="Hapus tautan luar ${esc(t.label || (i + 1))}">Hapus</button>
+      </div>`).join('')
+      : '<p class="catatan">Belum ada tautan luar resmi.</p>';
+    $('#ft-tambah-luar').disabled = tautanLuar.length >= MAKS_TAUTAN_LUAR_FOOTER;
+  };
+  const sinkronCepat = (jenis, daftar) => daftar.forEach((t, i) => {
+    t.label = ambil('f-ft-' + jenis + '-' + i + '-label');
+    t.rute = ambil('f-ft-' + jenis + '-' + i + '-rute');
+    t.gulir = ambil('f-ft-' + jenis + '-' + i + '-gulir');
+    t.tampil = tercentang('f-ft-' + jenis + '-' + i + '-tampil');
+  });
+  const sinkronLuar = () => tautanLuar.forEach((t, i) => {
+    t.label = ambil('f-ft-luar-' + i + '-label');
+    t.url = ambil('f-ft-luar-' + i + '-url');
+    t.tampil = tercentang('f-ft-luar-' + i + '-tampil');
+  });
+  const sinkronSemua = () => {
+    sinkronCepat('layanan', daftarLayanan); sinkronCepat('bantuan', daftarBantuan); sinkronLuar();
+  };
+  /* Objek lengkap semua field sesuai kontrak footer.simpan. */
+  const bacaFormFooter = () => ({
+    tampil: tercentang('f-ft-tampil'),
+    merek: { tampil: tercentang('f-ft-merek-tampil'), judul: ambil('f-ft-merek-judul'),
+      subjudul: ambil('f-ft-merek-subjudul'), keterangan: ambil('f-ft-merek-keterangan'),
+      alamat: ambil('f-ft-merek-alamat'), telepon: ambil('f-ft-merek-telepon'),
+      email: ambil('f-ft-merek-email'), tampilKontak: tercentang('f-ft-merek-tampilKontak') },
+    layanan: { tampil: tercentang('f-ft-layanan-tampil'), judul: ambil('f-ft-layanan-judul'),
+      tautan: daftarLayanan.map(t => ({ label: t.label, rute: t.rute, gulir: t.gulir, tampil: t.tampil })) },
+    bantuan: { tampil: tercentang('f-ft-bantuan-tampil'), judul: ambil('f-ft-bantuan-judul'),
+      tautan: daftarBantuan.map(t => ({ label: t.label, rute: t.rute, gulir: t.gulir, tampil: t.tampil })) },
+    akses: { tampil: tercentang('f-ft-akses-tampil'), judul: ambil('f-ft-akses-judul'),
+      keterangan: ambil('f-ft-akses-keterangan'), jamLayanan: ambil('f-ft-akses-jamLayanan'),
+      tampilJam: tercentang('f-ft-akses-tampilJam'), tampilPasang: tercentang('f-ft-akses-tampilPasang'),
+      labelPasang: ambil('f-ft-akses-labelPasang'),
+      keteranganPasang: ambil('f-ft-akses-keteranganPasang'),
+      tampilPetugas: tercentang('f-ft-akses-tampilPetugas'),
+      keteranganPetugas: ambil('f-ft-akses-keteranganPetugas') },
+    luar: { tampil: tercentang('f-ft-luar-tampil'), judul: ambil('f-ft-luar-judul'),
+      tautan: tautanLuar.map(t => ({ label: t.label, url: t.url, tampil: t.tampil })) },
+    bawah: { tampil: tercentang('f-ft-bawah-tampil'), hakCipta: ambil('f-ft-bawah-hakCipta'),
+      teksKanan: ambil('f-ft-bawah-teksKanan') }
+  });
+  const gambarPratinjau = () => {
+    sinkronSemua();
+    const html = kakiPublikDari(bacaFormFooter(), { pratinjau: true });
+    $('#pratinjau-footer').innerHTML = html
+      ? `<div class="pratinjau-footer">${html}</div>`
+      : '<p class="catatan">Footer disembunyikan, jadi footer publik tidak tampil.</p>';
+  };
+  gambarBarisCepat('layanan', daftarLayanan);
+  gambarBarisCepat('bantuan', daftarBantuan);
+  gambarBarisLuar();
+  gambarPratinjau();
+  $('#form-footer').addEventListener('input', gambarPratinjau);
+  $('#form-footer').addEventListener('change', gambarPratinjau);
+  $('#pratinjau-footer').addEventListener('click', e => {
+    if (e.target.closest('a')) e.preventDefault();
+  });
+  $('#ft-tambah-luar').onclick = () => {
+    sinkronSemua();
+    if (tautanLuar.length >= MAKS_TAUTAN_LUAR_FOOTER) return;
+    tautanLuar.push({ label: '', url: '', tampil: true });
+    gambarBarisLuar(); gambarPratinjau();
+    const fokus = document.getElementById('f-ft-luar-' + (tautanLuar.length - 1) + '-label');
+    if (fokus) fokus.focus();
+  };
+  $('#daftar-tautan-luar').addEventListener('click', e => {
+    const tombol = e.target.closest('[data-hapus-luar]');
+    if (!tombol) return;
+    sinkronSemua();
+    tautanLuar.splice(+tombol.dataset.hapusLuar, 1);
+    gambarBarisLuar(); gambarPratinjau();
+    $('#ft-tambah-luar').focus();
+  });
+  const segarkanBootFooter = async footerBaru => {
+    if (S.boot && S.boot.settings && footerBaru)
+      S.boot.settings.FOOTER_JSON = JSON.stringify(footerBaru);
+    try { API.kosongkanCachePublik();
+      S.boot = await API.panggil('publik.boot', {}, { segar: true }); } catch (err) { /* sudah tersimpan */ }
+  };
+  $('#ft-bawaan').onclick = async () => {
+    const ya = await konfirmasi('Kembalikan footer bawaan?',
+      'Pengaturan footer yang tersimpan akan diganti dengan nilai bawaan. Alamat, telepon, dan email kembali mengikuti kontak lama yang tersimpan.',
+      'Ya, Kembalikan Bawaan', 'Tidak Jadi');
+    if (!ya) return;
+    $('#footer-galat').innerHTML = '';
+    try {
+      const hasil = await sibuk($('#ft-bawaan'), () => API.panggil('footer.reset', {}));
+      await segarkanBootFooter(hasil && (hasil.footer || hasil.bawaan));
+      toast('Footer dikembalikan ke nilai bawaan.'); rute();
+    } catch (err) { $('#footer-galat').innerHTML = galatKotak(err, false); }
+  };
+  $('#form-footer').onsubmit = async e => {
+    e.preventDefault();
+    sinkronSemua();
+    const objek = bacaFormFooter();
+    const masalah = [];
+    let pertamaSalah = null;
+    const periksa = (id, salah) => {
+      const el = document.getElementById(id);
+      if (el) { if (salah) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid'); }
+      if (salah) { masalah.push(salah); if (!pertamaSalah) pertamaSalah = el; }
+    };
+    const periksaTeks = (id, label, v, batas, wajib) => periksa(id,
+      wajib && !v ? label + ' belum diisi.'
+        : v.length > batas ? label + ' melebihi ' + batas + ' karakter.' : '');
+    periksaTeks('f-ft-merek-judul', 'Judul / merek footer', objek.merek.judul, BATAS_FOOTER.judul, false);
+    periksaTeks('f-ft-merek-subjudul', 'Subjudul footer', objek.merek.subjudul, BATAS_FOOTER.subjudul, false);
+    periksaTeks('f-ft-merek-keterangan', 'Keterangan merek', objek.merek.keterangan, BATAS_FOOTER.keterangan, false);
+    periksaTeks('f-ft-merek-alamat', 'Alamat', objek.merek.alamat, BATAS_FOOTER.alamat, false);
+    periksa('f-ft-merek-telepon', objek.merek.telepon && !teleponFooterSah(objek.merek.telepon)
+      ? 'Telepon hanya boleh berisi angka, spasi, tanda +, kurung, titik, atau strip, minimal 6 angka.' : '');
+    periksa('f-ft-merek-email', objek.merek.email && !emailFooterSah(objek.merek.email)
+      ? 'Email belum berbentuk alamat email yang benar.' : '');
+    periksaTeks('f-ft-layanan-judul', 'Judul bagian Layanan', objek.layanan.judul, BATAS_FOOTER.judulBagian, true);
+    periksaTeks('f-ft-bantuan-judul', 'Judul bagian Bantuan', objek.bantuan.judul, BATAS_FOOTER.judulBagian, true);
+    periksaTeks('f-ft-luar-judul', 'Judul bagian tautan luar', objek.luar.judul, BATAS_FOOTER.judulBagian, true);
+    periksaTeks('f-ft-akses-judul', 'Judul bagian Akses', objek.akses.judul, BATAS_FOOTER.judulBagian, true);
+    periksaTeks('f-ft-akses-keterangan', 'Keterangan akses', objek.akses.keterangan, BATAS_FOOTER.keteranganAkses, false);
+    periksaTeks('f-ft-akses-jamLayanan', 'Jam layanan singkat', objek.akses.jamLayanan, BATAS_FOOTER.jamLayanan, false);
+    periksaTeks('f-ft-akses-labelPasang', 'Label tombol simpan', objek.akses.labelPasang, BATAS_FOOTER.labelPasang, true);
+    periksaTeks('f-ft-akses-keteranganPasang', 'Keterangan tombol simpan', objek.akses.keteranganPasang, BATAS_FOOTER.keteranganPasang, false);
+    periksaTeks('f-ft-akses-keteranganPetugas', 'Keterangan petugas', objek.akses.keteranganPetugas, BATAS_FOOTER.keteranganPetugas, false);
+    periksaTeks('f-ft-bawah-hakCipta', 'Teks hak cipta', objek.bawah.hakCipta, BATAS_FOOTER.hakCipta, true);
+    periksaTeks('f-ft-bawah-teksKanan', 'Teks kanan baris bawah', objek.bawah.teksKanan, BATAS_FOOTER.teksKanan, false);
+    [['layanan', daftarLayanan, 'Tautan Layanan'], ['bantuan', daftarBantuan, 'Tautan Bantuan']]
+      .forEach(([jenis, daftar, nama]) => daftar.forEach((t, i) => {
+        periksaTeks('f-ft-' + jenis + '-' + i + '-label', nama + ' ' + (i + 1), t.label, BATAS_FOOTER.label, true);
+        periksa('f-ft-' + jenis + '-' + i + '-rute',
+          Object.prototype.hasOwnProperty.call(RUTE_TAUTAN_FOOTER, t.rute)
+            ? '' : 'Tujuan ' + nama.toLowerCase() + ' ' + (i + 1) + ' tidak dikenal.');
+        periksa('f-ft-' + jenis + '-' + i + '-gulir', gulirFooterSah(t.rute, t.gulir) ? ''
+          : 'Gulir seksi ' + nama.toLowerCase() + ' ' + (i + 1) +
+            ' hanya boleh Jam Layanan pada rute Beranda atau Tentang POSBAKUM pada rute Informasi.');
+      }));
+    const urlTerlihat = new Set();
+    tautanLuar.forEach((t, i) => {
+      periksaTeks('f-ft-luar-' + i + '-label', 'Label tautan luar ' + (i + 1), t.label, BATAS_FOOTER.label, true);
+      const urlAman = urlLuarAman(t.url);
+      periksa('f-ft-luar-' + i + '-url', !t.url ? 'Alamat tautan luar ' + (i + 1) + ' belum diisi.'
+        : !urlAman ? 'Alamat tautan luar ' + (i + 1) + ' harus diawali http:// atau https://, tanpa spasi dan tanpa nama pengguna/kata sandi.'
+        : urlTerlihat.has(urlAman.toLowerCase()) ? 'Alamat tautan luar ' + (i + 1) + ' sama dengan tautan luar sebelumnya.' : '');
+      if (urlAman) urlTerlihat.add(urlAman.toLowerCase());
+    });
+    if (masalah.length) {
+      $('#footer-galat').innerHTML = `<div class="galat-kotak" role="alert"><b>Belum dapat disimpan.</b> ${esc(masalah.join(' '))}</div>`;
+      if (pertamaSalah) pertamaSalah.focus();
+      return;
+    }
+    $('#footer-galat').innerHTML = '';
+    try {
+      const hasil = await sibuk($('#ft-simpan'),
+        () => API.panggil('footer.simpan', { footer: objek }));
+      await segarkanBootFooter((hasil && hasil.footer) || objek);
+      toast('Pengaturan footer tersimpan di server.'); rute();
+    } catch (err) { $('#footer-galat').innerHTML = galatKotak(err, false); }
+  };
+}
 function stafMigrasi() {
   $('#app').innerHTML = kerangkaStaf('migrasi','Migrasi Data','Spreadsheet sumber hanya dibaca, tidak pernah diubah. Pindai dan dry-run dulu; jalankan hanya sesudah hasilnya masuk akal.', `
     <div class="isi-pad"><section class="kartu panel"><div class="panel-kepala"><h2>Sumber Migrasi</h2></div>
@@ -3719,6 +4218,7 @@ function dataHalaman(nama) {
     'staf-pengaturan': [['pengaturan.get', {}], ['notif.matriks', {}], ['notif.status', {}]],
     'staf-kartu': [['pengaturan.get', {}]],
     'staf-header': [['pengaturan.get', {}]],
+    'staf-footer': [['footer.get', {}]],
     'staf-audit': [['audit.list', stafAudit._f || { halaman:1, perHalaman:30 }]] };
   return peta[nama] || [];
 }
@@ -3726,7 +4226,7 @@ API.sesudahHalaman = action => {
   if (/^(auth\.|janji\.(buat|batalPublik|jadwalUlangPublik|tanggapiUsulan)|migrasi\.|sistem\.)/.test(action)) return undefined;
   const daftar = dataHalaman(namaRute()).slice();
   // Tulisan admin dapat mengubah tampilan publik: segarkan boot dalam panggilan yang sama.
-  if (/^(pengaturan|konten|profil|struktur|kategori|template|jadwal|rahasia|notif)\./.test(action)
+  if (/^(pengaturan|footer|konten|profil|struktur|kategori|template|jadwal|rahasia|notif)\./.test(action)
       && !daftar.some(x => x[0] === 'publik.boot')) daftar.push(['publik.boot', {}]);
   // Gambar struktur dan profil/foto petugas tampil di halaman publik:
   // segarkan konten publik lokal dalam panggilan yang sama agar tidak
@@ -3753,15 +4253,16 @@ const RUTE = { 'beranda':layarBeranda, 'layanan':layarLayanan, 'janji':layarJanj
   'staf-template':stafTemplate, 'staf-kategori':stafKategori, 'staf-konten':stafKonten,
   'staf-profil':stafProfil, 'staf-crm':stafCrm, 'staf-statistik':stafStatistik,
   'staf-notifikasi':stafNotifikasi, 'staf-pengguna':stafPengguna, 'staf-pengaturan':stafPengaturan,
-  'staf-kartu':stafKartuBeranda, 'staf-header':stafPengaturanHeader,
+  'staf-kartu':stafKartuBeranda, 'staf-header':stafPengaturanHeader, 'staf-footer':stafPengaturanFooter,
   'staf-migrasi':stafMigrasi, 'staf-audit':stafAudit, 'staf-akun':stafAkun };
 const JUDUL_TAB = { beranda:'SIPANKUM — Pos Bantuan Hukum PTUN Palembang', layanan:'Layanan Bantuan Hukum — SIPANKUM',
   janji:'Buat Janji Temu — SIPANKUM', template:'Contoh Dokumen — SIPANKUM', status:'Lihat Status Janji — SIPANKUM',
   informasi:'Informasi POSBAKUM — SIPANKUM', 'struktur-organisasi':'Struktur Organisasi — SIPANKUM',
   'profil-petugas':'Profil Petugas — SIPANKUM', lainnya:'Menu Lainnya — SIPANKUM', login:'Masuk Petugas — SIPANKUM',
   'staf-kartu':'Pengaturan Kartu Beranda — Ruang Petugas SIPANKUM',
-  'staf-header':'Pengaturan Header — Ruang Petugas SIPANKUM' };
-const HANYA_ADMIN = ['staf-kategori','staf-konten','staf-profil','staf-notifikasi','staf-pengguna','staf-pengaturan','staf-kartu','staf-header','staf-migrasi','staf-audit'];
+  'staf-header':'Pengaturan Header — Ruang Petugas SIPANKUM',
+  'staf-footer':'Pengaturan Footer — Ruang Petugas SIPANKUM' };
+const HANYA_ADMIN = ['staf-kategori','staf-konten','staf-profil','staf-notifikasi','staf-pengguna','staf-pengaturan','staf-kartu','staf-header','staf-footer','staf-migrasi','staf-audit'];
 const namaRute = () => (location.hash || '#beranda').slice(1).split(/[?/]/)[0] || 'beranda';
 let seqRute = 0, ruteJalan = false, ruteLagi = false, fokusJudulBerikut = false;
 /* Rute diserialkan: klik/hash cepat saat render berjalan tidak membuat dua
