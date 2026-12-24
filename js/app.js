@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v1.4.8 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+/* SIPANKUM Modern v1.4.9 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
    payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
@@ -13,6 +13,50 @@ const ikon = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg
 const S = { boot: null, pengguna: null, badge: {}, promptPasang: null };
 const set_ = (k, cadangan) => { const v = S.boot && S.boot.settings ? S.boot.settings[k] : ''; return (v == null || String(v).trim() === '') ? (cadangan || '') : String(v); };
 const aktifNilai = v => /^(1|ya|true|aktif|on)$/i.test(String(v == null ? '' : v).trim());
+/* Empat kartu beranda dapat diubah admin (menu Pengaturan Kartu Beranda)
+   lewat kunci publik KARTU_BERANDA_JSON. Nilai bawaan di bawah persis teks
+   beranda sebelumnya; kosong/rusak/field hilang selalu jatuh ke bawaan ini.
+   Status aktif/belum/tutup tetap ditentukan sistem/saklar/jadwal backend,
+   admin hanya mengubah label teksnya. */
+const KARTU_BERANDA_BAWAAN = {
+  janji: { tampil:true, judul:'Buat Janji Temu',
+    keteranganAktif:'Pilih hari dan jam, lalu tunggu konfirmasi petugas.',
+    keteranganTutup:'Pembuatan janji datang langsung sedang ditutup.',
+    badgeAktif:'Dapat dibuat sekarang', badgeTutup:'Sedang ditutup',
+    tombol:'Buat janji', tombolKedua:'Status Janji' },
+  whatsapp: { tampil:true, judul:'Konsultasi WhatsApp',
+    keteranganAktif:'Tanya petugas sebelum datang melalui WhatsApp.',
+    keteranganBelum:'Nomor layanan belum dibuka untuk publik.',
+    badgeAktif:'Dibuka', badgeBelum:'Belum tersedia', tombol:'Tanya WhatsApp' },
+  dokumen: { tampil:true, judul:'Contoh Dokumen',
+    keteranganAktif:'Unduh contoh format dokumen tanpa mengisi data pribadi.',
+    keteranganBelum:'Contoh format belum dapat diunduh di sini.',
+    badgeAktif:'Dibuka', badgeBelum:'Belum tersedia',
+    tombol:'Lihat dokumen', tombolBelum:'Lihat keterangan \u2192' },
+  jam: { tampil:true, judul:'Jam Layanan', keteranganTambahan:'', tombol:'Lihat tanggal tutup' }
+};
+/* Batas panjang selaras backend: judul 60, keterangan 180, badge/tombol 40. */
+const batasKartu = k => k === 'judul' ? 60 : k.startsWith('keterangan') ? 180 : 40;
+function kartuBerandaDari(mentah) {
+  let data = mentah;
+  if (typeof mentah === 'string') { try { data = JSON.parse(mentah); } catch (e) { data = null; } }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) data = {};
+  const hasil = {};
+  for (const [nama, bawaan] of Object.entries(KARTU_BERANDA_BAWAAN)) {
+    const masuk = data[nama] && typeof data[nama] === 'object' && !Array.isArray(data[nama]) ? data[nama] : {};
+    const kartu = { tampil: typeof masuk.tampil === 'boolean' ? masuk.tampil : bawaan.tampil };
+    for (const k of Object.keys(bawaan)) {
+      if (k === 'tampil') continue;
+      const v = masuk[k];
+      /* keteranganTambahan memang boleh kosong; field lain kosong = bawaan. */
+      kartu[k] = typeof v === 'string' && (v.trim() !== '' || k === 'keteranganTambahan')
+        ? v.trim().slice(0, batasKartu(k)) : bawaan[k];
+    }
+    hasil[nama] = kartu;
+  }
+  return hasil;
+}
+const kartuBeranda = () => kartuBerandaDari(S.boot && S.boot.settings ? S.boot.settings.KARTU_BERANDA_JSON : '');
 const HARI = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']; // Hari 1=Senin … 7=Minggu
 const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const CARA = { TATAP_MUKA: 'Tatap muka', ONLINE: 'Online' };
@@ -287,7 +331,7 @@ function daftarPerubahanJadwal() {
   return { liburTampil, semuaTutup: liburTampil.every(p => p.Jenis === 'TUTUP') };
 }
 const JENIS_JADWAL_LABEL = { TUTUP: 'layanan tutup', JAM_KHUSUS: 'jam khusus', KAPASITAS_KHUSUS: 'kapasitas khusus' };
-const rincianPerubahanJadwal = (liburTampil, kelas) => `<details class="rincian-libur ${kelas || ''}"><summary>Lihat tanggal tutup</summary>
+const rincianPerubahanJadwal = (liburTampil, kelas, labelTombol) => `<details class="rincian-libur ${kelas || ''}"><summary>${esc(labelTombol || 'Lihat tanggal tutup')}</summary>
       <ul>${liburTampil.map(p => `<li>${tglTampil(p.Tanggal)}${p.sampai && p.sampai !== p.Tanggal ? ' \u2013 ' + tglTampil(p.sampai) : ''} \u2014 ${esc(saringKlaimLayanan(p.KeteranganPublik || '') || JENIS_JADWAL_LABEL[p.Jenis] || 'layanan tutup')}${p.Cara && p.Cara !== 'SEMUA' ? ' (' + esc(CARA_LABEL[p.Cara] || p.Cara) + ')' : ''}</li>`).join('')}</ul></details>`;
 function kartuLayanan(templateDiketahuiKosong) {
   const janjiAktif = caraAktif('TATAP_MUKA');
@@ -404,7 +448,9 @@ function statusCara(cara) {
 /* Kartu Jam Layanan ringkas: kartu keempat sejajar tiga kartu layanan.
    Isi hanya dari backend: badge status hari ini, jadwal datang langsung,
    dan tanggal tutup bila datanya tersedia. */
-function kartuJamLayanan() {
+function kartuJamLayanan(konfigJam) {
+  const k = konfigJam || kartuBeranda().jam;
+  if (k.tampil === false) return '';
   const { tm, jamHariIni, pil } = statusJamHariIni();
   const generik = ['Layanan tutup pada tanggal ini.','Tidak ada jam layanan pada hari ini.'];
   const jadwal = jamAturan('TATAP_MUKA');
@@ -421,40 +467,43 @@ function kartuJamLayanan() {
   return `<article class="sel-strip sel-jam-layanan">
     <div class="kartu-atas"><span class="ikon-lengkung" aria-hidden="true">${ikon('jam')}</span>
     <span class="lencana ${kelasLencana}">${esc(pil[1])}</span></div>
-    <h3 id="judul-jam-layanan">Jam Layanan</h3><p>${esc(isi)}${keterangan ? `<span class="jam-keterangan">${esc(keterangan)}</span>` : ''}</p>
-    ${liburTampil.length ? `<div class="sel-aksi">${rincianPerubahanJadwal(liburTampil, 'rincian-libur-kartu')}</div>` : ''}
+    <h3 id="judul-jam-layanan">${esc(k.judul)}</h3><p>${esc(isi)}${keterangan ? `<span class="jam-keterangan">${esc(keterangan)}</span>` : ''}${k.keteranganTambahan ? `<span class="jam-keterangan">${esc(k.keteranganTambahan)}</span>` : ''}</p>
+    ${liburTampil.length ? `<div class="sel-aksi">${rincianPerubahanJadwal(liburTampil, 'rincian-libur-kartu', k.tombol)}</div>` : ''}
   </article>`;
 }
 /* Strip empat kartu di bawah hero: tiga layanan utama dan Jam Layanan
    sejajar dalam satu baris desktop, tinggi rata. */
 function stripLayanan(templateDiketahuiKosong) {
+  const kb = kartuBeranda();
   const janjiAktif = caraAktif('TATAP_MUKA');
   const templateAktif = aktifNilai(set_('SAKLAR_TEMPLATE', '1')) && !templateDiketahuiKosong;
   const sel = (ikonNama, aktif, lencana, judul, isi, aksi, kelasSel) => `<article class="sel-strip ${kelasSel || ''} ${aktif ? '' : 'sel-belum'}">
     <div class="kartu-atas"><span class="ikon-lengkung" aria-hidden="true">${ikon(ikonNama)}</span>
-    <span class="lencana ${aktif ? 'lencana-aktif' : ''}">${lencana}</span></div>
-    <h3>${judul}</h3><p>${esc(isi)}</p>
+    <span class="lencana ${aktif ? 'lencana-aktif' : ''}">${esc(lencana)}</span></div>
+    <h3>${esc(judul)}</h3><p>${esc(isi)}</p>
     ${aksi ? `<div class="sel-aksi">${aksi}</div>` : ''}</article>`;
-  return `<section class="strip-layanan" aria-labelledby="judul-layanan-utama">
+  const kartu = [];
+  if (kb.janji.tampil) kartu.push(sel('kalender', janjiAktif,
+    janjiAktif ? kb.janji.badgeAktif : kb.janji.badgeTutup, kb.janji.judul,
+    janjiAktif ? kb.janji.keteranganAktif : kb.janji.keteranganTutup,
+    `<div class="aksi-janji-status">${janjiAktif ? `<a class="btn btn-hijau btn-kecil" href="#janji">${esc(kb.janji.tombol)}</a>` : ''}<a class="btn btn-garis btn-kecil btn-status-janji" href="#status">${esc(kb.janji.tombolKedua)}</a></div>`,
+    janjiAktif ? 'sel-utama' : ''));
+  if (kb.whatsapp.tampil) kartu.push(sel('chat', waSiap(),
+    waSiap() ? kb.whatsapp.badgeAktif : kb.whatsapp.badgeBelum, kb.whatsapp.judul,
+    waSiap() ? kb.whatsapp.keteranganAktif : kb.whatsapp.keteranganBelum,
+    waSiap() ? `<a class="btn btn-garis btn-kecil" href="${esc(tautanWA())}" target="_blank" rel="noopener" data-konsultasi="1">${ikon('chat')}${esc(kb.whatsapp.tombol)}</a>` : ''));
+  if (kb.dokumen.tampil) kartu.push(sel('dokumen', templateAktif,
+    templateAktif ? kb.dokumen.badgeAktif : kb.dokumen.badgeBelum, kb.dokumen.judul,
+    templateAktif ? kb.dokumen.keteranganAktif : kb.dokumen.keteranganBelum,
+    templateAktif ? `<a class="btn btn-garis btn-kecil" href="#template">${esc(kb.dokumen.tombol)}</a>`
+      : `<a class="tautan-aksi" href="#template" aria-label="${esc(kb.dokumen.tombolBelum.replace(/\u2192/g, '').trim() + ' ' + kb.dokumen.judul)}">${esc(kb.dokumen.tombolBelum)}</a>`));
+  if (kb.jam.tampil) kartu.push(kartuJamLayanan(kb.jam));
+  if (!kartu.length) return '';
+  return `<section class="strip-layanan strip-jumlah-${kartu.length}" aria-labelledby="judul-layanan-utama">
     <h2 class="sr-only" id="judul-layanan-utama">Layanan utama POSBAKUM</h2>
-    ${sel('kalender', janjiAktif, janjiAktif ? 'Dapat dibuat sekarang' : 'Sedang ditutup', 'Buat Janji Temu',
-      janjiAktif ? 'Pilih hari dan jam, lalu tunggu konfirmasi petugas.'
-        : 'Pembuatan janji datang langsung sedang ditutup.',
-      `<div class="aksi-janji-status">${janjiAktif ? '<a class="btn btn-hijau btn-kecil" href="#janji">Buat janji</a>' : ''}<a class="btn btn-garis btn-kecil btn-status-janji" href="#status">Status Janji</a></div>`,
-      janjiAktif ? 'sel-utama' : '')}
-    ${sel('chat', waSiap(), waSiap() ? 'Dibuka' : 'Belum tersedia', 'Konsultasi WhatsApp',
-      waSiap() ? 'Tanya petugas sebelum datang melalui WhatsApp.'
-        : 'Nomor layanan belum dibuka untuk publik.',
-      waSiap() ? `<a class="btn btn-garis btn-kecil" href="${esc(tautanWA())}" target="_blank" rel="noopener" data-konsultasi="1">${ikon('chat')}Tanya WhatsApp</a>` : '')}
-    ${sel('dokumen', templateAktif, templateAktif ? 'Dibuka' : 'Belum tersedia', 'Contoh Dokumen',
-      templateAktif ? 'Unduh contoh format dokumen tanpa mengisi data pribadi.'
-        : 'Contoh format belum dapat diunduh di sini.',
-      templateAktif ? '<a class="btn btn-garis btn-kecil" href="#template">Lihat dokumen</a>'
-        : '<a class="tautan-aksi" href="#template" aria-label="Lihat keterangan Contoh Dokumen">Lihat keterangan →</a>')}
-    ${kartuJamLayanan()}
+    ${kartu.join('')}
   </section>`;
 }
-
 /* Prodeo dan Pro Bono: hanya menata teks CMS yang sudah ada menjadi
    pengantar + poin ringkas; tidak menambah klaim gratis/syarat apa pun.
    Bila teksnya satu kalimat, kartu dipersempit agar tidak kosong. */
@@ -491,8 +540,8 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.4.8">
-        <img src="./assets/hero-posbakum.webp?v=1.4.8" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.4.9">
+        <img src="./assets/hero-posbakum.webp?v=1.4.9" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -1199,13 +1248,14 @@ const MENU_STAF = [
   ['profil','Profil & Struktur','orang','ADMIN'], ['crm','CRM Kontak','orang','SEMUA'],
   ['statistik','Statistik','grafik','SEMUA'], ['notifikasi','Notifikasi WA','lonceng','ADMIN'],
   ['pengguna','Pengguna','kunci','ADMIN'], ['pengaturan','Pengaturan','atur','ADMIN'],
+  ['kartu','Pengaturan Kartu Beranda','atur','ADMIN'],
   ['migrasi','Migrasi Data','segar','ADMIN'], ['audit','Audit','status','ADMIN'],
   ['akun','Akun Saya','orang','SEMUA']];
 const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'ADMIN';
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.4.8')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.4.9')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -1276,9 +1326,9 @@ function layarLogin() {
 function fieldHtml(f, nilai) {
   const v = nilai == null ? '' : nilai, id = 'f-' + f.k;
   if (f.jenis === 'saklar') return `<div class="field ${f.penuh?'lebar-penuh':''}"><label class="saklar"><input type="checkbox" id="${id}" ${aktifNilai(v)?'checked':''}>${esc(f.label)}</label></div>`;
-  const kontrol = f.jenis === 'textarea' ? `<textarea id="${id}" ${f.wajib?'required':''}>${esc(v)}</textarea>`
+  const kontrol = f.jenis === 'textarea' ? `<textarea id="${id}" ${f.wajib?'required':''} ${f.maks?`maxlength="${f.maks}"`:''}>${esc(v)}</textarea>`
     : f.jenis === 'select' ? `<select id="${id}">${(f.opsi||[]).map(([ov,ol]) => `<option value="${esc(ov)}" ${String(ov)===String(v)?'selected':''}>${esc(ol)}</option>`).join('')}</select>`
-    : `<input id="${id}" type="${f.jenis||'text'}" value="${esc(v)}" ${f.wajib?'required':''} ${f.langkah?`step="${f.langkah}"`:''}>`;
+    : `<input id="${id}" type="${f.jenis||'text'}" value="${esc(v)}" ${f.wajib?'required':''} ${f.maks?`maxlength="${f.maks}"`:''} ${f.langkah?`step="${f.langkah}"`:''}>`;
   return `<div class="field ${f.penuh?'lebar-penuh':''}"><label for="${id}">${esc(f.label)}${f.wajib?' *':''}</label>${kontrol}
     ${f.bantu ? `<p class="bantu">${esc(f.bantu)}</p>` : ''}</div>`;
 }
@@ -1776,7 +1826,7 @@ const GRUP_PENGATURAN = [
 async function stafPengaturan() {
   const [d, matriks] = await Promise.all([API.panggil('pengaturan.get', {}), API.panggil('notif.matriks', {})]);
   const settings = d.settings || {};
-  const dikenal = new Set(GRUP_PENGATURAN.flatMap(g => g[1].map(f => f[0])));
+  const dikenal = new Set(GRUP_PENGATURAN.flatMap(g => g[1].map(f => f[0])).concat(['KARTU_BERANDA_JSON']));
   const ekstra = Object.keys(settings).filter(k => !dikenal.has(k));
   const grup = ekstra.length ? GRUP_PENGATURAN.concat([['Pengaturan Lain dari Server', ekstra.map(k => [k, k])]]) : GRUP_PENGATURAN;
   const rahasia = (d.rahasia || {}).FONNTE_TOKEN || {};
@@ -1850,6 +1900,99 @@ async function stafPengaturan() {
       { globalAktif: $('#m-global').checked, events }));
       toast('Matriks notifikasi tersimpan.'); rute();
     } catch (err) { $('#matriks-galat').innerHTML = galatKotak(err, false); }
+  };
+}
+/* Pengaturan Kartu Beranda (khusus ADMIN): teks empat kartu beranda
+   disimpan sebagai satu JSON di kunci KARTU_BERANDA_JSON. Jadwal dan
+   badge status hari ini Jam Layanan tetap dari backend jadwal. */
+const GRUP_KARTU_BERANDA = [
+  ['janji', 'Kartu Buat Janji Temu', [
+    ['judul', 'Judul kartu'], ['keteranganAktif', 'Keterangan saat janji dapat dibuat', 'textarea'],
+    ['keteranganTutup', 'Keterangan saat pembuatan janji ditutup', 'textarea'],
+    ['badgeAktif', 'Badge saat janji dapat dibuat'], ['badgeTutup', 'Badge saat ditutup'],
+    ['tombol', 'Label tombol utama'], ['tombolKedua', 'Label tombol kedua (status janji)']]],
+  ['whatsapp', 'Kartu Konsultasi WhatsApp', [
+    ['judul', 'Judul kartu'], ['keteranganAktif', 'Keterangan saat WhatsApp dibuka', 'textarea'],
+    ['keteranganBelum', 'Keterangan saat WhatsApp belum dibuka', 'textarea'],
+    ['badgeAktif', 'Badge saat dibuka'], ['badgeBelum', 'Badge saat belum tersedia'],
+    ['tombol', 'Label tombol WhatsApp']]],
+  ['dokumen', 'Kartu Contoh Dokumen', [
+    ['judul', 'Judul kartu'], ['keteranganAktif', 'Keterangan saat dokumen dibuka', 'textarea'],
+    ['keteranganBelum', 'Keterangan saat dokumen belum tersedia', 'textarea'],
+    ['badgeAktif', 'Badge saat dibuka'], ['badgeBelum', 'Badge saat belum tersedia'],
+    ['tombol', 'Label tombol dokumen'], ['tombolBelum', 'Label tombol saat belum tersedia']]],
+  ['jam', 'Kartu Jam Layanan', [
+    ['judul', 'Judul kartu'],
+    ['keteranganTambahan', 'Keterangan tambahan di bawah jadwal (boleh kosong)', 'textarea'],
+    ['tombol', 'Label tombol tanggal tutup']]]
+];
+async function stafKartuBeranda() {
+  const d = await API.panggil('pengaturan.get', {});
+  const nilai = kartuBerandaDari((d.settings || {}).KARTU_BERANDA_JSON);
+  const idField = (kartu, k) => 'kb-' + kartu + '-' + k;
+  $('#app').innerHTML = kerangkaStaf('kartu', 'Pengaturan Kartu Beranda',
+    'Ubah teks empat kartu di beranda tanpa mengubah kode. Status aktif, belum tersedia, atau ditutup tetap ditentukan sistem, saklar fitur, dan jadwal; di sini hanya label teksnya yang diubah. Jadwal serta badge status hari ini pada kartu Jam Layanan tetap berasal dari backend jadwal.', `
+    <div class="isi-pad">
+      <form id="form-kartu-beranda" novalidate>
+        ${GRUP_KARTU_BERANDA.map(([kartu, judulGrup, fields]) => `<section class="kartu panel grup-atur"><div class="panel-kepala"><h2>${esc(judulGrup)}</h2></div>
+          <div class="panel-isi">
+            ${fieldHtml({ k:idField(kartu, 'tampil'), label:'Tampilkan kartu ini di beranda', jenis:'saklar', penuh:true }, nilai[kartu].tampil)}
+            ${fields.map(([k, label, jenis]) => fieldHtml(
+              { k:idField(kartu, k), label, jenis: jenis || 'text', penuh: jenis === 'textarea',
+                wajib: k !== 'keteranganTambahan', maks: batasKartu(k),
+                bantu: 'Maksimal ' + batasKartu(k) + ' karakter.' }, nilai[kartu][k])).join('')}
+            ${kartu === 'jam' ? '<p class="catatan lebar-penuh">Jadwal layanan dan badge status hari ini tidak dapat diubah di sini; keduanya mengikuti data jadwal backend.</p>' : ''}
+          </div></section>`).join('')}
+        <div id="kartu-beranda-galat"></div>
+        <div class="deret" style="margin-top:18px"><button class="btn btn-hijau" id="kb-simpan">Simpan kartu beranda</button>
+        <button type="button" class="btn btn-garis" id="kb-bawaan">Kembalikan teks bawaan</button>
+        <span class="kecil">Tombol bawaan hanya mengisi ulang formulir; perubahan berlaku sesudah disimpan.</span></div>
+      </form>
+    </div>`);
+  pasangKeluar();
+  $('#kb-bawaan').onclick = () => {
+    GRUP_KARTU_BERANDA.forEach(([kartu, , fields]) => {
+      const saklar = $('#f-' + idField(kartu, 'tampil'));
+      if (saklar) saklar.checked = KARTU_BERANDA_BAWAAN[kartu].tampil;
+      fields.forEach(([k]) => { const el = $('#f-' + idField(kartu, k));
+        if (el) { el.value = KARTU_BERANDA_BAWAAN[kartu][k]; el.removeAttribute('aria-invalid'); } });
+    });
+    $('#kartu-beranda-galat').innerHTML = '';
+    toast('Teks bawaan dimuat ke formulir. Tekan Simpan kartu beranda untuk menerapkannya.');
+  };
+  $('#form-kartu-beranda').onsubmit = async e => {
+    e.preventDefault();
+    const objek = {}, masalah = [];
+    let pertamaSalah = null;
+    GRUP_KARTU_BERANDA.forEach(([kartu, judulGrup, fields]) => {
+      objek[kartu] = { tampil: !!($('#f-' + idField(kartu, 'tampil')) || {}).checked };
+      fields.forEach(([k, label]) => {
+        const el = $('#f-' + idField(kartu, k));
+        const v = el ? el.value.trim() : '';
+        objek[kartu][k] = v;
+        const salah = (k !== 'keteranganTambahan' && !v)
+          ? judulGrup + ' — ' + label + ' belum diisi.'
+          : v.length > batasKartu(k)
+            ? judulGrup + ' — ' + label + ' melebihi ' + batasKartu(k) + ' karakter.' : '';
+        if (el) { if (salah) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid'); }
+        if (salah) { masalah.push(salah); if (!pertamaSalah) pertamaSalah = el; }
+      });
+    });
+    if (masalah.length) {
+      $('#kartu-beranda-galat').innerHTML = `<div class="galat-kotak" role="alert"><b>Belum dapat disimpan.</b> ${esc(masalah.join(' '))}</div>`;
+      if (pertamaSalah) pertamaSalah.focus();
+      return;
+    }
+    $('#kartu-beranda-galat').innerHTML = '';
+    try {
+      await sibuk($('#kb-simpan'), () => API.panggil('pengaturan.simpan',
+        { settings: { KARTU_BERANDA_JSON: JSON.stringify(objek) } }));
+      /* Segarkan cache publik/boot seperti Pengaturan agar beranda
+         langsung memakai teks baru. */
+      try { API.kosongkanCachePublik();
+        S.boot = await API.panggil('publik.boot', {}, { segar:true }); } catch (err) { /* sudah tersimpan */ }
+      toast('Pengaturan kartu beranda tersimpan di server.'); rute();
+    } catch (err) { $('#kartu-beranda-galat').innerHTML = galatKotak(err, false); }
   };
 }
 function stafMigrasi() {
@@ -1950,6 +2093,7 @@ function dataHalaman(nama) {
     'staf-statistik': stafStatistik._f ? [['statistik.data', stafStatistik._f]] : [],
     'staf-notifikasi': [['notif.list', {}]], 'staf-pengguna': [['pengguna.list', {}]],
     'staf-pengaturan': [['pengaturan.get', {}], ['notif.matriks', {}]],
+    'staf-kartu': [['pengaturan.get', {}]],
     'staf-audit': [['audit.list', stafAudit._f || { halaman:1, perHalaman:30 }]] };
   return peta[nama] || [];
 }
@@ -1978,11 +2122,13 @@ const RUTE = { 'beranda':layarBeranda, 'layanan':layarLayanan, 'janji':layarJanj
   'staf-template':stafTemplate, 'staf-kategori':stafKategori, 'staf-konten':stafKonten,
   'staf-profil':stafProfil, 'staf-crm':stafCrm, 'staf-statistik':stafStatistik,
   'staf-notifikasi':stafNotifikasi, 'staf-pengguna':stafPengguna, 'staf-pengaturan':stafPengaturan,
+  'staf-kartu':stafKartuBeranda,
   'staf-migrasi':stafMigrasi, 'staf-audit':stafAudit, 'staf-akun':stafAkun };
 const JUDUL_TAB = { beranda:'SIPANKUM — Pos Bantuan Hukum PTUN Palembang', layanan:'Layanan Bantuan Hukum — SIPANKUM',
   janji:'Buat Janji Temu — SIPANKUM', template:'Contoh Dokumen — SIPANKUM', status:'Lihat Status Janji — SIPANKUM',
-  informasi:'Informasi POSBAKUM — SIPANKUM', lainnya:'Menu Lainnya — SIPANKUM', login:'Masuk Petugas — SIPANKUM' };
-const HANYA_ADMIN = ['staf-kategori','staf-konten','staf-profil','staf-notifikasi','staf-pengguna','staf-pengaturan','staf-migrasi','staf-audit'];
+  informasi:'Informasi POSBAKUM — SIPANKUM', lainnya:'Menu Lainnya — SIPANKUM', login:'Masuk Petugas — SIPANKUM',
+  'staf-kartu':'Pengaturan Kartu Beranda — Ruang Petugas SIPANKUM' };
+const HANYA_ADMIN = ['staf-kategori','staf-konten','staf-profil','staf-notifikasi','staf-pengguna','staf-pengaturan','staf-kartu','staf-migrasi','staf-audit'];
 const namaRute = () => (location.hash || '#beranda').slice(1).split(/[?/]/)[0] || 'beranda';
 let seqRute = 0, ruteJalan = false, ruteLagi = false, fokusJudulBerikut = false;
 /* Rute diserialkan: klik/hash cepat saat render berjalan tidak membuat dua
