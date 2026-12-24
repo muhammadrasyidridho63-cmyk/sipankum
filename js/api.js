@@ -1,4 +1,4 @@
-/* API SIPANKUM Modern v1.8.3 — GAS Scale Turbo 2 sisi klien (§4.1–4.4 skill).
+/* API SIPANKUM Modern v1.8.4 — GAS Scale Turbo 2 sisi klien (§4.1–4.4 skill).
    - POST text/plain {action, token, payload}: simple request, tanpa preflight CORS GAS.
    - Cache SWR memori 30 detik untuk aksi baca: menu yang pernah dibuka dirender
      seketika dengan 0 panggilan yang ditunggu; data basi disegarkan di latar.
@@ -23,7 +23,7 @@ const API = (() => {
   const BACA = {};
   ('publik.boot publik.konten publik.templateList janji.slot auth.boot dash.data janji.list ' +
    'jadwal.list template.listStaf konten.listStaf profil.listStaf pengaturan.get pengguna.list ' +
-   'statistik.data notif.list notif.matriks crm.list crm.interaksiList audit.list')
+   'statistik.data notif.list notif.matriks notif.status crm.list crm.interaksiList audit.list')
     .split(' ').forEach(a => { BACA[a] = 1; });
   // Baca sensitif: langsung ke server, tidak di-cache, tidak digabung batch.
   const BACA_SENSITIF = { 'janji.status': 1, 'janji.detail': 1, 'laporan.janjiCsv': 1 };
@@ -32,6 +32,7 @@ const API = (() => {
   const cache = new Map();     // kunci -> {d, t, basi, tulis}
   const inflight = new Map();  // kunci -> Promise
   let antre = null, epoch = 0, msTerakhir = null, versiServer = '', cachedTerakhir = false;
+  let kurasTerakhir = null; // hasil notif.kuras terakhir sesi ini (panel admin)
 
   const url = () => String(CFG.GAS_URL || '').trim();
   const siap = () => (/^https:\/\//.test(url()) || /^http:\/\/(localhost|127\.0\.0\.1)(:|\/)/.test(url())) && !/PLACEHOLDER|XXXX/i.test(url());
@@ -184,7 +185,9 @@ const API = (() => {
     setelahTulis(sesudah, res && res.sesudah);
     // nq: antrean WA baru — kuras di latar (tidak ditunggu layar; trigger 5
     // menit tetap jalur utama bila klien ini pergi). Dibatasi laju server.
-    if (res && res.nq > 0) setTimeout(() => kirimMentah('notif.kuras', {}, false).catch(() => {}), 300);
+    // Kegagalan TIDAK senyap: dicatat + disiarkan agar panel admin
+    // (Notifikasi WA/Pengaturan) menampilkannya (v1.8.4).
+    if (res && res.nq > 0) setTimeout(() => { kurasSekarang().catch(() => {}); }, 300);
     return data;
   }
   function prefetch(daftar, segera) {
@@ -198,7 +201,28 @@ const API = (() => {
   }
   const dariCache = (a, p) => { const e = cache.get(kunci(a, p || {})); return e && !e.tulis ? e.d : null; };
 
+  /* Kuras antrean WA: hasil/gagal selalu dicatat di kurasTerakhir dan
+     disiarkan lewat event 'sipankum:notif-kuras' supaya panel admin dapat
+     menampilkannya; tidak pernah ditelan diam-diam. */
+  async function kurasSekarang() {
+    try {
+      const data = lemparBilaGalat(await kirimMentah('notif.kuras', {}, false), 'notif.kuras');
+      kurasTerakhir = { waktu: new Date().toISOString(), ok: true,
+        dikirim: +(data && data.dikirim) || 0, gagal: +(data && data.gagal) || 0,
+        kode: String((data && data.kode) || ''),
+        keterangan: String((data && data.keterangan) || '') };
+    } catch (e) {
+      kurasTerakhir = { waktu: new Date().toISOString(), ok: false,
+        code: (e && e.code) || 'SERVER', message: String((e && e.message) || e || '') };
+      try { document.dispatchEvent(new CustomEvent('sipankum:notif-kuras', { detail: kurasTerakhir })); } catch (x) {}
+      throw e;
+    }
+    try { document.dispatchEvent(new CustomEvent('sipankum:notif-kuras', { detail: kurasTerakhir })); } catch (x) {}
+    return kurasTerakhir;
+  }
+
   return { panggil, prefetch, dariCache, siap, token, setToken, hapusCacheSesi,
+    kurasSekarang, kurasTerakhir: () => kurasTerakhir,
     kosongkanCachePublik: () => { cache.clear(); Object.keys(PUBLIK_PERSISTEN).forEach(a => { try { localStorage.removeItem('sipankum_cache_' + a); } catch (e) {} }); },
     ms: () => msTerakhir, versiServer: () => versiServer, cached: () => cachedTerakhir,
     sesudahHalaman: null };

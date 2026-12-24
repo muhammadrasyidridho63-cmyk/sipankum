@@ -1,5 +1,8 @@
-/* SIPANKUM Modern v1.8.3 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
-   v1.8.3: gaya card Buat Janji Temu disamakan dengan card Konsultasi
+/* SIPANKUM Modern v1.8.4 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+   v1.8.4: notifikasi WA jujur — Coba lagi hanya Gagal/Antri, template
+   petugas terpisah, catatan opt-out promosi vs transaksional, error lima
+   jenis, uji kirim admin (notif.ujiKirim), panel kesiapan (notif.status).
+   Gaya card Buat Janji Temu disamakan dengan card Konsultasi
    WhatsApp, Contoh Dokumen, dan Jam Layanan di beranda maupun Layanan.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
@@ -139,7 +142,7 @@ function waktuTampil(t) {
   return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(':', '.') + ' WIB';
 }
 const ukuranTampil = b => { b = +b || 0; return !b ? '' : b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB'; };
-/* Gambar Struktur Organisasi (v1.8.3): admin cukup mengunggah satu gambar
+/* Gambar Struktur Organisasi (v1.8.4): admin cukup mengunggah satu gambar
    lewat struktur.gambarUpload/gambarSimpan/gambarHapus. Data struktur lama
    tidak dihapus dan tetap jadi cadangan publik bila gambar belum ada atau
    sesudah gambar dihapus. URL gambar server hanya diterima http/https.
@@ -320,7 +323,7 @@ function validasiBerkasStruktur(berkas) {
     return { galat: 'Berkas melebihi 5 MB. Kecilkan gambarnya, lalu coba lagi.' };
   return { mime };
 }
-/* ---------- Foto profil petugas (v1.8.3) ----------
+/* ---------- Foto profil petugas (v1.8.4) ----------
    Kontrak backend: publik.konten.profil hanya AKTIF urut Urutan dengan
    ProfilID, NamaTampil, Jabatan, Kelompok, KeteranganTampil, Urutan,
    FotoUrl (lh3 langsung), FotoCadanganUrl (thumbnail), FotoPenuhUrl.
@@ -329,7 +332,7 @@ function validasiBerkasStruktur(berkas) {
    nama dan jabatan tetap tampil. URL foto hanya diterima http/https. */
 const BATAS_FOTO_PROFIL = 5 * 1024 * 1024;
 const validasiBerkasFotoProfil = validasiBerkasStruktur; // JPG/PNG/WebP maks 5 MB
-/* Frame foto profil v1.8.3: potret 4:5 sama untuk pratinjau admin dan
+/* Frame foto profil v1.8.4: potret 4:5 sama untuk pratinjau admin dan
    kartu publik. Foto diproses di browser sebelum upload agar wajah tidak
    terpotong sisi kiri-kanan seperti frame landscape lama. Hasil maksimal
    1200x1500 JPEG, jauh di bawah batas backend 5 MB. */
@@ -540,6 +543,297 @@ function pesanRamah(e, konteks) {
 const galatKotak = (e, cobaLagi, konteks) => `<div class="galat-kotak" role="alert"><b>Belum berhasil.</b> ${esc(konteks ? pesanRamah(e, konteks) : (e && e.message || e))}
   ${cobaLagi === false ? '' : '<div style="margin-top:12px"><button class="btn btn-garis btn-kecil" data-aksi="muat-ulang">' + ikon('segar') + 'Coba Lagi</button></div>'}</div>`;
 const kosongKotak = (judul, teks, aksiHtml) => `<div class="kartu kosong"><div class="ikon-lengkung" aria-hidden="true">${ikon('info')}</div><b>${esc(judul)}</b><p>${esc(teks)}</p>${aksiHtml || ''}</div>`;
+/* ---------- Notifikasi WA v1.8.4: error jujur, kesiapan, uji kirim ----------
+   Kontrak backend v1.5.1: action ADMIN notif.ujiKirim {nomor} dan status
+   kesiapan lewat notif.status (atau perluasan matriks/pengaturan) berisi
+   saklarAktif, tokenTerisi, nomorPetugasTerisi, triggerTerpasang,
+   langkahBelumSelesai. Bila backend masih versi lama (action tidak
+   dikenal), panel kesiapan diturunkan dari notif.matriks +
+   pengaturan.get dan kekurangannya dinyatakan apa adanya. Token tidak
+   pernah ditampilkan; yang tampil hanya keadaan terisi/tersamar. */
+function samarkanNomorWa(nilai) {
+  const d = String(nilai == null ? '' : nilai).replace(/\D/g, '');
+  if (!d) return '';
+  return '••••' + d.slice(-4);
+}
+function boolAtauNull(v) {
+  if (v === true || v === 1) return true;
+  if (v === false || v === 0) return false;
+  if (typeof v === 'string') {
+    const t = v.trim();
+    if (/^(1|ya|true|aktif|terisi|terpasang|siap)$/i.test(t)) return true;
+    if (/^(0|tidak|false|nonaktif|kosong|belum|mati)$/i.test(t)) return false;
+  }
+  return null;
+}
+/* Bedakan lima sebab gagal yang sering tertukar di menu Notifikasi
+   WA/CRM/Pengaturan, dari kode + pesan server (bukan tebakan tampilan). */
+function klasifikasiGalatNotif(e, action) {
+  const kode = String((e && e.code) || '');
+  const pesan = String((e && e.message) || e || '');
+  const p = pesan.toLowerCase();
+  const server = pesan ? 'Pesan server: ' + pesan.slice(0, 300).replace(/[A-Za-z0-9_-]{24,}/g, '[tersamar]') : '';
+  if (kode === 'JARINGAN' || /tidak ada sambungan|server tidak terjangkau|tidak merespons|failed to fetch|network ?error/.test(p))
+    return { jenis: 'jaringan', judul: 'Gagal jaringan',
+      pesan: 'Permintaan belum sampai ke server atau jawabannya belum diterima. Ini bukan soal saklar/token.',
+      langkah: 'Periksa sambungan internet, lalu coba lagi. Data yang sudah tersimpan tidak berubah karena kegagalan ini.', server };
+  if (kode === 'BELUM_SETUP' || /backend belum dikonfigurasi/.test(p))
+    return { jenis: 'belum-dikonfigurasi', judul: 'Belum dikonfigurasi',
+      pesan: 'Alamat backend frontend belum dikonfigurasi, jadi permintaan belum dapat dikirim ke server.',
+      langkah: 'Isi GAS_URL di js/config.js dengan URL /exec backend yang sudah di-deploy, lalu muat ulang.', server };
+  if (kode === 'NOTIF_BELUM_DIKONFIGURASI' || /belum dikonfigurasi|belum terkonfigurasi/.test(p))
+    return { jenis: 'belum-dikonfigurasi', judul: 'Belum dikonfigurasi',
+      pesan: pesan || 'Notifikasi WhatsApp belum dikonfigurasi: saklar masih mati dan token belum diisi.',
+      langkah: 'Lengkapi token gateway dan saklar global di Pengaturan (panel Rahasia Gateway WhatsApp dan Matriks Notifikasi), lalu coba lagi.', server: '' };
+  if (kode === 'NOTIF_TOKEN_KOSONG')
+    return { jenis: 'token-kosong', judul: 'Token gateway kosong',
+      pesan: pesan || 'Token gateway WhatsApp belum terisi di backend.',
+      langkah: 'Admin mengisi token pada panel Rahasia Gateway WhatsApp di Pengaturan. Token tidak ditampilkan di sini.', server: '' };
+  if (kode === 'NOTIF_SAKLAR_MATI')
+    return { jenis: 'saklar-mati', judul: 'Saklar notifikasi mati',
+      pesan: pesan || 'Saklar global notifikasi WhatsApp sedang mati.',
+      langkah: 'Admin mengaktifkan saklar global pada Matriks Notifikasi WhatsApp di Pengaturan, lalu menyimpan matriks.', server: '' };
+  if (/action tidak dikenal|unknown action/.test(p) ||
+      (action && action.indexOf('notif.') === 0 && /batch hanya untuk action baca/.test(p)))
+    return { jenis: 'backend-lama', judul: 'Action tidak dikenal — backend versi lama',
+      pesan: 'Backend yang terpasang belum mengenal action ini' + (action ? ' (' + action + ')' : '') + ', jadi fitur ini belum dapat dipakai.',
+      langkah: 'Perbarui backend ke versi yang mendukungnya (v1.5.1 untuk uji kirim & status kesiapan), deploy ulang Web App, lalu coba lagi.', server };
+  if (/token[^.]{0,40}(kosong|belum|tidak ada|tidak terisi)|fonnte_token|token gateway/.test(p))
+    return { jenis: 'token-kosong', judul: 'Token gateway kosong',
+      pesan: 'Token gateway WhatsApp belum terisi di backend, jadi pesan belum dapat dikirim.',
+      langkah: 'Admin mengisi token pada panel Rahasia Gateway WhatsApp di Pengaturan. Token tidak ditampilkan di sini.', server };
+  if (/saklar|notifikasi[^.]{0,40}(mati|nonaktif|tidak aktif|dimatikan)|global[^.]{0,20}(mati|nonaktif)/.test(p))
+    return { jenis: 'saklar-mati', judul: 'Saklar notifikasi mati',
+      pesan: 'Saklar global notifikasi WhatsApp sedang mati, jadi pesan tidak diantrekan/dikirim.',
+      langkah: 'Admin mengaktifkan saklar global pada Matriks Notifikasi WhatsApp di Pengaturan, lalu menyimpan matriks.', server };
+  if (/gateway[^.]{0,30}belum|belum diatur|belum siap/.test(p))
+    return { jenis: 'belum-dikonfigurasi', judul: 'Belum dikonfigurasi',
+      pesan: 'Gateway/notifikasi WhatsApp belum dikonfigurasi lengkap di backend.',
+      langkah: 'Periksa panel Status Kesiapan Notifikasi: saklar, token, nomor petugas, dan trigger.', server };
+  if (kode === 'RATE_LIMITED')
+    return { jenis: 'rate-limited', judul: 'Terlalu sering — dibatasi laju',
+      pesan: pesan || 'Permintaan dibatasi laju oleh server agar gateway tidak disalahgunakan.',
+      langkah: 'Tunggu beberapa saat, lalu coba lagi. Jangan menekan tombol berulang-ulang.', server: '' };
+  if (kode === 'FORBIDDEN' || kode === 'AUTH_REQUIRED')
+    return { jenis: 'akses', judul: 'Tidak ada akses',
+      pesan: 'Menu/tindakan ini khusus admin atau sesi Anda sudah berakhir.',
+      langkah: 'Masuk sebagai admin, lalu coba lagi.', server };
+  return { jenis: 'umum', judul: 'Belum berhasil',
+    pesan: pesan || 'Permintaan ditolak server tanpa keterangan.',
+    langkah: 'Periksa panel Status Kesiapan Notifikasi dan antrean/log, lalu coba lagi.', server: '' };
+}
+function galatNotifKotak(e, cobaLagi, action) {
+  const g = klasifikasiGalatNotif(e, action);
+  const fields = e && e.fields && typeof e.fields === 'object' ? e.fields : {};
+  const fieldTeks = Object.entries(fields)
+    .map(([k, v]) => k === 'KontakID' ? 'ID kontak lama: ' + v : String(v)).filter(Boolean).join(' ');
+  return `<div class="galat-kotak" role="alert" data-jenis-galat="${esc(g.jenis)}"><b>${esc(g.judul)}.</b> ${esc(g.pesan)}
+    ${fieldTeks ? `<br><span class="kecil" data-galat-fields>${esc(fieldTeks)}</span>` : ''}
+    <br><span class="kecil">${esc(g.langkah)}${g.server ? ' ' + esc(g.server) : ''}</span>
+    ${cobaLagi === false ? '' : '<div style="margin-top:12px"><button class="btn btn-garis btn-kecil" data-aksi="muat-ulang">' + ikon('segar') + 'Coba Lagi</button></div>'}</div>`;
+}
+/* Normalisasi status kesiapan dari notif.status, perluasan
+   matriks/pengaturan, atau turunan data lama. null = tidak diketahui,
+   tidak pernah dikarang menjadi siap/belum. */
+function normalisasiKesiapanNotif(status, matriks, pengaturan) {
+  if (!status && matriks && matriks.status) status = matriks.status;
+  if (!status && pengaturan && pengaturan.notifStatus) status = pengaturan.notifStatus;
+  const s0 = status && typeof status === 'object' ? (status.kesiapan || status.status || status) : {};
+  const s = s0 && typeof s0 === 'object' ? s0 : {};
+  const settings = (pengaturan && pengaturan.settings) || {};
+  const rahasia = ((pengaturan && pengaturan.rahasia) || {}).FONNTE_TOKEN || {};
+  const pertama = (...xs) => xs.find(x => x !== undefined && x !== null);
+  const saklarAktif = boolAtauNull(pertama(s.saklarAktif, s.globalAktif, s.aktif,
+    matriks && matriks.globalAktif, matriks && matriks.saklarAktif, settings.NOTIF_WA_AKTIF));
+  const tokenTerisi = boolAtauNull(pertama(s.tokenTerisi, s.token && s.token.terisi, rahasia.terisi));
+  const tokenTersamar = String(pertama(s.tokenTersamar, s.token && s.token.tersamar, rahasia.tersamar) || (tokenTerisi ? '••••••' : ''));
+  const nomorMentah = typeof s.nomorPetugas === 'string' ? s.nomorPetugas
+    : typeof settings.WA_PETUGAS_NOMOR === 'string' ? settings.WA_PETUGAS_NOMOR : '';
+  const nomorPetugasTerisi = boolAtauNull(pertama(s.nomorPetugasTerisi,
+    typeof s.nomorPetugas === 'boolean' ? s.nomorPetugas : undefined,
+    nomorMentah ? true : (pengaturan || s.nomorPetugas !== undefined ? false : undefined)));
+  const nomorPetugasTersamar = String(s.nomorPetugasTersamar || samarkanNomorWa(nomorMentah) || '');
+  const triggerTerpasang = boolAtauNull(pertama(s.triggerTerpasang, s.trigger));
+  let langkah = Array.isArray(s.langkahBelumSelesai)
+    ? s.langkahBelumSelesai.map(x => String((x && (x.label || x.teks || x.langkah)) || x || '').trim()).filter(Boolean)
+    : null;
+  if (!langkah) {
+    langkah = [];
+    if (saklarAktif === false) langkah.push('Aktifkan saklar global notifikasi WhatsApp di Matriks Notifikasi (Pengaturan).');
+    if (tokenTerisi === false) langkah.push('Isi token gateway pada panel Rahasia Gateway WhatsApp (Pengaturan).');
+    if (nomorPetugasTerisi === false) langkah.push('Isi nomor WhatsApp petugas (tujuan notifikasi janji baru) di Pengaturan.');
+    if (triggerTerpasang === false) langkah.push('Pasang trigger kurasAntrianNotif lewat pasangTriggerNotifikasi di editor Apps Script.');
+    if (triggerTerpasang === null) langkah.push('Periksa trigger kurasAntrianNotif di editor Apps Script — backend belum melaporkannya ke frontend.');
+  }
+  return { saklarAktif, tokenTerisi, tokenTersamar, nomorPetugasTerisi, nomorPetugasTersamar,
+    triggerTerpasang, siapKirim: boolAtauNull(s.siapKirim), langkah,
+    sumber: status ? 'backend' : (matriks || pengaturan ? 'turunan' : 'tidak-diketahui') };
+}
+/* Ambil kesiapan: notif.status dipanggil terpisah (bukan batch) agar
+   backend lama menjawab jujur "Action tidak dikenal". Gagal status tidak
+   menggagalkan layar: turunkan dari matriks/pengaturan bila tersedia. */
+async function ambilKesiapanNotif(matriksDiketahui, pengaturanDiketahui) {
+  try {
+    const status = await API.panggil('notif.status', {});
+    return Object.assign(normalisasiKesiapanNotif(status, matriksDiketahui, pengaturanDiketahui), { galatStatus: null });
+  } catch (e) {
+    let matriks = matriksDiketahui || null, pengaturan = pengaturanDiketahui || null;
+    if (!matriks && !pengaturan) {
+      const hasil = await Promise.allSettled([API.panggil('notif.matriks', {}), API.panggil('pengaturan.get', {})]);
+      if (hasil[0].status === 'fulfilled') matriks = hasil[0].value;
+      if (hasil[1].status === 'fulfilled') pengaturan = hasil[1].value;
+    }
+    return Object.assign(normalisasiKesiapanNotif(null, matriks, pengaturan), { galatStatus: e });
+  }
+}
+function isiStatusKurasHtml() {
+  const k = typeof API.kurasTerakhir === 'function' ? API.kurasTerakhir() : null;
+  if (!k) return '<span class="kecil">Pengurasan antrean (notif.kuras) belum berjalan pada sesi ini. Trigger backend tetap jalur utama; tombol di bawah memproses antrean yang sudah ada sekarang.</span>';
+  const waktu = waktuTampil(k.waktu);
+  if (!k.ok) {
+    const g = klasifikasiGalatNotif({ code: k.code, message: k.message }, 'notif.kuras');
+    return `<span data-kuras="gagal" data-jenis-galat="${esc(g.jenis)}"><b>Pengurasan antrean terakhir gagal</b> (${esc(waktu)}): ${esc(g.judul)} — ${esc(g.pesan)} ${esc(g.langkah)}</span>`;
+  }
+  if (k.keterangan) {
+    const g = klasifikasiGalatNotif({ code: k.kode || '', message: k.keterangan }, 'notif.kuras');
+    const gabungan = /mati|nonaktif/i.test(k.keterangan) && /token/i.test(k.keterangan);
+    return `<span data-kuras="belum-siap" data-jenis-galat="${esc(g.jenis)}"><b>Pengurasan terakhir</b> (${esc(waktu)}): terkirim ${esc(k.dikirim)}, gagal ${esc(k.gagal)}. <b>${esc(g.judul)}.</b> ` +
+      (gabungan && g.jenis !== 'belum-dikonfigurasi' ? 'Gateway belum siap: saklar mati dan/atau token kosong. ' : '') +
+      `Keterangan server: ${esc(k.keterangan)}</span>`;
+  }
+  return `<span data-kuras="berhasil"><b>Pengurasan terakhir</b> (${esc(waktu)}): terkirim ${esc(k.dikirim)}, gagal ${esc(k.gagal)}.</span>`;
+}
+function panelKesiapanNotifHtml(k) {
+  const item = (kunci, label, nilai, siapTeks, belumTeks, detail) => `<div class="kesiapan-item" data-kesiapan="${kunci}" data-nilai="${nilai === null ? 'tidak-diketahui' : nilai ? 'siap' : 'belum'}">
+      <span class="kesiapan-label">${esc(label)}</span>
+      <span class="status-pil ${nilai === null ? 'st-menunggu' : nilai ? 'st-konfirmasi' : 'st-batal'}">${nilai === null ? 'Tidak diketahui' : nilai ? esc(siapTeks) : esc(belumTeks)}</span>
+      ${detail ? `<span class="kecil">${esc(detail)}</span>` : ''}</div>`;
+  const semuaSiap = [k.saklarAktif, k.tokenTerisi, k.nomorPetugasTerisi, k.triggerTerpasang].every(v => v === true);
+  return `<section class="kartu panel grup-atur" id="panel-kesiapan-notif"><div class="panel-kepala"><h2>Status Kesiapan Notifikasi WhatsApp</h2></div>
+    <div class="panel-isi" style="display:block">
+      ${k.galatStatus ? galatNotifKotak(k.galatStatus, false, 'notif.status') +
+        '<p class="catatan" style="margin-top:12px">Keadaan di bawah diturunkan dari matriks/pengaturan yang dapat dibaca; yang tidak dilaporkan backend ditandai Tidak diketahui.</p>' : ''}
+      <div class="kesiapan-kisi">
+        ${item('saklar', 'Saklar global', k.saklarAktif, 'Aktif', 'Mati', k.saklarAktif === false ? 'Pesan tidak diantrekan selama saklar mati.' : '')}
+        ${item('token', 'Token gateway', k.tokenTerisi, 'Terisi', 'Kosong', k.tokenTerisi ? 'Tersamar: ' + (k.tokenTersamar || '••••••') : 'Isi di panel Rahasia Gateway WhatsApp.')}
+        ${item('nomor-petugas', 'Nomor WhatsApp petugas', k.nomorPetugasTerisi, 'Terisi', 'Kosong', k.nomorPetugasTerisi ? 'Tujuan janji baru: ' + (k.nomorPetugasTersamar || 'tersamar') : 'Tanpa nomor ini, notifikasi janji baru ke petugas tidak terkirim.')}
+        ${item('trigger', 'Trigger pengurasan antrean', k.triggerTerpasang, 'Terpasang', 'Belum terpasang', k.triggerTerpasang === null ? 'Backend belum melaporkannya; periksa editor Apps Script.' : '')}
+        ${k.siapKirim === null ? '' : item('siap-kirim', 'Siap kirim (saklar + token)', k.siapKirim, 'Siap', 'Belum siap', 'Menurut backend; nomor petugas dan trigger tetap diperiksa terpisah di atas.')}
+      </div>
+      <h3 style="margin:18px 0 8px">Langkah belum selesai</h3>
+      ${k.langkah.length ? `<ol class="langkah-kesiapan">${k.langkah.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`
+        : semuaSiap ? '<p class="catatan">Semua langkah kesiapan terpenuhi menurut data terakhir. Gunakan Uji Kirim untuk membuktikan pengiriman sungguhan.</p>'
+        : '<p class="catatan">Belum ada langkah yang dilaporkan backend, tetapi kesiapan belum dapat dipastikan dari data yang tersedia.</p>'}
+      <div id="status-kuras-notif" style="margin-top:14px" aria-live="polite">${isiStatusKurasHtml()}</div>
+      <div class="deret" style="margin-top:12px"><button type="button" class="btn btn-garis btn-kecil" id="btn-kuras-notif">${ikon('segar')}Proses antrean sekarang</button>
+      <span class="kecil">Memproses antrean yang sudah ada (notif.kuras); bukan mengirim pesan uji baru.</span></div>
+      <div id="kuras-galat"></div>
+    </div></section>`;
+}
+let pendengarKurasTerpasang = false;
+function pasangPanelKesiapanNotif() {
+  if (!pendengarKurasTerpasang) {
+    pendengarKurasTerpasang = true;
+    document.addEventListener('sipankum:notif-kuras', () => {
+      const el = document.getElementById('status-kuras-notif');
+      if (el) el.innerHTML = isiStatusKurasHtml();
+    });
+  }
+  const b = $('#btn-kuras-notif');
+  if (b) b.onclick = async () => {
+    const wadah = $('#kuras-galat'); if (wadah) wadah.innerHTML = '';
+    try {
+      await sibuk(b, () => API.kurasSekarang());
+      const el = $('#status-kuras-notif'); if (el) el.innerHTML = isiStatusKurasHtml();
+    } catch (e) {
+      const el = $('#status-kuras-notif'); if (el) el.innerHTML = isiStatusKurasHtml();
+      if (wadah) wadah.innerHTML = galatNotifKotak(e, false, 'notif.kuras');
+    }
+  };
+}
+/* Uji kirim khusus ADMIN: hanya sesudah admin mengisi nomornya sendiri
+   dan mengonfirmasi. Tidak pernah terkirim otomatis. */
+let hasilUjiTerakhirHtml = '', nomorUjiTerakhir = '', keteranganAntreanHtml = '';
+function hasilUjiKirimHtml(data, nomor) {
+  const d = data && typeof data === 'object' ? data : {};
+  const antrean = d.antrean && typeof d.antrean === 'object' ? d.antrean : {};
+  const antrianId = d.antrianId || d.AntrianID || d.id || antrean.AntrianID || antrean.antrianId || '';
+  const status = d.status || d.Status || antrean.Status || '';
+  const tujuan = d.nomorTersamar || samarkanNomorWa(d.tujuan || d.Tujuan || antrean.Tujuan || nomor);
+  const keterangan = String(d.keterangan || d.pesan || d.message || '');
+  const log = String(d.log || d.respon || d.Respon || antrean.Respon || '');
+  const dikirim = d.dikirim !== undefined ? +d.dikirim : null;
+  const gagal = d.gagal !== undefined ? +d.gagal : null;
+  const bermasalah = d.ok === false || d.terkirim === false || (gagal !== null && gagal > 0) ||
+    /gagal|mati|kosong|belum|nonaktif/i.test(keterangan + ' ' + status);
+  const baris = [
+    tujuan ? 'Tujuan uji: ' + tujuan : '',
+    antrianId ? 'ID antrean: ' + antrianId : '',
+    status ? 'Status antrean: ' + status : '',
+    dikirim !== null ? 'Terkirim: ' + dikirim : '',
+    gagal !== null ? 'Gagal: ' + gagal : '',
+    keterangan ? 'Keterangan server: ' + keterangan : '',
+    log ? 'Log/respons gateway: ' + log.slice(0, 300).replace(/[A-Za-z0-9_-]{24,}/g, '[tersamar]') : ''
+  ].filter(Boolean);
+  return `<div class="${bermasalah ? 'peringatan-kotak' : 'sukses-kotak'}" role="status" data-hasil-uji="${bermasalah ? 'peringatan' : 'berhasil'}">
+    <b>${bermasalah ? 'Uji kirim belum terbukti terkirim.' : 'Uji kirim diterima server.'}</b>
+    ${baris.length ? `<ul class="hasil-uji-rinci">${baris.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    <span class="kecil">Periksa tabel antrean/log di menu Notifikasi WA. Status Terkirim hanya sah bila gateway mengonfirmasi; antrean saja belum berarti pesan sampai.</span></div>`;
+}
+function panelUjiKirimNotifHtml() {
+  return `<section class="kartu panel grup-atur" id="panel-uji-kirim"><div class="panel-kepala"><h2>Uji Kirim WhatsApp (khusus admin)</h2></div>
+    <div class="panel-isi" style="display:block">
+      <p class="catatan" style="margin:0 0 14px">Kirim satu pesan uji sungguhan hanya ke nomor yang Anda isi sendiri di bawah ini, sesudah konfirmasi. Tidak ada pengiriman otomatis dan nomor pemohon tidak dipakai untuk uji.</p>
+      <form id="form-uji-kirim" class="deret" novalidate>
+        <div class="field" style="margin:0;flex:1;min-width:240px"><label for="uji-nomor">Nomor WhatsApp uji Anda sendiri</label>
+          <input id="uji-nomor" type="tel" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" value="${esc(nomorUjiTerakhir)}">
+          <p class="bantu">Contoh format 08… atau +62…. Nomor tampil tersamar pada konfirmasi dan hasil.</p></div>
+        <button class="btn btn-hijau" id="btn-uji-kirim" style="align-self:end">Uji Kirim WhatsApp</button>
+      </form>
+      <div id="hasil-uji-kirim" aria-live="polite">${hasilUjiTerakhirHtml}</div>
+    </div></section>`;
+}
+function pasangUjiKirimNotif() {
+  const form = $('#form-uji-kirim');
+  if (!form) return;
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const nomor = $('#uji-nomor').value.trim();
+    const digit = nomor.replace(/\D/g, '');
+    const wadah = $('#hasil-uji-kirim');
+    if (!/^(\+?62|0)8\d{7,12}$/.test(nomor.replace(/[\s-]/g, '')) || digit.length < 9 || digit.length > 15) {
+      hasilUjiTerakhirHtml = `<div class="galat-kotak" role="alert" data-hasil-uji="nomor-tidak-valid"><b>Nomor uji belum valid.</b> Isi nomor WhatsApp Anda sendiri dengan format 08… atau +62…, lalu coba lagi. Belum ada pesan yang dikirim.</div>`;
+      wadah.innerHTML = hasilUjiTerakhirHtml;
+      $('#uji-nomor').focus();
+      return;
+    }
+    const setuju = await konfirmasi('Kirim pesan uji WhatsApp?',
+      'Satu pesan uji sungguhan akan dikirim lewat gateway ke nomor Anda ' + samarkanNomorWa(nomor) +
+      '. Lanjutkan hanya bila itu nomor Anda sendiri.', 'Ya, Kirim Uji', 'Tidak Jadi');
+    if (!setuju) {
+      hasilUjiTerakhirHtml = '<div class="peringatan-kotak" role="status" data-hasil-uji="dibatalkan"><b>Uji kirim dibatalkan.</b> Tidak ada pesan yang dikirim.</div>';
+      const w = $('#hasil-uji-kirim'); if (w) w.innerHTML = hasilUjiTerakhirHtml;
+      return;
+    }
+    nomorUjiTerakhir = nomor;
+    try {
+      const data = await sibuk($('#btn-uji-kirim'), () => API.panggil('notif.ujiKirim', { nomor }));
+      hasilUjiTerakhirHtml = hasilUjiKirimHtml(data, nomor);
+      const w = $('#hasil-uji-kirim'); if (w) w.innerHTML = hasilUjiTerakhirHtml;
+      toast('Uji kirim diproses server. Periksa hasil dan antrean/log.');
+      if (namaRute() === 'staf-notifikasi') rute(); // tabel antrean ikut segar; hasil uji dipertahankan
+    } catch (err) {
+      hasilUjiTerakhirHtml = galatNotifKotak(err, false, 'notif.ujiKirim')
+        .replace('class="galat-kotak"', 'class="galat-kotak" data-hasil-uji="gagal"');
+      const w = $('#hasil-uji-kirim'); if (w) w.innerHTML = hasilUjiTerakhirHtml;
+    }
+  };
+}
+/* Template khusus petugas: event JANJI_BARU_PETUGAS terpisah dari teks
+   pemohon; bentuk pesanPetugas pada event/top-level juga diterima. */
+const fieldPesanPetugas = e => ['pesanPetugas', 'templatePetugas', 'pesanUntukPetugas']
+  .find(k => e && typeof e[k] === 'string' && e[k].trim() !== '') || '';
+const eventKePetugas = e => !!e && (e.key === 'JANJI_BARU_PETUGAS' || /petugas/i.test(String(e.key || '') + ' ' + String(e.label || '')));
 let pemicuModal = null, selesaiKonfirmasi = null;
 function modal(judul, isiHtml, opsi) {
   opsi = opsi || {};
@@ -984,8 +1278,8 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.8.3">
-        <img src="./assets/hero-posbakum.webp?v=1.8.3" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.8.4">
+        <img src="./assets/hero-posbakum.webp?v=1.8.4" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -1753,7 +2047,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.8.3')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.8.4')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -1844,7 +2138,7 @@ function bacaForm(fields, asli) {
       : f.jenis === 'number' ? (el.value === '' ? '' : +el.value) : el.value.trim ? el.value.trim() : el.value; });
   return data;
 }
-function formModal(judul, fields, asli, simpan, ekstraHtml) {
+function formModal(judul, fields, asli, simpan, ekstraHtml, galatKhusus) {
   modal(judul, `<form id="form-modal">${fields.map(f => fieldHtml(f, (asli||{})[f.k])).join('')}${ekstraHtml || ''}
     <div id="modal-galat"></div>
     <div class="aksi"><button class="btn btn-hijau" id="m-simpan">Simpan</button>
@@ -1852,7 +2146,7 @@ function formModal(judul, fields, asli, simpan, ekstraHtml) {
   $('#form-modal').onsubmit = async e => {
     e.preventDefault();
     try { await sibuk($('#m-simpan'), () => simpan(bacaForm(fields, asli))); tutupModal(); toast('Tersimpan di server.'); rute(); }
-    catch (err) { $('#modal-galat').innerHTML = galatKotak(err, false); }
+    catch (err) { $('#modal-galat').innerHTML = galatKhusus ? galatKhusus(err) : galatKotak(err, false); }
   };
 }
 /* Panel daftar + tambah/ubah yang benar-benar memanggil API lewat cfg.simpan */
@@ -1867,7 +2161,7 @@ function panelCrud(cfg) {
       <tbody>${cfg.items.map((r,i) => `<tr>${cfg.kolom.map(k => `<td data-label="${esc(k[1])}">${k[2] ? k[2](r) : esc(r[k[0]] == null || r[k[0]] === '' ? '—' : r[k[0]])}</td>`).join('')}
         <td class="tanpa-label"><div class="deret">
         ${cfg.ubah === false ? '' : `<button class="btn btn-garis btn-kecil" data-ubah="${id}:${i}">Ubah</button>`}
-        ${(cfg.aksi || []).map((a,j) => `<button class="btn ${a.merah?'btn-merah':'btn-garis'} btn-kecil" data-aksi-baris="${id}:${j}:${i}">${esc(a.label)}</button>`).join('')}
+        ${(cfg.aksi || []).map((a,j) => (!a.tampil || a.tampil(r)) ? `<button class="btn ${a.merah?'btn-merah':'btn-garis'} btn-kecil" data-aksi-baris="${id}:${j}:${i}">${esc(a.label)}</button>` : '').join('')}
         </div></td></tr>`).join('')}</tbody></table></div>`
       : `<p class="catatan">Belum ada data pada daftar ini. ${cfg.tambah === false ? '' : 'Gunakan tombol Tambah.'}</p>`}
   </section>`;
@@ -1875,10 +2169,10 @@ function panelCrud(cfg) {
 function pasangCrud(daftarCfg) {
   daftarCfg.forEach(cfg => {
     const t = $(`[data-tambah="${cfg.id}"]`);
-    if (t) t.onclick = () => formModal('Tambah ' + cfg.judul, cfg.fields, cfg.bawaan || {}, d => cfg.simpan(d, null));
+    if (t) t.onclick = () => formModal('Tambah ' + cfg.judul, cfg.fields, cfg.bawaan || {}, d => cfg.simpan(d, null), '', cfg.galatKhusus);
     $$(`[data-ubah^="${cfg.id}:"]`).forEach(b => b.onclick = () => {
       const r = cfg.items[+b.dataset.ubah.split(':')[1]];
-      formModal('Ubah ' + cfg.judul, cfg.fields, r, d => cfg.simpan(d, r));
+      formModal('Ubah ' + cfg.judul, cfg.fields, r, d => cfg.simpan(d, r), '', cfg.galatKhusus);
     });
     $$(`[data-aksi-baris^="${cfg.id}:"]`).forEach(b => b.onclick = () => {
       const [, j, i] = b.dataset.aksiBaris.split(':'); cfg.aksi[+j].jalan(cfg.items[+i], b);
@@ -2301,7 +2595,7 @@ function pasangPanelStrukturGambar(mentah) {
   };
   segarkanKontrol(); renderPratinjau();
 }
-/* Panel Profil Petugas khusus ADMIN (v1.8.3): daftar petugas dengan foto,
+/* Panel Profil Petugas khusus ADMIN (v1.8.4): daftar petugas dengan foto,
    tambah/ubah nama-jabatan-kelompok-keterangan-urutan-status, unggah/ganti/
    hapus foto profil, dan hapus petugas. Bukan CRUD generik; admin tidak
    lagi mengisi ID foto Drive manual. */
@@ -2750,20 +3044,30 @@ async function stafProfil() {
 
 async function stafCrm() {
   const F = stafCrm._f || (stafCrm._f = { q:'' });
-  const d = await API.panggil('crm.list', { q: F.q });
+  let d;
+  try { d = await API.panggil('crm.list', { q: F.q }); }
+  catch (e) {
+    $('#app').innerHTML = kerangkaStaf('crm','CRM Kontak','Kontak dan riwayat interaksi layanan, tanpa blast.',
+      `<div class="isi-pad">${galatNotifKotak(e, true, 'crm.list')}</div>`);
+    pasangKeluar(); return;
+  }
   const cfg = { id:'crm', judul:'Kontak Layanan', items:d.items || [],
-    catatan:'Kontak hanya untuk keperluan permohonan mereka. Tidak ada blast/pesan massal; opt-out dihormati.',
+    catatan:'Kontak hanya untuk keperluan permohonan mereka. Tidak ada blast/pesan massal. Opt-out di sini adalah opt-out promosi/manual: menghentikan pesan promosi dan hubungi-manual di luar permohonan, tetapi TIDAK menghentikan notifikasi transaksional janji penting (janji diterima, terkonfirmasi, perubahan jadwal, pembatalan) — notifikasi janji penting itu tetap berjalan selama saklar notifikasi aktif.',
     kolom: [['Nama','Nama',r=>'<b>'+esc(r.Nama||'—')+'</b>'],['NoWA','WhatsApp'],['Email','Email'],
       ['Segmen','Segmen'],['Sumber','Sumber'],['Tag','Tag'],
-      ['OptOut','Opt-out',r=>r.OptOut==='YA'?'<span class="status-pil st-menunggu">Opt-out</span>':'—'],
+      ['OptOut','Opt-out promosi',r=>r.OptOut==='YA'?'<span class="status-pil st-menunggu">Opt-out promosi/manual</span>':'—'],
       ['StatusPromosi','Promosi',r=>r.StatusPromosi==='YA'?'Ya (persetujuan terpisah)':'Tidak'],
       ['TerakhirDihubungi','Terakhir dihubungi',r=>waktuTampil(r.TerakhirDihubungi)]],
     fields: [ {k:'Nama',label:'Nama',wajib:true},{k:'NoWA',label:'Nomor WhatsApp'},
       {k:'Email',label:'Email'},{k:'Segmen',label:'Segmen (mis. Pemohon janji)'},{k:'Tag',label:'Tag'},
-      {k:'OptOut',label:'Opt-out (tidak mau dihubungi di luar permohonannya)',jenis:'select',opsi:[['TIDAK','Tidak'],['YA','Ya — opt-out']]},
-      {k:'StatusPromosi',label:'Persetujuan promosi terpisah (janji bukan promosi; tidak ada blast v1)',jenis:'select',opsi:[['TIDAK','Tidak'],['YA','Ya, tercatat terpisah']]},
+      {k:'OptOut',label:'Opt-out promosi/manual (tidak mau dihubungi di luar permohonannya)',jenis:'select',
+        opsi:[['TIDAK','Tidak'],['YA','Ya — berhenti promosi/manual']],
+        bantu:'Opt-out menghentikan pesan promosi/manual. Notifikasi transaksional janji penting tetap berjalan selama saklar notifikasi aktif.'},
+      {k:'StatusPromosi',label:'Persetujuan promosi terpisah (janji bukan promosi; tidak ada blast)',jenis:'select',opsi:[['TIDAK','Tidak'],['YA','Ya, tercatat terpisah']],
+        bantu:'Persetujuan janji temu bukan persetujuan promosi. Opt-out promosi/manual mengalahkan persetujuan promosi.'},
       {k:'Catatan',label:'Catatan operasional singkat (tanpa uraian perkara)',jenis:'textarea'} ],
     simpan: data => API.panggil('crm.simpan', { data }),
+    galatKhusus: e => galatNotifKotak(e, false, 'crm.simpan'),
     aksi: [{ label:'Interaksi', jalan: r => interaksiCrm(r) }] };
   $('#app').innerHTML = kerangkaStaf('crm','CRM Kontak','Kontak dan riwayat interaksi layanan, tanpa blast.', `
     <div class="isi-pad"><form class="kartu" id="form-crm-cari" style="padding:16px;display:flex;gap:12px;flex-wrap:wrap">
@@ -2776,7 +3080,7 @@ async function interaksiCrm(kontak) {
   modal('Interaksi — ' + (kontak.Nama || ''), '<div class="memuat"><div class="spin"></div>Memuat…</div>');
   let d;
   try { d = await API.panggil('crm.interaksiList', { kontakId: kontak.KontakID }); }
-  catch (e) { modal('Interaksi', galatKotak(e, false)); return; }
+  catch (e) { modal('Interaksi', galatNotifKotak(e, false, 'crm.interaksiList')); return; }
   modal('Interaksi — ' + (kontak.Nama || ''), `
     ${(d.items||[]).length ? `<ol class="garis-waktu">${d.items.map(i => `<li class="beres"><span class="simpul">${ikon('chat')}</span>
       <div><b>${esc([i.Kanal,i.Arah].filter(Boolean).join(' · ') || 'Interaksi')}</b><span>${waktuTampil(i.Tanggal)}${i.Oleh ? ' · ' + esc(i.Oleh) : ''}<br>${esc(i.Ringkasan || '')}</span></div></li>`).join('')}</ol>`
@@ -2793,7 +3097,7 @@ async function interaksiCrm(kontak) {
     try { await sibuk($('#i-simpan'), () => API.panggil('crm.interaksiSimpan',
       { data: { KontakID: kontak.KontakID, Kanal: $('#f-Kanal').value, Arah: $('#f-Arah').value, Ringkasan: $('#f-Ringkasan').value.trim() } }));
       toast('Interaksi tercatat.'); interaksiCrm(kontak);
-    } catch (err) { $('#modal-galat').innerHTML = galatKotak(err, false); }
+    } catch (err) { $('#modal-galat').innerHTML = galatNotifKotak(err, false, 'crm.interaksiSimpan'); }
   };
 }
 function normalisasiAgregat(x) {
@@ -2847,19 +3151,42 @@ async function stafStatistik() {
   };
 }
 async function stafNotifikasi() {
-  const d = await API.panggil('notif.list', {});
+  let d;
+  try { d = await API.panggil('notif.list', {}); }
+  catch (e) {
+    $('#app').innerHTML = kerangkaStaf('notifikasi','Notifikasi WhatsApp','Antrean pengiriman di luar transaksi janji.',
+      `<div class="isi-pad">${galatNotifKotak(e, true, 'notif.list')}</div>`);
+    pasangKeluar(); return;
+  }
+  const kesiapan = await ambilKesiapanNotif(null, null);
+  const pilAntrean = r => {
+    const st = String(r.Status || '—');
+    const kelas = st === 'Terkirim' ? 'st-konfirmasi' : st === 'Gagal' ? 'st-batal' : 'st-menunggu';
+    return `<span class="status-pil ${kelas}">${esc(st)}</span>`;
+  };
   const cfg = { id:'notif', judul:'Antrean Notifikasi WhatsApp', items:d.items || [], tambah:false, ubah:false,
-    catatan:'Janji tetap tersimpan bila gateway mati. Tujuan ditampilkan tersamar oleh server; saklar dan matriks pesan ada di Pengaturan.',
-    kolom: [['Event','Kejadian'],['Tujuan','Tujuan'],['NamaPenerima','Penerima'],['Status','Status'],
+    catatan:'Janji tetap tersimpan bila gateway mati. Tujuan ditampilkan tersamar oleh server; saklar, token, dan matriks pesan ada di Pengaturan. Tombol Coba lagi hanya untuk baris Gagal/Antri — baris Terkirim tidak dikirim ulang.',
+    kolom: [['Event','Kejadian'],['Tujuan','Tujuan'],['NamaPenerima','Penerima'],['Status','Status',pilAntrean],
       ['Percobaan','Percobaan'],['DibuatPada','Dibuat',r=>waktuTampil(r.DibuatPada)],
       ['DikirimPada','Dikirim',r=>waktuTampil(r.DikirimPada)],['Respon','Respons']],
     fields: [],
-    aksi: [{ label:'Coba lagi', jalan: async (r,b) => {
-      try { await sibuk(b, () => API.panggil('notif.cobaLagi', { antrianId: r.AntrianID })); toast('Diantrekan ulang.'); rute(); }
-      catch (e) { toast(e.message, true); } } }] };
+    aksi: [{ label:'Coba lagi',
+      tampil: r => ['Gagal','Antri'].includes(String(r.Status || '')),
+      jalan: async (r,b) => {
+        try {
+          const hasil = await sibuk(b, () => API.panggil('notif.cobaLagi', { antrianId: r.AntrianID }));
+          const ket = String((hasil && hasil.keterangan) || 'Notifikasi diantrekan untuk dikirim ulang.');
+          keteranganAntreanHtml = `<div class="${/belum dapat dikirim|belum dikonfigurasi|masih mati|belum diisi/i.test(ket) ? 'peringatan-kotak' : 'sukses-kotak'}" role="status" data-coba-lagi="hasil"><b>Coba lagi:</b> ${esc(ket)}</div>`;
+          toast('Diantrekan ulang.'); rute();
+        }
+        catch (e) {
+          const wadah = $('#notif-galat');
+          if (wadah) wadah.innerHTML = galatNotifKotak(e, false, 'notif.cobaLagi');
+          toast(klasifikasiGalatNotif(e, 'notif.cobaLagi').judul + '. Lihat keterangan di panel.', true);
+        } } }] };
   $('#app').innerHTML = kerangkaStaf('notifikasi','Notifikasi WhatsApp','Antrean pengiriman di luar transaksi janji.',
-    `<div class="isi-pad">${panelCrud(cfg)}</div>`);
-  pasangKeluar(); pasangCrud([cfg]);
+    `<div class="isi-pad"><div id="notif-galat">${keteranganAntreanHtml}</div>${panelKesiapanNotifHtml(kesiapan)}${panelUjiKirimNotifHtml()}${panelCrud(cfg)}</div>`);
+  pasangKeluar(); pasangCrud([cfg]); pasangPanelKesiapanNotif(); pasangUjiKirimNotif();
 }
 async function stafPengguna() {
   const d = await API.panggil('pengguna.list', {});
@@ -2898,20 +3225,38 @@ const GRUP_PENGATURAN = [
     ['TEKS_PERSETUJUAN','Teks persetujuan privasi','textarea'],['VERSI_PERSETUJUAN','Versi persetujuan']]],
   ['Kontak & WhatsApp', [
     ['WA_LAYANAN_NOMOR','Nomor WhatsApp layanan'],['WA_PESAN_PEMBUKA','Pesan pembuka WhatsApp','textarea'],
+    ['WA_PETUGAS_NOMOR','Nomor WhatsApp petugas (tujuan notifikasi janji baru ke petugas)'],
     ['KONTAK_ALAMAT','Alamat','textarea'],['KONTAK_TELEPON','Telepon'],['KONTAK_EMAIL','Email'],
     ['KONTAK_PETA_URL','URL peta','penuh']]]];
 async function stafPengaturan() {
-  const [d, matriks] = await Promise.all([API.panggil('pengaturan.get', {}), API.panggil('notif.matriks', {})]);
+  const [hasilPengaturan, hasilMatriks] = await Promise.allSettled(
+    [API.panggil('pengaturan.get', {}), API.panggil('notif.matriks', {})]);
+  if (hasilPengaturan.status === 'rejected') {
+    $('#app').innerHTML = kerangkaStaf('pengaturan','Pengaturan','Teks dan nilai operasional diubah di sini, bukan di kode.',
+      `<div class="isi-pad">${galatNotifKotak(hasilPengaturan.reason, true, 'pengaturan.get')}</div>`);
+    pasangKeluar(); return;
+  }
+  const d = hasilPengaturan.value;
+  const matriks = hasilMatriks.status === 'fulfilled' ? hasilMatriks.value : { globalAktif: false, events: [] };
+  const galatMatriks = hasilMatriks.status === 'rejected' ? hasilMatriks.reason : null;
   const settings = d.settings || {};
   /* HEADER_JSON dan LOGO_URL diatur di Pengaturan Header, KARTU_BERANDA_JSON
      di Pengaturan Kartu Beranda, dan STRUKTUR_GAMBAR_JSON lewat panel gambar
      Struktur Organisasi — bukan di sini; semuanya dikenal agar tidak muncul
      lagi sebagai pengaturan ekstra. */
+  /* NOTIF_WA_AKTIF diatur saklar global matriks dan NOTIF_MATRIKS_JSON
+     lewat form matriks — keduanya dikenal agar tidak tampil ganda
+     sebagai field mentah 0/1 di pengaturan ekstra. */
   const dikenal = new Set(GRUP_PENGATURAN.flatMap(g => g[1].map(f => f[0]))
-    .concat(['KARTU_BERANDA_JSON', 'HEADER_JSON', 'LOGO_URL', 'STRUKTUR_GAMBAR_JSON']));
+    .concat(['KARTU_BERANDA_JSON', 'HEADER_JSON', 'LOGO_URL', 'STRUKTUR_GAMBAR_JSON',
+      'NOTIF_WA_AKTIF', 'NOTIF_MATRIKS_JSON']));
   const ekstra = Object.keys(settings).filter(k => !dikenal.has(k));
   const grup = ekstra.length ? GRUP_PENGATURAN.concat([['Pengaturan Lain dari Server', ekstra.map(k => [k, k])]]) : GRUP_PENGATURAN;
   const rahasia = (d.rahasia || {}).FONNTE_TOKEN || {};
+  const kesiapan = await ambilKesiapanNotif(galatMatriks ? null : matriks, d);
+  const eventsMatriks = matriks.events || [];
+  const fieldPetugasAtas = fieldPesanPetugas(matriks);
+  const adaTemplatePetugas = eventsMatriks.some(e => eventKePetugas(e) || fieldPesanPetugas(e)) || !!fieldPetugasAtas;
   const fieldSet = ([k, label, jenis]) => fieldHtml(
     { k, label, jenis: jenis === 'penuh' ? 'text' : jenis, penuh: jenis === 'penuh' || jenis === 'textarea' }, settings[k]);
   $('#app').innerHTML = kerangkaStaf('pengaturan','Pengaturan','Teks dan nilai operasional diubah di sini, bukan di kode. Kosongkan syarat/kontak yang belum dikonfirmasi agar tidak tampil ke publik.', `
@@ -2934,21 +3279,35 @@ async function stafPengaturan() {
             <button class="btn btn-hijau" id="r-simpan" style="align-self:end">Simpan token</button>
           </form><div id="rahasia-galat"></div>
         </div></section>
+      ${panelKesiapanNotifHtml(kesiapan)}
+      ${panelUjiKirimNotifHtml()}
       <section class="kartu panel grup-atur"><div class="panel-kepala"><h2>Matriks Notifikasi WhatsApp</h2></div>
         <div class="panel-isi" style="display:block">
+          ${galatMatriks ? galatNotifKotak(galatMatriks, true, 'notif.matriks') : `
+          <p class="catatan" style="margin:0 0 14px">Template ke <b>pemohon</b> dan template khusus ke <b>petugas</b> terpisah. Kejadian <b>Janji baru (ke petugas)</b> memakai teks petugasnya sendiri dan dikirim ke nomor WhatsApp petugas — mengubah teks pemohon tidak mengubah teks petugas, begitu pula sebaliknya.</p>
+          ${adaTemplatePetugas ? '' : `<div class="peringatan-kotak" role="alert" data-template-petugas="belum-tersedia"><b>Template khusus petugas belum tersedia dari backend.</b> Matriks yang diterima tidak memuat kejadian janji baru ke petugas maupun field template petugas, jadi belum ada teks petugas yang dapat diubah/disimpan di sini. Perbarui backend, lalu muat ulang halaman ini.</div>`}
           <form id="form-matriks">
             <label class="saklar" style="margin-bottom:16px"><input type="checkbox" id="m-global" ${matriks.globalAktif ? 'checked' : ''}>Notifikasi WhatsApp aktif (saklar global)</label>
-            ${(matriks.events || []).map((e,i) => `<div class="kartu" style="padding:16px;margin-bottom:12px">
-              <label class="saklar"><input type="checkbox" data-ev-aktif="${i}" ${e.aktif ? 'checked' : ''}>${esc(e.label || e.key)} <span class="kode kecil">${esc(e.key)}</span></label>
-              <div class="field" style="margin:12px 0 0"><label for="ev-pesan-${i}">Template pesan</label>
+            ${eventsMatriks.map((e,i) => { const kePetugas = eventKePetugas(e); const fp = fieldPesanPetugas(e); return `<div class="kartu" style="padding:16px;margin-bottom:12px" data-event="${esc(e.key)}" data-tujuan="${kePetugas ? 'petugas' : 'pemohon'}">
+              <label class="saklar"><input type="checkbox" data-ev-aktif="${i}" ${e.aktif ? 'checked' : ''}>${esc(e.label || e.key)} <span class="kode kecil">${esc(e.key)}</span>
+              <span class="status-pil ${kePetugas ? 'st-jadwal' : 'st-konfirmasi'}">${kePetugas ? 'Ke petugas' : 'Ke pemohon'}</span></label>
+              ${kePetugas && fp ? '' : `<div class="field" style="margin:12px 0 0"><label for="ev-pesan-${i}">${kePetugas ? 'Template pesan khusus petugas (janji baru)' : 'Template pesan ke pemohon'}</label>
               <textarea id="ev-pesan-${i}">${esc(e.pesan || '')}</textarea>
-              <p class="bantu">Tanpa ringkasan kebutuhan, catatan internal, atau data sensitif.</p></div></div>`).join('')}
+              <p class="bantu">${kePetugas ? 'Teks ini hanya untuk petugas, terpisah dari teks pemohon. ' : ''}Tanpa ringkasan kebutuhan, catatan internal, atau data sensitif.</p></div>`}
+              ${fp ? `<div class="field" style="margin:12px 0 0"><label for="ev-pesan-petugas-${i}">Template pesan khusus petugas (janji baru)</label>
+              <textarea id="ev-pesan-petugas-${i}">${esc(e[fp] || '')}</textarea>
+              <p class="bantu">Teks petugas terpisah dari teks pemohon di atas. Tanpa ringkasan kebutuhan, catatan internal, atau data sensitif.</p></div>` : ''}
+            </div>`; }).join('')}
+            ${fieldPetugasAtas ? `<div class="kartu" style="padding:16px;margin-bottom:12px" data-tujuan="petugas">
+              <div class="field" style="margin:0"><label for="m-template-petugas">Template pesan khusus petugas (janji baru)</label>
+              <textarea id="m-template-petugas">${esc(matriks[fieldPetugasAtas] || '')}</textarea>
+              <p class="bantu">Teks petugas terpisah dari semua teks pemohon. Tanpa ringkasan kebutuhan, catatan internal, atau data sensitif.</p></div></div>` : ''}
             <div id="matriks-galat"></div>
             <button class="btn btn-hijau" id="m-simpan-matriks">Simpan matriks notifikasi</button>
-          </form>
+          </form>`}
         </div></section>
     </div>`);
-  pasangKeluar();
+  pasangKeluar(); pasangPanelKesiapanNotif(); pasangUjiKirimNotif();
   $('#form-pengaturan').onsubmit = async e => {
     e.preventDefault();
     const baru = {};
@@ -2958,30 +3317,44 @@ async function stafPengaturan() {
     }));
     try { await sibuk($('#p-simpan'), () => API.panggil('pengaturan.simpan', { settings: baru }));
       toast('Pengaturan tersimpan di server.'); rute();
-    } catch (err) { $('#pengaturan-galat').innerHTML = galatKotak(err, false); }
+    } catch (err) { $('#pengaturan-galat').innerHTML = galatNotifKotak(err, false, 'pengaturan.simpan'); }
   };
   $('#btn-segar-cache').onclick = async e => {
     try { await sibuk(e.currentTarget, () => API.panggil('sistem.segarkanCache', {}));
       API.kosongkanCachePublik(); S.boot = await API.panggil('publik.boot', {}, { segar:true });
       toast('Cache server disegarkan.'); rute();
-    } catch (err) { toast(err.message, true); }
+    } catch (err) { toast(klasifikasiGalatNotif(err, 'sistem.segarkanCache').judul + ': ' + (err.message || ''), true); }
   };
   $('#form-rahasia').onsubmit = async e => {
     e.preventDefault();
     const v = $('#r-fonnte').value.trim();
-    if (!v) return toast('Token kosong berarti tidak berubah.', true);
+    if (!v) {
+      $('#rahasia-galat').innerHTML = galatNotifKotak(
+        new Error('Token kosong: tidak ada token baru yang disimpan, token lama (bila ada) tidak berubah.'), false, 'rahasia.simpan');
+      return toast('Token kosong berarti tidak berubah.', true);
+    }
     try { await sibuk($('#r-simpan'), () => API.panggil('rahasia.simpan', { rahasia: { FONNTE_TOKEN: v } }));
       toast('Token tersimpan tersamar di backend.'); rute();
-    } catch (err) { $('#rahasia-galat').innerHTML = galatKotak(err, false); }
+    } catch (err) { $('#rahasia-galat').innerHTML = galatNotifKotak(err, false, 'rahasia.simpan'); }
   };
-  $('#form-matriks').onsubmit = async e => {
+  if ($('#form-matriks')) $('#form-matriks').onsubmit = async e => {
     e.preventDefault();
-    const events = (matriks.events || []).map((ev,i) => ({ key: ev.key,
-      aktif: $(`[data-ev-aktif="${i}"]`).checked, pesan: $('#ev-pesan-' + i).value }));
-    try { await sibuk($('#m-simpan-matriks'), () => API.panggil('notif.simpanMatriks',
-      { globalAktif: $('#m-global').checked, events }));
-      toast('Matriks notifikasi tersimpan.'); rute();
-    } catch (err) { $('#matriks-galat').innerHTML = galatKotak(err, false); }
+    const events = eventsMatriks.map((ev,i) => {
+      const fp = fieldPesanPetugas(ev);
+      const teksPetugas = fp && $('#ev-pesan-petugas-' + i) ? $('#ev-pesan-petugas-' + i).value : null;
+      const keluar = { key: ev.key, aktif: $(`[data-ev-aktif="${i}"]`).checked,
+        pesan: eventKePetugas(ev) && teksPetugas !== null ? teksPetugas
+          : $('#ev-pesan-' + i) ? $('#ev-pesan-' + i).value : (teksPetugas || '') };
+      if (fp && teksPetugas !== null) keluar[fp] = teksPetugas;
+      return keluar;
+    });
+    const muatan = { globalAktif: $('#m-global').checked, events };
+    if (fieldPetugasAtas && $('#m-template-petugas')) muatan[fieldPetugasAtas] = $('#m-template-petugas').value;
+    try { const hasil = await sibuk($('#m-simpan-matriks'), () => API.panggil('notif.simpanMatriks', muatan));
+      if (hasil && hasil.peringatan) toast('Matriks tersimpan, tetapi: ' + hasil.peringatan, true);
+      else toast('Matriks notifikasi tersimpan.');
+      rute();
+    } catch (err) { $('#matriks-galat').innerHTML = galatNotifKotak(err, false, 'notif.simpanMatriks'); }
   };
 }
 /* Pengaturan Kartu Beranda (khusus ADMIN): teks empat kartu beranda
@@ -3330,8 +3703,8 @@ function dataHalaman(nama) {
     'staf-profil': [['profil.listStaf', {}]],
     'staf-crm': [['crm.list', { q: (stafCrm._f || {}).q || '' }]],
     'staf-statistik': stafStatistik._f ? [['statistik.data', stafStatistik._f]] : [],
-    'staf-notifikasi': [['notif.list', {}]], 'staf-pengguna': [['pengguna.list', {}]],
-    'staf-pengaturan': [['pengaturan.get', {}], ['notif.matriks', {}]],
+    'staf-notifikasi': [['notif.list', {}], ['notif.status', {}]], 'staf-pengguna': [['pengguna.list', {}]],
+    'staf-pengaturan': [['pengaturan.get', {}], ['notif.matriks', {}], ['notif.status', {}]],
     'staf-kartu': [['pengaturan.get', {}]],
     'staf-header': [['pengaturan.get', {}]],
     'staf-audit': [['audit.list', stafAudit._f || { halaman:1, perHalaman:30 }]] };
