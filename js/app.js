@@ -1,4 +1,6 @@
-/* SIPANKUM Modern v1.7.1 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+/* SIPANKUM Modern v1.8.0 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+   v1.8.0: foto profil petugas diatur admin (upload/ganti/hapus) dan tampil
+   besar di halaman publik Profil Petugas beserta nama dan jabatan.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
    payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
@@ -137,7 +139,7 @@ function waktuTampil(t) {
   return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(':', '.') + ' WIB';
 }
 const ukuranTampil = b => { b = +b || 0; return !b ? '' : b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB'; };
-/* Gambar Struktur Organisasi (v1.7.1): admin cukup mengunggah satu gambar
+/* Gambar Struktur Organisasi (v1.8.0): admin cukup mengunggah satu gambar
    lewat struktur.gambarUpload/gambarSimpan/gambarHapus. Data struktur lama
    tidak dihapus dan tetap jadi cadangan publik bila gambar belum ada atau
    sesudah gambar dihapus. URL gambar server hanya diterima http/https.
@@ -297,7 +299,9 @@ function pasangGambarStruktur(akar) {
 }
 document.addEventListener('error', e => {
   const t = e && e.target;
-  if (t && t.matches && t.matches('img[data-gambar-struktur]')) gambarStrukturGagal(t, e);
+  if (!t || !t.matches) return;
+  if (t.matches('img[data-gambar-struktur]')) gambarStrukturGagal(t, e);
+  if (t.matches('img[data-foto-profil]')) fotoProfilGagal(t, e);
 }, true);
 /* Validasi klien sebelum upload: ekstensi + mime harus sejalan, maks 5 MB.
    Server tetap memeriksa ulang; ini hanya agar admin cepat tahu salahnya. */
@@ -315,6 +319,124 @@ function validasiBerkasStruktur(berkas) {
   if (berkas.size > BATAS_GAMBAR_STRUKTUR.ukuran)
     return { galat: 'Berkas melebihi 5 MB. Kecilkan gambarnya, lalu coba lagi.' };
   return { mime };
+}
+/* ---------- Foto profil petugas (v1.8.0) ----------
+   Kontrak backend: publik.konten.profil hanya AKTIF urut Urutan dengan
+   ProfilID, NamaTampil, Jabatan, Kelompok, KeteranganTampil, Urutan,
+   FotoUrl (lh3 langsung), FotoCadanganUrl (thumbnail), FotoPenuhUrl.
+   profil.listStaf (ADMIN) mengirim profil yang sama + Status.
+   Foto gagal dimuat: coba FotoCadanganUrl sekali, lalu inisial nama —
+   nama dan jabatan tetap tampil. URL foto hanya diterima http/https. */
+const BATAS_FOTO_PROFIL = 5 * 1024 * 1024;
+const validasiBerkasFotoProfil = validasiBerkasStruktur; // JPG/PNG/WebP maks 5 MB
+function inisialProfil(nama) {
+  const kata = String(nama == null ? '' : nama).trim().split(/\s+/).filter(Boolean);
+  if (!kata.length) return '?';
+  return kata.slice(0, 2).map(k => k.charAt(0).toUpperCase()).join('');
+}
+const statusProfilAktif = p => {
+  const s = String((p && p.Status) == null ? '' : p.Status).trim();
+  return s === '' || /^(AKTIF|1|YA|TRUE|ON)$/i.test(s);
+};
+function labelStatusProfil(p) {
+  const s = String((p && p.Status) == null ? '' : p.Status).trim().toUpperCase();
+  if (s === 'AKTIF' || s === '1' || s === 'YA' || s === 'TRUE' || s === 'ON') return 'Aktif';
+  if (s === 'DRAF') return 'Draf';
+  return 'Nonaktif';
+}
+/* Sortir aman: Urutan angka menaik (kosong/rusak di belakang), seri
+   diurutkan nama. hanyaAktif untuk publik (backend sudah menyaring,
+   ini jaring pengaman bila Status ikut terkirim). */
+function urutProfil(daftar, hanyaAktif) {
+  const nilaiUrutan = p => {
+    if (!p || p.Urutan == null || String(p.Urutan).trim() === '') return 999999;
+    const n = Number(p.Urutan);
+    return Number.isFinite(n) ? n : 999999;
+  };
+  return (Array.isArray(daftar) ? daftar : [])
+    .filter(p => p && typeof p === 'object' && (!hanyaAktif || statusProfilAktif(p)))
+    .slice()
+    .sort((a, b) => (nilaiUrutan(a) - nilaiUrutan(b)) ||
+      String(a.NamaTampil || '').localeCompare(String(b.NamaTampil || ''), 'id'));
+}
+/* Wadah foto profil: img (bila ada URL aman) + inisial cadangan.
+   opsi.tautanPenuh: img dibungkus tautan FotoPenuhUrl tab baru (publik).
+   opsi.alt: teks alternatif; kosong berarti dekoratif di samping nama. */
+function htmlFotoProfil(p, kelasWadah, opsi) {
+  opsi = opsi || {};
+  const nama = String((p && p.NamaTampil) || '').trim();
+  const utama = urlGambarAman(p && p.FotoUrl);
+  const cadangan = urlGambarAman(p && p.FotoCadanganUrl);
+  const sumber = utama || cadangan;
+  const cadanganLain = sumber && cadangan && cadangan !== sumber ? cadangan : '';
+  const inisial = `<div class="profil-foto-inisial" ${sumber ? 'hidden ' : ''}aria-hidden="true"><span>${esc(inisialProfil(nama))}</span></div>`;
+  if (!sumber) return `<div class="profil-foto-wadah ${esc(kelasWadah || '')}">${inisial}</div>`;
+  const img = `<img class="profil-foto" data-foto-profil${cadanganLain ? ` data-url-cadangan="${esc(cadanganLain)}"` : ''} src="${esc(sumber)}" alt="${esc(opsi.alt != null ? opsi.alt : 'Foto ' + (nama || 'petugas POSBAKUM'))}" loading="lazy" decoding="async" onerror="fotoProfilGagal(this,event)">`;
+  const penuh = opsi.tautanPenuh ? urlGambarAman(p && p.FotoPenuhUrl) : '';
+  const isi = penuh
+    ? `<a class="profil-foto-tautan" href="${esc(penuh)}" target="_blank" rel="noopener noreferrer" aria-label="Buka foto ${esc(nama || 'petugas')} ukuran penuh di tab baru">${img}</a>`
+    : img;
+  return `<div class="profil-foto-wadah ${esc(kelasWadah || '')}">${isi}${inisial}</div>`;
+}
+/* Kegagalan muat dua tahap seperti gambar struktur: error pertama
+   mencoba FotoCadanganUrl, berikutnya inisial ditampilkan. Peristiwa
+   yang sama hanya diproses sekali (onerror inline + capture dokumen). */
+function fotoProfilGagal(img, peristiwa) {
+  if (!img) return;
+  if (peristiwa) {
+    if (img._fpPeristiwaTerakhir === peristiwa) return;
+    img._fpPeristiwaTerakhir = peristiwa;
+  }
+  const wadah = img.closest ? img.closest('.profil-foto-wadah') : null;
+  if (wadah && wadah.classList.contains('gagal')) return;
+  const data = img.dataset || {};
+  const cadangan = data.urlCadangan ||
+    (img.getAttribute ? img.getAttribute('data-url-cadangan') : '') || '';
+  const srcKini = (img.getAttribute ? img.getAttribute('src') : '') || img.src || '';
+  if (cadangan && cadangan !== srcKini && !data.fpCadanganDicoba) {
+    data.fpCadanganDicoba = '1';
+    if (img.setAttribute) img.setAttribute('src', cadangan);
+    img.src = cadangan;
+    return;
+  }
+  img.hidden = true;
+  const tautan = img.closest ? img.closest('.profil-foto-tautan') : null;
+  if (tautan) tautan.hidden = true;
+  if (wadah) {
+    wadah.classList.add('gagal');
+    const inisial = wadah.querySelector('.profil-foto-inisial');
+    if (inisial) inisial.hidden = false;
+  }
+}
+function pasangFotoProfil(akar) {
+  $$('img[data-foto-profil]', akar || document).forEach(img => {
+    if (!img.dataset.fpTerpasang) {
+      img.dataset.fpTerpasang = '1';
+      img.addEventListener('error', e => fotoProfilGagal(img, e));
+    }
+    if (img.complete && img.naturalWidth === 0 && img.getAttribute('src'))
+      fotoProfilGagal(img);
+  });
+}
+/* Respons simpan/upload/hapus foto: profil terbaru dapat berbentuk
+   {profil:{...}}, {item:{...}}, atau objek profil datar. ID dapat di
+   profil.ProfilID / ProfilID / profilId / id. Semua dibaca defensif. */
+function profilDariRespons(hasil) {
+  if (!hasil || typeof hasil !== 'object') return null;
+  const kandidat = [hasil.profil, hasil.item, hasil.data && hasil.data.profil, hasil];
+  for (const k of kandidat) {
+    if (k && typeof k === 'object' && !Array.isArray(k) &&
+        (k.ProfilID != null || k.NamaTampil != null || k.FotoUrl != null)) return k;
+  }
+  return null;
+}
+function profilIdDariRespons(hasil, cadanganId) {
+  const p = profilDariRespons(hasil);
+  const id = (p && (p.ProfilID != null ? p.ProfilID : p.profilId != null ? p.profilId : p.id)) != null
+    ? (p.ProfilID != null ? p.ProfilID : p.profilId != null ? p.profilId : p.id)
+    : hasil && (hasil.ProfilID != null ? hasil.ProfilID
+        : hasil.profilId != null ? hasil.profilId : hasil.id);
+  return id == null || String(id).trim() === '' ? (cadanganId || '') : String(id);
 }
 function toast(pesan, galat) {
   $('#lapis-toast').innerHTML = `<div class="toast${galat ? ' galat' : ''}">${esc(pesan)}</div>`;
@@ -771,8 +893,8 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.7.1">
-        <img src="./assets/hero-posbakum.webp?v=1.7.1" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.8.0">
+        <img src="./assets/hero-posbakum.webp?v=1.8.0" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -1442,17 +1564,33 @@ async function layarInformasi() {
 /* ---------- Halaman khusus Profil Petugas & Struktur Organisasi ---------- */
 async function layarProfilPetugas() {
   const d = await API.panggil('publik.konten', {});
-  const profil = (d.profil || []).slice().sort((a,b) => (+a.Urutan||0) - (+b.Urutan||0));
+  /* Backend hanya mengirim profil AKTIF urut Urutan; frontend menyortir
+     ulang secara aman dan menyaring Status bila ikut terkirim. */
+  const profil = urutProfil(d.profil, true);
   $('#app').innerHTML = kerangkaPublik('profil-petugas', `
     ${judulLayar('POSBAKUM PTUN PALEMBANG','Profil Petugas','Petugas yang melayani masyarakat di Pos Bantuan Hukum (POSBAKUM) Pengadilan Tata Usaha Negara Palembang.', 'band-pendek')}
     <div class="wrap isi-halaman">
-    ${profil.length ? `<div class="template-kisi" style="margin-top:0">
-      ${profil.map(p => `<article class="kartu kartu-template">${p.FotoUrl ? `<img src="${esc(p.FotoUrl)}" alt="Foto ${esc(p.NamaTampil||'petugas')}" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:12px;border:1px solid var(--garis)">` : `<div class="inisial" style="width:48px;height:48px;border-radius:50%;background:var(--hijau-muda);color:var(--tautan);display:grid;place-items:center;font-weight:800" aria-hidden="true">${esc(String(p.NamaTampil||'?').trim().charAt(0))}</div>`}
-        <h3>${esc(p.NamaTampil)}</h3><p><b>${esc(saringKlaimLayanan(p.Jabatan || ''))}</b>${saringKlaimLayanan(p.KeteranganTampil || '') ? '<br>' + esc(saringKlaimLayanan(p.KeteranganTampil)) : ''}</p></article>`).join('')}</div>`
+    ${profil.length ? `<div class="profil-kisi">
+      ${profil.map(p => {
+        const nama = String(p.NamaTampil || '').trim() || 'Petugas POSBAKUM';
+        const jabatan = saringKlaimLayanan(p.Jabatan || '') || 'Petugas POSBAKUM';
+        const kelompok = saringKlaimLayanan(p.Kelompok || '');
+        const keterangan = saringKlaimLayanan(p.KeteranganTampil || '');
+        return `<article class="kartu profil-kartu">
+          ${htmlFotoProfil(p, 'profil-foto-besar', { tautanPenuh: true })}
+          <div class="profil-kartu-isi">
+            ${kelompok ? `<p class="profil-kelompok">${esc(kelompok)}</p>` : ''}
+            <h3>${esc(nama)}</h3>
+            <p class="profil-jabatan">${esc(jabatan)}</p>
+            ${keterangan ? `<p class="profil-keterangan">${esc(keterangan)}</p>` : ''}
+          </div>
+        </article>`;
+      }).join('')}</div>`
       : kosongKotak('Profil petugas belum ditampilkan', 'Profil petugas POSBAKUM belum ditampilkan di aplikasi ini.')}
     ${blokKontak()}
     </div>
   `, { bleed: true });
+  pasangFotoProfil($('#app'));
 }
 function blokStrukturOrganisasi(d) {
   const gambar = strukturGambarDari(d && d.strukturGambar);
@@ -1524,7 +1662,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.7.1')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.8.0')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -2072,19 +2210,361 @@ function pasangPanelStrukturGambar(mentah) {
   };
   segarkanKontrol(); renderPratinjau();
 }
+/* Panel Profil Petugas khusus ADMIN (v1.8.0): daftar petugas dengan foto,
+   tambah/ubah nama-jabatan-kelompok-keterangan-urutan-status, unggah/ganti/
+   hapus foto profil, dan hapus petugas. Bukan CRUD generik; admin tidak
+   lagi mengisi ID foto Drive manual. */
+function panelProfilPetugas() {
+  if (!admin_()) return `<section class="kartu panel panel-profil-petugas" style="margin-top:16px">
+    <div class="panel-kepala"><h2>Profil Petugas</h2></div>
+    <div class="panel-isi"><p class="catatan">Pengaturan profil dan foto petugas khusus admin.</p></div>
+  </section>`;
+  return `<section class="kartu panel panel-profil-petugas" id="panel-profil-petugas" style="margin-top:16px">
+    <div class="panel-kepala"><h2>Profil Petugas</h2>
+      <button type="button" class="btn btn-hijau btn-kecil kanan-auto" id="pp-tambah">${ikon('tambah')}Tambah Petugas</button></div>
+    <div class="panel-isi">
+      <p class="catatan">Foto, nama, dan jabatan petugas berstatus Aktif tampil di halaman publik Profil Petugas, urut menurut Urutan. Profil tampil terpisah dari akun login; nomor pribadi petugas tidak ditampilkan.</p>
+      <div id="pp-galat"></div>
+      <div id="pp-daftar" class="pp-daftar"></div>
+    </div>
+  </section>`;
+}
+function pasangPanelProfilPetugas(awal) {
+  if (!admin_() || !$('#panel-profil-petugas')) return;
+  let daftar = urutProfil(awal, false);
+  let urlLokalForm = '';
+  const daftarEl = $('#pp-daftar'), galatEl = $('#pp-galat');
+  const bersihkanLokalForm = () => {
+    if (urlLokalForm) { URL.revokeObjectURL(urlLokalForm); urlLokalForm = ''; }
+  };
+  const tampilGalatDaftar = pesan => {
+    galatEl.innerHTML = pesan ? galatKotak(new Error(pesan), false) : '';
+  };
+  /* Sisipkan/ganti satu profil di daftar menurut ProfilID, lalu sortir. */
+  const terapkanProfil = profil => {
+    if (!profil) return;
+    const id = profil.ProfilID == null ? '' : String(profil.ProfilID);
+    const i = id ? daftar.findIndex(p => String(p.ProfilID == null ? '' : p.ProfilID) === id) : -1;
+    if (i >= 0) daftar[i] = Object.assign({}, daftar[i], profil);
+    else if (id) daftar.push(profil);
+    daftar = urutProfil(daftar, false);
+  };
+  function renderDaftar() {
+    if (!daftar.length) {
+      daftarEl.innerHTML = '<p class="catatan pp-kosong">Belum ada profil petugas. Gunakan tombol Tambah Petugas, lalu unggah foto profilnya.</p>';
+      return;
+    }
+    daftarEl.innerHTML = daftar.map((p, i) => {
+      const nama = String(p.NamaTampil || '').trim() || 'Petugas POSBAKUM';
+      const jabatan = String(p.Jabatan || '').trim() || 'Petugas POSBAKUM';
+      const meta = ['Urutan ' + (p.Urutan == null || String(p.Urutan).trim() === '' ? '—' : p.Urutan),
+        String(p.Kelompok || '').trim()].filter(Boolean).join(' · ');
+      const keterangan = String(p.KeteranganTampil || '').trim();
+      return `<article class="pp-baris">
+        ${htmlFotoProfil(p, 'pp-foto-kecil', { alt: '' })}
+        <div class="pp-baris-isi">
+          <b>${esc(nama)}</b>
+          <span class="pp-baris-jabatan">${esc(jabatan)}</span>
+          <span class="pp-baris-meta">${esc(meta)}</span>
+          ${keterangan ? `<span class="pp-baris-keterangan">${esc(keterangan)}</span>` : ''}
+        </div>
+        <span class="status-pil ${statusProfilAktif(p) ? 'st-konfirmasi' : 'st-selesai'}">${esc(labelStatusProfil(p))}</span>
+        <div class="deret pp-baris-aksi">
+          <button type="button" class="btn btn-garis btn-kecil" data-pp-ubah="${i}">Ubah &amp; Foto</button>
+          <button type="button" class="btn btn-merah btn-kecil" data-pp-hapus="${i}">Hapus</button>
+        </div>
+      </article>`;
+    }).join('');
+    pasangFotoProfil(daftarEl);
+    $$('[data-pp-ubah]', daftarEl).forEach(b =>
+      b.onclick = () => bukaFormProfil(daftar[+b.dataset.ppUbah]));
+    $$('[data-pp-hapus]', daftarEl).forEach(b =>
+      b.onclick = () => hapusPetugas(daftar[+b.dataset.ppHapus], b));
+  }
+  async function hapusPetugas(p, tombol) {
+    if (!p) return;
+    const nama = String(p.NamaTampil || '').trim() || 'petugas ini';
+    if (p.ProfilID == null || String(p.ProfilID).trim() === '') {
+      tampilGalatDaftar('ID profil ' + nama + ' tidak ada, jadi belum dapat dihapus. Muat ulang halaman, lalu coba lagi.');
+      return;
+    }
+    const setuju = await konfirmasi('Hapus petugas?',
+      'Profil ' + nama + ' akan dihapus dari daftar dan halaman publik, termasuk foto profilnya. Tindakan ini tidak dapat dibatalkan.',
+      'Ya, Hapus Petugas', 'Tidak Jadi');
+    if (!setuju) return;
+    tampilGalatDaftar('');
+    try {
+      await sibuk(tombol, () => API.panggil('profil.hapus', { ProfilID: p.ProfilID }));
+      daftar = daftar.filter(x => String(x.ProfilID) !== String(p.ProfilID));
+      renderDaftar();
+      toast('Profil ' + nama + ' dihapus.');
+    } catch (e) {
+      tampilGalatDaftar((e && e.message) || 'Profil petugas belum dapat dihapus. Coba lagi.');
+    }
+  }
+  const bacaBase64 = berkas => new Promise((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).split(',')[1] || '');
+    r.onerror = () => no(new Error('Berkas foto tidak dapat dibaca. Pilih berkas lain.'));
+    r.readAsDataURL(berkas);
+  });
+  async function unggahFotoProfil(profilId, berkas, mime) {
+    const base64 = await bacaBase64(berkas);
+    return API.panggil('profil.fotoUpload',
+      { ProfilID: profilId, namaBerkas: berkas.name, mime, base64 });
+  }
+  function bukaFormProfil(asli) {
+    bersihkanLokalForm();
+    const ubah = !!(asli && asli.ProfilID != null && String(asli.ProfilID).trim() !== '');
+    let profilKini = asli ? Object.assign({}, asli) : null;
+    /* Sesudah profil tersimpan tetapi foto gagal: ID disimpan di sini agar
+       klik berikutnya hanya mengunggah foto, bukan menyimpan profil lagi. */
+    let idTersimpan = ubah ? String(asli.ProfilID) : '';
+    let modeUlangFoto = false, tersimpanTanpaId = false, yakinHapusFoto = false;
+    const urutanBawaan = ubah ? (asli.Urutan == null ? '' : asli.Urutan)
+      : Math.min(9999, daftar.reduce((m, p) => Math.max(m, Number(p.Urutan) || 0), 0) + 1);
+    const statusBawaan = !asli || statusProfilAktif(asli) ? 'AKTIF' : 'NONAKTIF';
+    modal(ubah ? 'Ubah Petugas & Foto' : 'Tambah Petugas', `
+      <form id="form-profil-petugas" novalidate>
+        <div class="field"><label for="pp-nama">Nama tampil *</label>
+          <input id="pp-nama" maxlength="100" value="${esc(asli ? asli.NamaTampil || '' : '')}" aria-describedby="pp-galat-nama">
+          <div id="pp-galat-nama"></div></div>
+        <div class="field"><label for="pp-jabatan">Jabatan *</label>
+          <input id="pp-jabatan" maxlength="100" value="${esc(asli ? asli.Jabatan || '' : '')}" aria-describedby="pp-galat-jabatan">
+          <div id="pp-galat-jabatan"></div></div>
+        <div class="field-dua">
+          <div class="field"><label for="pp-kelompok">Kelompok <span class="opsional">(opsional)</span></label>
+            <input id="pp-kelompok" maxlength="60" value="${esc(asli ? asli.Kelompok || '' : '')}"></div>
+          <div class="field"><label for="pp-urutan">Urutan tampil</label>
+            <input id="pp-urutan" type="number" min="-9999" max="9999" step="1" value="${esc(urutanBawaan)}">
+            <p class="bantuan">Angka kecil tampil lebih dulu.</p></div>
+        </div>
+        <div class="field"><label for="pp-keterangan">Keterangan tampil <span class="opsional">(opsional)</span></label>
+          <textarea id="pp-keterangan" maxlength="300">${esc(asli ? asli.KeteranganTampil || '' : '')}</textarea></div>
+        <div class="field"><label for="pp-status">Status</label>
+          <select id="pp-status">
+            <option value="AKTIF" ${statusBawaan === 'AKTIF' ? 'selected' : ''}>Aktif — tampil di halaman publik</option>
+            <option value="NONAKTIF" ${statusBawaan === 'NONAKTIF' ? 'selected' : ''}>Nonaktif — tidak tampil di halaman publik</option>
+          </select></div>
+        <div class="pp-foto-form">
+          <div id="pp-pratinjau" class="pp-pratinjau" aria-live="polite"></div>
+          <div class="pp-foto-kontrol">
+            <div class="field"><label for="pp-berkas">${ubah ? 'Ganti foto profil' : 'Foto profil'} <span class="opsional">(JPG, PNG, atau WebP, maks 5 MB)</span></label>
+              <input id="pp-berkas" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+              <p class="bantuan" id="pp-berkas-info">${ubah
+                ? 'Pilih berkas baru untuk mengganti foto. Kosongkan bila foto tidak berubah.'
+                : 'Foto diunggah sesudah profil tersimpan. Boleh dikosongkan dan diunggah nanti.'}</p></div>
+            <div class="deret">
+              <button type="button" class="btn btn-merah btn-kecil" id="pp-hapus-foto" hidden>Hapus Foto</button>
+              <button type="button" class="btn btn-garis btn-kecil" id="pp-batal-hapus-foto" hidden>Tidak Jadi</button>
+            </div>
+          </div>
+        </div>
+        <div id="pp-form-galat"></div>
+        <div class="aksi">
+          <button type="submit" class="btn btn-hijau" id="pp-simpan">${ubah ? 'Simpan Perubahan' : 'Simpan Petugas'}</button>
+          <button type="button" class="btn btn-garis" id="pp-batal">Batal</button>
+        </div>
+      </form>`);
+    const namaEl = $('#pp-nama'), jabatanEl = $('#pp-jabatan'), kelompokEl = $('#pp-kelompok'),
+      urutanEl = $('#pp-urutan'), keteranganEl = $('#pp-keterangan'), statusEl = $('#pp-status'),
+      berkasEl = $('#pp-berkas'), infoEl = $('#pp-berkas-info'), pratinjauEl = $('#pp-pratinjau'),
+      galatFormEl = $('#pp-form-galat'), simpanEl = $('#pp-simpan'),
+      hapusFotoEl = $('#pp-hapus-foto'), batalHapusFotoEl = $('#pp-batal-hapus-foto');
+    const infoBawaan = infoEl.textContent;
+    const tampilGalatForm = pesan => {
+      galatFormEl.innerHTML = pesan ? galatKotak(new Error(pesan), false) : '';
+    };
+    const adaFotoLama = () => !!(profilKini &&
+      (urlGambarAman(profilKini.FotoUrl) || urlGambarAman(profilKini.FotoCadanganUrl)));
+    const segarkanTombolHapusFoto = () => {
+      const tampil = !!(idTersimpan && adaFotoLama());
+      hapusFotoEl.hidden = !tampil;
+      if (!tampil) { yakinHapusFoto = false; batalHapusFotoEl.hidden = true; }
+      hapusFotoEl.textContent = yakinHapusFoto ? 'Yakin Hapus Foto?' : 'Hapus Foto';
+      batalHapusFotoEl.hidden = !(tampil && yakinHapusFoto);
+    };
+    const renderPratinjauForm = () => {
+      if (urlLokalForm) {
+        pratinjauEl.innerHTML = `<div class="profil-foto-wadah pp-foto-form-wadah">
+          <img class="profil-foto" src="${esc(urlLokalForm)}" alt="Pratinjau foto profil terpilih"></div>
+          <p class="catatan">Pratinjau berkas terpilih — belum diunggah.</p>`;
+      } else if (adaFotoLama()) {
+        pratinjauEl.innerHTML = htmlFotoProfil(profilKini, 'pp-foto-form-wadah') +
+          '<p class="catatan">Foto profil saat ini.</p>';
+        pasangFotoProfil(pratinjauEl);
+      } else {
+        pratinjauEl.innerHTML = htmlFotoProfil(
+          { NamaTampil: namaEl.value }, 'pp-foto-form-wadah', { alt: '' }) +
+          '<p class="catatan">Belum ada foto. Halaman publik menampilkan inisial nama.</p>';
+      }
+      segarkanTombolHapusFoto();
+    };
+    namaEl.addEventListener('input', () => {
+      if (!urlLokalForm && !adaFotoLama()) renderPratinjauForm();
+    });
+    berkasEl.onchange = () => {
+      tampilGalatForm(''); bersihkanLokalForm();
+      const f = berkasEl.files && berkasEl.files[0];
+      if (!f) { infoEl.textContent = infoBawaan; renderPratinjauForm(); return; }
+      const v = validasiBerkasFotoProfil(f);
+      if (v.galat) {
+        berkasEl.value = ''; infoEl.textContent = infoBawaan;
+        renderPratinjauForm(); tampilGalatForm(v.galat); return;
+      }
+      urlLokalForm = URL.createObjectURL(f);
+      infoEl.textContent = f.name + ' · ' + ukuranTampil(f.size) + ' — belum diunggah.';
+      renderPratinjauForm();
+    };
+    hapusFotoEl.onclick = async () => {
+      if (!idTersimpan || !adaFotoLama()) return;
+      if (!yakinHapusFoto) {
+        yakinHapusFoto = true; segarkanTombolHapusFoto();
+        tampilGalatForm('Foto profil akan dihapus dan halaman publik menampilkan inisial nama. Klik “Yakin Hapus Foto?” untuk melanjutkan, atau “Tidak Jadi” untuk membatalkan.');
+        return;
+      }
+      tampilGalatForm('');
+      try {
+        const hasil = await sibuk(hapusFotoEl,
+          () => API.panggil('profil.fotoHapus', { ProfilID: idTersimpan }));
+        const terbaru = profilDariRespons(hasil) || {};
+        profilKini = Object.assign({}, profilKini, terbaru,
+          { ProfilID: idTersimpan, FotoUrl: terbaru.FotoUrl || '',
+            FotoCadanganUrl: terbaru.FotoCadanganUrl || '',
+            FotoPenuhUrl: terbaru.FotoPenuhUrl || '' });
+        terapkanProfil(profilKini); renderDaftar();
+        yakinHapusFoto = false; renderPratinjauForm();
+        toast('Foto profil dihapus.');
+      } catch (e) {
+        yakinHapusFoto = false; segarkanTombolHapusFoto();
+        tampilGalatForm((e && e.message) || 'Foto profil belum dapat dihapus. Coba lagi.');
+      }
+    };
+    batalHapusFotoEl.onclick = () => {
+      yakinHapusFoto = false; tampilGalatForm(''); segarkanTombolHapusFoto();
+    };
+    $('#pp-batal').onclick = () => { bersihkanLokalForm(); tutupModal(); };
+    const tandaiWajib = (el, galatId, pesan) => {
+      if (pesan) {
+        el.setAttribute('aria-invalid', 'true');
+        document.getElementById(galatId).innerHTML =
+          `<p class="galat" role="alert">${esc(pesan)}</p>`;
+      } else {
+        el.removeAttribute('aria-invalid');
+        document.getElementById(galatId).innerHTML = '';
+      }
+      return !pesan;
+    };
+    const selesaiTutup = pesan => {
+      bersihkanLokalForm(); tutupModal(); renderDaftar(); toast(pesan);
+    };
+    $('#form-profil-petugas').onsubmit = async e => {
+      e.preventDefault();
+      if (tersimpanTanpaId) { bersihkanLokalForm(); tutupModal(); rute(); return; }
+      const berkas = berkasEl.files && berkasEl.files[0];
+      const validFoto = berkas ? validasiBerkasFotoProfil(berkas) : null;
+      if (validFoto && validFoto.galat) { tampilGalatForm(validFoto.galat); berkasEl.focus(); return; }
+      tampilGalatForm('');
+      simpanEl.disabled = true;
+      const labelAsli = simpanEl.textContent;
+      try {
+        /* Mode ulang: profil sudah tersimpan, hanya foto yang diunggah. */
+        if (modeUlangFoto) {
+          if (!berkas) {
+            tampilGalatForm('Profil sudah tersimpan. Pilih berkas foto dulu untuk mencoba mengunggah lagi, atau klik Batal untuk menutup.');
+            return;
+          }
+          simpanEl.textContent = 'Mengunggah foto…';
+          const hasilFoto = await unggahFotoProfil(idTersimpan, berkas, validFoto.mime);
+          const terbaru = profilDariRespons(hasilFoto) || {};
+          profilKini = Object.assign({}, profilKini, terbaru, { ProfilID: idTersimpan });
+          terapkanProfil(profilKini);
+          selesaiTutup('Foto profil terunggah.');
+          return;
+        }
+        const okNama = tandaiWajib(namaEl, 'pp-galat-nama',
+          namaEl.value.trim() ? '' : 'Nama tampil wajib diisi.');
+        const okJabatan = tandaiWajib(jabatanEl, 'pp-galat-jabatan',
+          jabatanEl.value.trim() ? '' : 'Jabatan wajib diisi.');
+        if (!okNama || !okJabatan) { (okNama ? jabatanEl : namaEl).focus(); return; }
+        /* Batas selaras backend (maxlength juga terpasang di formulir). */
+        const batasTeks = [[namaEl, 100, 'Nama tampil'], [jabatanEl, 100, 'Jabatan'],
+          [kelompokEl, 60, 'Kelompok'], [keteranganEl, 300, 'Keterangan tampil']];
+        for (const [el, batas, label] of batasTeks) {
+          if (el.value.trim().length > batas) {
+            tampilGalatForm(label + ' melebihi ' + batas + ' karakter.');
+            el.focus(); return;
+          }
+        }
+        const urutanTeks = urutanEl.value.trim();
+        if (urutanTeks !== '' && (!Number.isInteger(Number(urutanTeks)) ||
+            Number(urutanTeks) < -9999 || Number(urutanTeks) > 9999)) {
+          tampilGalatForm('Urutan tampil harus bilangan bulat antara -9999 dan 9999.');
+          urutanEl.focus(); return;
+        }
+        const data = {
+          NamaTampil: namaEl.value.trim(), Jabatan: jabatanEl.value.trim(),
+          Kelompok: kelompokEl.value.trim(), KeteranganTampil: keteranganEl.value.trim(),
+          Urutan: urutanTeks === '' ? '' : Number(urutanTeks), Status: statusEl.value
+        };
+        if (idTersimpan) data.ProfilID = idTersimpan;
+        simpanEl.textContent = 'Menyimpan…';
+        const hasilSimpan = await API.panggil('profil.simpan', { jenis: 'PROFIL', data });
+        const profilHasil = profilDariRespons(hasilSimpan) || {};
+        idTersimpan = profilIdDariRespons(hasilSimpan, idTersimpan);
+        profilKini = Object.assign({}, profilKini || {}, data, profilHasil,
+          idTersimpan ? { ProfilID: idTersimpan } : {});
+        if (idTersimpan) { terapkanProfil(profilKini); renderDaftar(); }
+        if (!berkas) {
+          if (!idTersimpan) { bersihkanLokalForm(); tutupModal(); rute(); toast('Profil petugas tersimpan.'); return; }
+          selesaiTutup('Profil petugas tersimpan.');
+          return;
+        }
+        if (!idTersimpan) {
+          tersimpanTanpaId = true;
+          simpanEl.textContent = 'Tutup & Muat Ulang';
+          tampilGalatForm('Profil sudah tersimpan, tetapi foto belum terunggah karena ID profil tidak diterima dari server. Klik “Tutup & Muat Ulang”, lalu buka “Ubah & Foto” pada petugas tersebut untuk mengunggah foto.');
+          return;
+        }
+        simpanEl.textContent = 'Mengunggah foto…';
+        try {
+          const hasilFoto = await unggahFotoProfil(idTersimpan, berkas, validFoto.mime);
+          const terbaru = profilDariRespons(hasilFoto) || {};
+          profilKini = Object.assign({}, profilKini, terbaru, { ProfilID: idTersimpan });
+          terapkanProfil(profilKini);
+          selesaiTutup('Profil dan foto petugas tersimpan.');
+        } catch (errFoto) {
+          modeUlangFoto = true;
+          simpanEl.textContent = 'Coba Unggah Foto Lagi';
+          renderPratinjauForm();
+          tampilGalatForm('Profil sudah tersimpan, tetapi foto belum terunggah: ' +
+            ((errFoto && errFoto.message) || 'unggahan gagal') +
+            ' Berkas terpilih tetap sama; klik “Coba Unggah Foto Lagi” untuk mencoba lagi, atau Batal untuk menutup dan mengunggah nanti lewat “Ubah & Foto”.');
+        }
+      } catch (err) {
+        if (modeUlangFoto) {
+          tampilGalatForm('Foto belum terunggah: ' + ((err && err.message) || 'unggahan gagal') +
+            ' Profil tetap tersimpan; klik “Coba Unggah Foto Lagi” untuk mencoba lagi.');
+        } else {
+          tampilGalatForm((err && err.message) || 'Profil petugas belum dapat disimpan. Coba lagi.');
+        }
+      } finally {
+        if (simpanEl.isConnected) {
+          simpanEl.disabled = false;
+          if (!modeUlangFoto && !tersimpanTanpaId) simpanEl.textContent = labelAsli;
+        }
+      }
+    };
+    renderPratinjauForm();
+  }
+  $('#pp-tambah').onclick = () => bukaFormProfil(null);
+  renderDaftar();
+}
 async function stafProfil() {
   const d = await API.panggil('profil.listStaf', {});
-  const profil = { id:'profil', judul:'Profil Petugas Tampil', items:d.profil || [],
-    catatan:'Profil tampil terpisah dari akun login. Nomor pribadi petugas tidak ditampilkan.',
-    kolom: [['NamaTampil','Nama',r=>'<b>'+esc(r.NamaTampil)+'</b>'],['Jabatan','Jabatan'],['Kelompok','Kelompok'],['Urutan','Urutan'],['Status','Status']],
-    fields: [ {k:'NamaTampil',label:'Nama tampil',wajib:true},{k:'Jabatan',label:'Jabatan'},
-      {k:'Kelompok',label:'Kelompok'},{k:'KeteranganTampil',label:'Keterangan tampil',jenis:'textarea'},
-      {k:'FotoDriveID',label:'ID foto Drive (bila diizinkan)'},{k:'Urutan',label:'Urutan',jenis:'number'},
-      {k:'Status',label:'Status',jenis:'select',opsi:OPSI_STATUS_DRAF} ],
-    simpan: data => API.panggil('profil.simpan', { jenis:'PROFIL', data }) };
   $('#app').innerHTML = kerangkaStaf('profil','Profil & Struktur','Profil petugas dan gambar struktur organisasi yang tampil ke publik.',
-    `<div class="isi-pad">${panelCrud(profil)}${panelStrukturGambar(d.strukturGambar)}</div>`);
-  pasangKeluar(); pasangCrud([profil]); pasangPanelStrukturGambar(d.strukturGambar);
+    `<div class="isi-pad">${panelProfilPetugas()}${panelStrukturGambar(d.strukturGambar)}</div>`);
+  pasangKeluar(); pasangPanelProfilPetugas(d.profil); pasangPanelStrukturGambar(d.strukturGambar);
 }
 
 async function stafCrm() {
@@ -2682,9 +3162,10 @@ API.sesudahHalaman = action => {
   // Tulisan admin dapat mengubah tampilan publik: segarkan boot dalam panggilan yang sama.
   if (/^(pengaturan|konten|profil|struktur|kategori|template|jadwal|rahasia|notif)\./.test(action)
       && !daftar.some(x => x[0] === 'publik.boot')) daftar.push(['publik.boot', {}]);
-  // Gambar struktur tampil di halaman publik: segarkan konten publik lokal
-  // dalam panggilan yang sama agar tidak menunggu cache basi.
-  if (/^struktur\./.test(action) && !daftar.some(x => x[0] === 'publik.konten'))
+  // Gambar struktur dan profil/foto petugas tampil di halaman publik:
+  // segarkan konten publik lokal dalam panggilan yang sama agar tidak
+  // menunggu cache basi.
+  if (/^(struktur|profil)\./.test(action) && !daftar.some(x => x[0] === 'publik.konten'))
     daftar.push(['publik.konten', {}]);
   return daftar.length ? daftar : undefined;
 };
