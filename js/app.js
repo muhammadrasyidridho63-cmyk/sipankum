@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v1.3.8 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+/* SIPANKUM Modern v1.3.9 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
    payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
@@ -267,28 +267,33 @@ function papanJam() {
     + ', ' + hariIni.getDate() + ' ' + BULAN[hariIni.getMonth()] + ' ' + hariIni.getFullYear();
   const generik = ['Layanan tutup pada tanggal ini.','Tidak ada jam layanan pada hari ini.'];
   const tm = st.TATAP_MUKA || {};
+  /* Badge status hari ini dipakai di kepala kartu DAN baris Datang
+     langsung (permintaan Raihan: keterangan di baris tetap ada). */
+  const jamHariIni = tm.jamHariIni ? jamHariIniTampil(tm.jamHariIni).replace(/\s*WIB$/,'') + ' WIB' : '';
+  const pilStatusHariIni = tm.aktif === false || !caraAktif('TATAP_MUKA')
+    ? ['pil-belum','Belum tersedia']
+    : tm.buka ? ['pil-buka', jamHariIni ? 'Buka · ' + jamHariIni : 'Buka hari ini']
+    : tm.jamHariIni ? ['pil-tutup','Di luar jam layanan']
+    : ['pil-tutup','Tutup hari ini'];
+  const badgeDatang = `<span class="pil ${pilStatusHariIni[0]}">${esc(pilStatusHariIni[1])}</span>`;
   const barisDatang = (() => {
     const nama = CARA_LABEL.TATAP_MUKA;
     if (tm.aktif === false) return `<li class="baris-cara baris-belum"><span class="ikon-cara" aria-hidden="true">${ikon('orang')}</span><div class="isi-cara"><strong>${nama}</strong>
-      <span class="jadwal">Layanan datang langsung belum dibuka.</span></div></li>`;
+      <span class="jadwal">Layanan datang langsung belum dibuka.</span></div>${badgeDatang}</li>`;
     const jadwal = jamAturan('TATAP_MUKA');
-    const jamHariIni = tm.jamHariIni ? jamHariIniTampil(tm.jamHariIni).replace(/\s*WIB$/,'') + ' WIB' : '';
     const keterangan = tm.keterangan && !generik.includes(tm.keterangan)
       ? saringKlaimLayanan(tm.keterangan) : '';
     const rincian = jadwal || (jamHariIni ? 'Hari ini ' + jamHariIni : '');
     return `<li class="baris-cara ${tm.buka ? 'baris-buka' : 'baris-tutup'}"><span class="ikon-cara" aria-hidden="true">${ikon('orang')}</span><div class="isi-cara"><strong>${nama}</strong>
       ${rincian ? `<span class="jadwal">${esc(rincian)}</span>` : ''}
-      ${keterangan ? `<span class="jadwal">${esc(keterangan)}</span>` : ''}</div></li>`;
+      ${keterangan ? `<span class="jadwal">${esc(keterangan)}</span>` : ''}</div>${badgeDatang}</li>`;
   })();
   const barisStatus = `<li class="baris-cara baris-status"><a class="baris-status-tautan" href="#status" aria-label="Lihat Status Janji">
     <span class="ikon-cara" aria-hidden="true">${ikon('status')}</span>
     <span class="isi-cara"><strong>Lihat Status Janji</strong><span class="jadwal">Periksa janji dengan kode permohonan</span></span>
     <span class="pil pil-buka">Cek status →</span></a></li>`;
   const baris = barisDatang + barisStatus;
-  const pilKepala = tm.buka ? ['pil-buka','Buka hari ini']
-    : tm.jamHariIni ? ['pil-tutup','Di luar jam layanan']
-    : caraAktif('TATAP_MUKA') ? ['pil-tutup','Tutup hari ini']
-    : ['pil-belum','Belum tersedia'];
+  const pilKepala = tm.buka ? ['pil-buka','Buka hari ini'] : pilStatusHariIni;
   const catatan = tm.buka
     ? 'Silakan buat janji temu sesuai hari dan jam yang tersedia.'
     : caraAktif('TATAP_MUKA')
@@ -406,7 +411,7 @@ function saringKlaimLayanan(teks) {
   }).join(' ').trim();
 }
 /* Judul/label CMS: klaim ketersediaan yang tersaring habis diganti label
-   netral, bukan ditampilkan apa adanya (temuan QA Tania v1.3.8 #1). */
+   netral, bukan ditampilkan apa adanya (temuan QA Tania v1.3.9 #1). */
 const saringJudul = (teks, cadangan) => saringKlaimLayanan(teks || '') || cadangan;
 const kotakKonsultasiJujur = () => waSiap()
   ? `<div class="kartu panel-info" style="margin-top:18px"><h2 style="font-size:21px">Konsultasi WhatsApp</h2>
@@ -417,7 +422,7 @@ const kotakKonsultasiJujur = () => waSiap()
      <a class="btn btn-hijau" href="#janji">Buat Janji Temu</a></div>`;
 
 /* Status per cara dari boot saja: tanpa jam gabungan/buka-lagi karangan.
-   Hero menampilkannya sebagai satu strip ramping sejak v1.3.8. */
+   Hero menampilkannya sebagai satu strip ramping sejak v1.3.9. */
 function statusCara(cara) {
   const st = (S.boot && S.boot.layananStatus) || {};
   const x = st[cara] || {};
@@ -513,8 +518,8 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.3.8">
-        <img src="./assets/hero-posbakum.webp?v=1.3.8" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.3.9">
+        <img src="./assets/hero-posbakum.webp?v=1.3.9" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -1235,7 +1240,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.3.8')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.3.9')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -1786,9 +1791,9 @@ async function stafPengguna() {
 const GRUP_PENGATURAN = [
   ['Identitas & Beranda', [
     ['NAMA_APLIKASI','Nama aplikasi'],['NAMA_LEMBAGA','Nama lembaga'],['SLOGAN','Kepanjangan / slogan'],
-    ['JUDUL_BERANDA','Judul beranda (tidak lagi menimpa H1 terkunci v1.3.8)','penuh'],['DESKRIPSI_BERANDA','Deskripsi beranda (tidak lagi menimpa penjelasan terkunci v1.3.8)','textarea'],
+    ['JUDUL_BERANDA','Judul beranda (tidak lagi menimpa H1 terkunci v1.3.9)','penuh'],['DESKRIPSI_BERANDA','Deskripsi beranda (tidak lagi menimpa penjelasan terkunci v1.3.9)','textarea'],
     ['LOGO_URL','URL lambang resmi (kosong = penanda S sementara)','penuh'],
-    ['FOOTER_TEKS','Teks footer (tidak lagi menimpa footer terkunci v1.3.8)','textarea'],['ALUR_JSON','Alur layanan (JSON [{"judul":"…","teks":"…"}])','textarea']]],
+    ['FOOTER_TEKS','Teks footer (tidak lagi menimpa footer terkunci v1.3.9)','textarea'],['ALUR_JSON','Alur layanan (JSON [{"judul":"…","teks":"…"}])','textarea']]],
   ['Saklar Fitur', [
     ['SAKLAR_JANJI_TATAP_MUKA','Janji tatap muka','saklar'],['SAKLAR_JANJI_ONLINE','Janji online','saklar'],
     ['SAKLAR_KONSULTASI','Konsultasi WhatsApp','saklar'],['SAKLAR_TEMPLATE','Contoh Dokumen','saklar'],
