@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v1.7.0 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+/* SIPANKUM Modern v1.7.1 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
    payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
@@ -137,10 +137,19 @@ function waktuTampil(t) {
   return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(':', '.') + ' WIB';
 }
 const ukuranTampil = b => { b = +b || 0; return !b ? '' : b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB'; };
-/* Gambar Struktur Organisasi (v1.7.0): admin cukup mengunggah satu gambar
+/* Gambar Struktur Organisasi (v1.7.1): admin cukup mengunggah satu gambar
    lewat struktur.gambarUpload/gambarSimpan/gambarHapus. Data struktur lama
    tidak dihapus dan tetap jadi cadangan publik bila gambar belum ada atau
-   sesudah gambar dihapus. URL gambar server hanya diterima http/https. */
+   sesudah gambar dihapus. URL gambar server hanya diterima http/https.
+   Kontrak backend v1.4.1: url = lh3.googleusercontent.com/d/<fileId>=w1600
+   untuk src img, urlPenuh = lh3 ...=s0 untuk klik, urlThumbnail = endpoint
+   thumbnail Drive sz=w1600 sebagai cadangan bila src gagal, dan urlDrive =
+   halaman Drive file/d/<fileId>/view. Endpoint thumbnail Drive BUKAN src
+   utama: ia mengalihkan permintaan dan dapat gagal di <img> lintas situs,
+   itulah akar masalah ikon rusak sebelumnya.
+   Metadata lama tanpa url lh3 (hanya file ID atau URL Drive lama seperti
+   /file/d/.../view, open?id=, uc?id=, thumbnail) diturunkan frontend menjadi
+   src lh3 w1600 dari file ID itu, tanpa perlu upload ulang. */
 const ALT_STRUKTUR_BAWAAN = 'Struktur Organisasi POSBAKUM PTUN Palembang';
 const BATAS_GAMBAR_STRUKTUR = { judul: 120, alt: 200, ukuran: 5 * 1024 * 1024 };
 function urlGambarAman(nilai) {
@@ -151,12 +160,145 @@ function urlGambarAman(nilai) {
     return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : '';
   } catch (e) { return ''; }
 }
-function strukturGambarDari(mentah) {
-  const g = mentah && typeof mentah === 'object' && !Array.isArray(mentah) ? mentah : {};
-  const teks = (v, batas) => String(v == null ? '' : v).trim().slice(0, batas);
-  return { fileId: teks(g.fileId, 200), url: urlGambarAman(g.url),
-    alt: teks(g.alt, BATAS_GAMBAR_STRUKTUR.alt), judul: teks(g.judul, BATAS_GAMBAR_STRUKTUR.judul) };
+const ID_DRIVE_SAH = /^[A-Za-z0-9_-]{10,200}$/;
+/* Ambil file ID Drive dari ID mentah atau URL Drive lama/baru. Hanya host
+   Drive/Googleusercontent yang dikenal; URL lain tidak ditebak ID-nya. */
+function idDriveDariNilai(nilai) {
+  const teks = String(nilai == null ? '' : nilai).trim();
+  if (!teks) return '';
+  if (ID_DRIVE_SAH.test(teks)) return teks;
+  let u;
+  try { u = new URL(teks); } catch (e) { return ''; }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+  const host = u.hostname.toLowerCase();
+  const hostDrive = host === 'drive.google.com' || host === 'docs.google.com' ||
+    host === 'drive.usercontent.google.com';
+  const hostGoogleusercontent = host === 'lh3.googleusercontent.com';
+  if (!hostDrive && !hostGoogleusercontent) return '';
+  const dariJalur = /\/(?:file\/)?d\/([A-Za-z0-9_-]{10,200})(?:[/?#=]|$)/.exec(u.pathname);
+  if (dariJalur) return dariJalur[1];
+  if (hostDrive) {
+    const dariQuery = u.searchParams.get('id') || '';
+    if (ID_DRIVE_SAH.test(dariQuery)) return dariQuery;
+  }
+  return '';
 }
+const urlLh3Drive = (fileId, ukuran) =>
+  'https://lh3.googleusercontent.com/d/' + encodeURIComponent(fileId) + '=' + ukuran;
+const urlThumbnailDrive = fileId =>
+  'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fileId) + '&sz=w1600';
+const urlHalamanDrive = fileId =>
+  'https://drive.google.com/file/d/' + encodeURIComponent(fileId) + '/view';
+/* Apakah URL ini URL lh3 Googleusercontent (src langsung dari backend)? */
+function apakahUrlLh3(nilai) {
+  try { return new URL(String(nilai || '')).hostname.toLowerCase() === 'lh3.googleusercontent.com'; }
+  catch (e) { return false; }
+}
+function strukturGambarDari(mentah) {
+  let g = mentah;
+  if (typeof g === 'string') {
+    const teksMentah = g.trim();
+    try { g = JSON.parse(teksMentah); }
+    catch (e) { g = ID_DRIVE_SAH.test(teksMentah) ? { fileId: teksMentah } : { url: teksMentah }; }
+  }
+  if (!g || typeof g !== 'object' || Array.isArray(g)) g = {};
+  const teks = (v, batas) => String(v == null ? '' : v).trim().slice(0, batas);
+  const urlMentah = urlGambarAman(g.url || g.Url || g.URL || g.tautan);
+  const urlPenuhMentah = urlGambarAman(g.urlPenuh || g.UrlPenuh || g.url_penuh);
+  const urlThumbnailMentah = urlGambarAman(g.urlThumbnail || g.UrlThumbnail || g.url_thumbnail);
+  const urlDriveMentah = urlGambarAman(g.urlDrive || g.UrlDrive || g.url_drive);
+  const fileId = idDriveDariNilai(g.fileId || g.fileID || g.id || g.driveId || g.DriveFileID) ||
+    idDriveDariNilai(urlMentah) || idDriveDariNilai(urlPenuhMentah) ||
+    idDriveDariNilai(urlThumbnailMentah) || idDriveDariNilai(urlDriveMentah);
+  /* Src img: utamakan url lh3 dari backend apa adanya. Metadata lama tanpa
+     url lh3 tetapi ada file ID Drive: turunkan lh3 w1600 dari file ID itu
+     (tanpa upload ulang). Tanpa ID Drive, URL http/https lain dipakai apa
+     adanya. */
+  const url = apakahUrlLh3(urlMentah) ? urlMentah
+    : fileId ? urlLh3Drive(fileId, 'w1600') : urlMentah;
+  /* Klik: urlPenuh backend bila ada; selain itu lh3 ukuran asli (=s0) dari
+     file ID, atau halaman Drive/URL mentah bila tidak ada file ID. */
+  const urlDrive = urlDriveMentah || (fileId ? urlHalamanDrive(fileId) : '');
+  const urlPenuh = urlPenuhMentah ||
+    (fileId ? urlLh3Drive(fileId, 's0') : (urlDrive || urlMentah));
+  /* Cadangan pertama bila src gagal: urlThumbnail backend, atau thumbnail
+     w1600 turunan file ID. Sama dengan src berarti tidak ada cadangan. */
+  let urlThumbnail = urlThumbnailMentah || (fileId ? urlThumbnailDrive(fileId) : '');
+  if (urlThumbnail === url) urlThumbnail = '';
+  return { fileId, url, urlPenuh, urlThumbnail, urlDrive,
+    alt: teks(g.alt || g.Alt, BATAS_GAMBAR_STRUKTUR.alt),
+    judul: teks(g.judul || g.Judul, BATAS_GAMBAR_STRUKTUR.judul) };
+}
+/* HTML gambar struktur (publik + pratinjau admin, perlakuan sama): img di
+   dalam tautan tab baru, plus kotak cadangan tersembunyi. URL thumbnail
+   cadangan disimpan di data-url-thumbnail. onerror inline terpasang sejak
+   img dibuat agar kegagalan paling awal pun tertangkap; kotak cadangan
+   menampilkan pesan rapi + tautan Buka gambar, bukan ikon rusak/alt
+   memanjang. */
+function htmlGambarStruktur(sumber, tautanPenuh, alt, kelasImg, urlThumbnail) {
+  const cadangan = urlThumbnail && urlThumbnail !== sumber ? urlThumbnail : '';
+  return `<div class="struktur-gambar-wadah">
+      <a class="struktur-gambar-tautan" href="${esc(tautanPenuh)}" target="_blank" rel="noopener noreferrer" aria-label="Buka gambar struktur organisasi ukuran penuh di tab baru"><img class="${esc(kelasImg)}" data-gambar-struktur${cadangan ? ` data-url-thumbnail="${esc(cadangan)}"` : ''} src="${esc(sumber)}" alt="${esc(alt || ALT_STRUKTUR_BAWAAN)}" decoding="async" onerror="gambarStrukturGagal(this,event)"></a>
+      <div class="struktur-gambar-gagal" hidden role="status">
+        <p>Gambar struktur organisasi belum dapat dimuat.</p>
+        <a class="btn btn-garis btn-kecil" href="${esc(tautanPenuh)}" target="_blank" rel="noopener noreferrer">Buka gambar</a>
+      </div>
+    </div>`;
+}
+/* Kegagalan muat dua tahap: error pertama mencoba urlThumbnail sebagai src
+   pengganti; bila itu pun gagal (atau tidak ada cadangan), img/tautan rusak
+   disembunyikan dan pesan rapi + Buka gambar ditampilkan, keterangan "klik
+   gambar" yang sudah tidak berlaku ikut disembunyikan. Peristiwa error yang
+   sama dapat sampai lewat beberapa jalur (capture dokumen, onerror inline,
+   listener) — peristiwa yang sama hanya diproses sekali agar pengalihan ke
+   thumbnail tidak langsung dianggap gagal juga. */
+function gambarStrukturGagal(img, peristiwa) {
+  if (!img) return;
+  if (peristiwa) {
+    if (img._sgPeristiwaTerakhir === peristiwa) return;
+    img._sgPeristiwaTerakhir = peristiwa;
+  }
+  const wadah = img.closest ? img.closest('.struktur-gambar-wadah') : null;
+  if (wadah && wadah.classList.contains('gagal')) return;
+  const data = img.dataset || {};
+  const thumbnail = data.urlThumbnail ||
+    (img.getAttribute ? img.getAttribute('data-url-thumbnail') : '') || '';
+  const srcKini = (img.getAttribute ? img.getAttribute('src') : '') || img.src || '';
+  if (thumbnail && thumbnail !== srcKini && !data.sgThumbnailDicoba) {
+    data.sgThumbnailDicoba = '1';
+    if (img.setAttribute) img.setAttribute('src', thumbnail);
+    img.src = thumbnail;
+    return;
+  }
+  if (!wadah) { img.hidden = true; return; }
+  wadah.classList.add('gagal');
+  const tautan = wadah.querySelector('.struktur-gambar-tautan');
+  if (tautan) tautan.hidden = true;
+  img.hidden = true;
+  const cadangan = wadah.querySelector('.struktur-gambar-gagal');
+  if (cadangan) cadangan.hidden = false;
+  const figur = wadah.closest ? wadah.closest('figure') : null;
+  const keterangan = figur ? figur.querySelector('.struktur-gambar-keterangan, figcaption') : null;
+  if (keterangan) keterangan.hidden = true;
+}
+/* Pasang penanganan sesudah render dan periksa img yang sudah selesai gagal
+   sebelum handler terpasang (complete + naturalWidth 0): kegagalan awal itu
+   tetap melewati tahap thumbnail dulu. Listener capture di document menjadi
+   jaring pengaman tambahan untuk img berikutnya. */
+function pasangGambarStruktur(akar) {
+  $$('img[data-gambar-struktur]', akar || document).forEach(img => {
+    if (!img.dataset.sgTerpasang) {
+      img.dataset.sgTerpasang = '1';
+      img.addEventListener('error', e => gambarStrukturGagal(img, e));
+    }
+    if (img.complete && img.naturalWidth === 0 && img.getAttribute('src'))
+      gambarStrukturGagal(img);
+  });
+}
+document.addEventListener('error', e => {
+  const t = e && e.target;
+  if (t && t.matches && t.matches('img[data-gambar-struktur]')) gambarStrukturGagal(t, e);
+}, true);
 /* Validasi klien sebelum upload: ekstensi + mime harus sejalan, maks 5 MB.
    Server tetap memeriksa ulang; ini hanya agar admin cepat tahu salahnya. */
 function validasiBerkasStruktur(berkas) {
@@ -629,8 +771,8 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.7.0">
-        <img src="./assets/hero-posbakum.webp?v=1.7.0" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.7.1">
+        <img src="./assets/hero-posbakum.webp?v=1.7.1" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -1316,7 +1458,7 @@ function blokStrukturOrganisasi(d) {
   const gambar = strukturGambarDari(d && d.strukturGambar);
   if (gambar.url) return `<figure class="kartu struktur-gambar-kartu">
       ${gambar.judul ? `<h2 class="struktur-gambar-judul">${esc(gambar.judul)}</h2>` : ''}
-      <a class="struktur-gambar-tautan" href="${esc(gambar.url)}" target="_blank" rel="noopener noreferrer" aria-label="Buka gambar struktur organisasi ukuran penuh di tab baru"><img class="struktur-gambar" src="${esc(gambar.url)}" alt="${esc(gambar.alt || ALT_STRUKTUR_BAWAAN)}" decoding="async"></a>
+      ${htmlGambarStruktur(gambar.url, gambar.urlPenuh || gambar.url, gambar.alt, 'struktur-gambar', gambar.urlThumbnail)}
       <figcaption class="catatan struktur-gambar-keterangan">Klik gambar untuk membuka ukuran penuh di tab baru.</figcaption>
     </figure>`;
   /* Belum ada gambar: data struktur lama tetap ditampilkan apa adanya. */
@@ -1335,6 +1477,7 @@ async function layarStrukturOrganisasi() {
     ${blokKontak()}
     </div>
   `, { bleed: true });
+  pasangGambarStruktur($('#app'));
 }
 async function layarLainnya() {
   const konten = await API.panggil('publik.konten', {}).catch(() => null);
@@ -1381,7 +1524,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.7.0')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.7.1')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -1841,14 +1984,16 @@ function pasangPanelStrukturGambar(mentah) {
   const bersihkanLokal = () => { if (urlLokal) { URL.revokeObjectURL(urlLokal); urlLokal = ''; } };
   const renderPratinjau = () => {
     if (urlLokal) {
-      wadah.innerHTML = `<figure class="sg-figure"><img class="sg-gambar" src="${esc(urlLokal)}" alt="${esc(altEl.value.trim() || ALT_STRUKTUR_BAWAAN)}">
+      wadah.innerHTML = `<figure class="sg-figure">${htmlGambarStruktur(urlLokal, urlLokal, altEl.value.trim(), 'sg-gambar')}
         <figcaption class="catatan">Pratinjau berkas terpilih — belum diunggah.</figcaption></figure>`;
+      pasangGambarStruktur(wadah);
       return;
     }
     wadah.innerHTML = gambar.url
-      ? `<figure class="sg-figure"><a class="struktur-gambar-tautan" href="${esc(gambar.url)}" target="_blank" rel="noopener noreferrer" aria-label="Buka gambar struktur organisasi ukuran penuh di tab baru"><img class="sg-gambar" src="${esc(gambar.url)}" alt="${esc(gambar.alt || ALT_STRUKTUR_BAWAAN)}" decoding="async"></a>
+      ? `<figure class="sg-figure">${htmlGambarStruktur(gambar.url, gambar.urlPenuh || gambar.url, gambar.alt, 'sg-gambar', gambar.urlThumbnail)}
         <figcaption class="catatan">${gambar.judul ? esc(gambar.judul) + ' · ' : ''}Klik gambar untuk membuka ukuran penuh di tab baru.</figcaption></figure>`
       : '<p class="catatan sg-kosong">Belum ada gambar struktur organisasi. Halaman publik menampilkan data struktur lama bila masih ada.</p>';
+    pasangGambarStruktur(wadah);
   };
   const segarkanKontrol = () => {
     tombolUpload.textContent = gambar.url ? 'Ganti Gambar' : 'Upload Gambar';
