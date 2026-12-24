@@ -1,11 +1,14 @@
-/* Service worker SIPANKUM v1.9.1 — HANYA aset statis.
+/* Service worker SIPANKUM v2.0.0 — HANYA aset statis.
    API GAS (script.google.com), cek status, dashboard, dan data pemohon
-   TIDAK PERNAH di-cache di sini. Naikkan versi cache setiap rilis. */
-const CACHE = 'sipankum-v1.9.1';
-const ASET = ['./', './index.html', './css/app.css?v=1.9.1', './js/config.js?v=1.9.1',
-  './js/api.js?v=1.9.1', './js/app.js?v=1.9.1', './manifest.json',
-  './assets/hero-posbakum.webp?v=1.9.1', './assets/hero-posbakum-mobile.webp?v=1.9.1',
+   TIDAK PERNAH di-cache di sini. Naikkan versi cache setiap rilis.
+   Precache hanya kerangka aplikasi; hero/gambar masuk cache saat pertama
+   dipakai (tidak membebani pemasangan). Aset statis: cache-dulu lalu
+   segarkan di latar (SWR); navigasi: jaringan-dulu, cadangan offline. */
+const CACHE = 'sipankum-v2.0.0';
+const ASET = ['./', './index.html', './css/app.css?v=2.0.0', './js/config.js?v=2.0.0',
+  './js/api.js?v=2.0.0', './js/app.js?v=2.0.0', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png'];
+const EKSTENSI_STATIS = /\.(?:css|js|json|png|jpe?g|webp|svg|ico|woff2?)$/i;
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASET)).then(() => self.skipWaiting()));
 });
@@ -18,11 +21,20 @@ self.addEventListener('fetch', e => {
   // Bukan GET, beda origin (termasuk script.google.com), atau API: jaringan saja.
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).catch(() => caches.match('./index.html')));
+    e.respondWith(fetch(e.request).then(res => {
+      if (res.ok) { const salin = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', salin)); }
+      return res;
+    }).catch(() => caches.match('./index.html')));
     return;
   }
-  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
-    if (res.ok) { const salin = res.clone(); caches.open(CACHE).then(c => c.put(e.request, salin)); }
-    return res;
-  })));
+  if (!EKSTENSI_STATIS.test(url.pathname)) return; // selain aset statis: jaringan saja
+  e.respondWith(caches.match(e.request).then(hit => {
+    const jaringan = fetch(e.request).then(res => {
+      if (res.ok) { const salin = res.clone(); caches.open(CACHE).then(c => c.put(e.request, salin)); }
+      return res;
+    });
+    // Cache tampil seketika; versi baru masuk diam-diam untuk kunjungan berikut.
+    // Aset berversi ?v= berubah tiap rilis, jadi tidak pernah basi antar-rilis.
+    return hit || jaringan;
+  }));
 });

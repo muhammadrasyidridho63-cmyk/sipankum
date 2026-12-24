@@ -1,15 +1,19 @@
-/* SIPANKUM Modern v1.9.1 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
-   v1.9.1: Pengaturan Footer khusus ADMIN (FOOTER_JSON + pratinjau langsung);
-   kontak/footer lama dipindah dari Pengaturan umum ke menu itu.
-   v1.9.1: notifikasi WA jujur — Coba lagi hanya Gagal/Antri, template
-   petugas terpisah, catatan opt-out promosi vs transaksional, error lima
-   jenis, uji kirim admin (notif.ujiKirim), panel kesiapan (notif.status).
+/* SIPANKUM Modern v2.0.0 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+   v2.0.0 (Turbo): router konkuren anti-balapan (klik menu langsung merespons,
+   render lama tidak menimpa), segarkan diam sesudah revalidasi SWR (gulir tetap,
+   tanpa kedip), F5 sesi staf tampil seketika dari sessionStorage per pengguna
+   lalu revalidasi diam, prefetch idle per peran + niat, muat awal 1 batch,
+   notifikasi/pengaturan sejajar 1 perjalanan, hero diperkecil, aset defer.
+   Tetap jalan dengan backend lama tanpa batch/_sesudah (cadangan otomatis).
+   Sebelumnya: Pengaturan Footer khusus ADMIN (FOOTER_JSON + pratinjau langsung)
+   dan notifikasi WA jujur — Coba lagi hanya Gagal/Antri, template petugas
+   terpisah, catatan opt-out promosi vs transaksional, error lima jenis,
+   uji kirim admin (notif.ujiKirim), panel kesiapan (notif.status).
    Gaya card Buat Janji Temu disamakan dengan card Konsultasi
    WhatsApp, Contoh Dokumen, dan Jam Layanan di beranda maupun Layanan.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
-   payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
-   dari versi awal. Semua data server di-escape; CMS teks biasa, bukan HTML bebas.
+   payload (termasuk honeypot+mulaiIsi) dan hak akses TIDAK berubah. Semua data server di-escape; CMS teks biasa, bukan HTML bebas.
    Jam selalu per cara dari boot; nama libur hanya dari KeteranganPublik;
    tidak ada jam berikutnya/gabungan karangan, lambang, atau foto karangan. */
 'use strict';
@@ -296,7 +300,7 @@ function waktuTampil(t) {
   return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(':', '.') + ' WIB';
 }
 const ukuranTampil = b => { b = +b || 0; return !b ? '' : b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB'; };
-/* Gambar Struktur Organisasi (v1.9.1): admin cukup mengunggah satu gambar
+/* Gambar Struktur Organisasi (sebelumnya): admin cukup mengunggah satu gambar
    lewat struktur.gambarUpload/gambarSimpan/gambarHapus. Data struktur lama
    tidak dihapus dan tetap jadi cadangan publik bila gambar belum ada atau
    sesudah gambar dihapus. URL gambar server hanya diterima http/https.
@@ -477,7 +481,7 @@ function validasiBerkasStruktur(berkas) {
     return { galat: 'Berkas melebihi 5 MB. Kecilkan gambarnya, lalu coba lagi.' };
   return { mime };
 }
-/* ---------- Foto profil petugas (v1.9.1) ----------
+/* ---------- Foto profil petugas (sebelumnya) ----------
    Kontrak backend: publik.konten.profil hanya AKTIF urut Urutan dengan
    ProfilID, NamaTampil, Jabatan, Kelompok, KeteranganTampil, Urutan,
    FotoUrl (lh3 langsung), FotoCadanganUrl (thumbnail), FotoPenuhUrl.
@@ -486,7 +490,7 @@ function validasiBerkasStruktur(berkas) {
    nama dan jabatan tetap tampil. URL foto hanya diterima http/https. */
 const BATAS_FOTO_PROFIL = 5 * 1024 * 1024;
 const validasiBerkasFotoProfil = validasiBerkasStruktur; // JPG/PNG/WebP maks 5 MB
-/* Frame foto profil v1.9.1: potret 4:5 sama untuk pratinjau admin dan
+/* Frame foto profil: potret 4:5 sama untuk pratinjau admin dan
    kartu publik. Foto diproses di browser sebelum upload agar wajah tidak
    terpotong sisi kiri-kanan seperti frame landscape lama. Hasil maksimal
    1200x1500 JPEG, jauh di bawah batas backend 5 MB. */
@@ -697,7 +701,7 @@ function pesanRamah(e, konteks) {
 const galatKotak = (e, cobaLagi, konteks) => `<div class="galat-kotak" role="alert"><b>Belum berhasil.</b> ${esc(konteks ? pesanRamah(e, konteks) : (e && e.message || e))}
   ${cobaLagi === false ? '' : '<div style="margin-top:12px"><button class="btn btn-garis btn-kecil" data-aksi="muat-ulang">' + ikon('segar') + 'Coba Lagi</button></div>'}</div>`;
 const kosongKotak = (judul, teks, aksiHtml) => `<div class="kartu kosong"><div class="ikon-lengkung" aria-hidden="true">${ikon('info')}</div><b>${esc(judul)}</b><p>${esc(teks)}</p>${aksiHtml || ''}</div>`;
-/* ---------- Notifikasi WA v1.9.1: error jujur, kesiapan, uji kirim ----------
+/* ---------- Notifikasi WA: error jujur, kesiapan, uji kirim ----------
    Kontrak backend v1.5.1: action ADMIN notif.ujiKirim {nomor} dan status
    kesiapan lewat notif.status (atau perluasan matriks/pengaturan) berisi
    saklarAktif, tokenTerisi, nomorPetugasTerisi, triggerTerpasang,
@@ -1043,13 +1047,13 @@ document.addEventListener('click', e => {
   if (t.dataset.aksi === 'tutup-modal') tutupModal();
   if (t.dataset.aksi === 'tutup-modal-latar' && e.target === t) tutupModal();
 });
-document.addEventListener('sipankum:sesi-habis', () => { S.pengguna = null; if (/^#staf/.test(location.hash)) location.hash = '#login'; });
+document.addEventListener('sipankum:sesi-habis', () => { S.pengguna = null; S.badge = {}; if (/^#staf/.test(location.hash)) location.hash = '#login'; });
 
 /* ---------- Kerangka publik (B berpagar A) ---------- */
 /* Header desktop: huruf logo, judul, dan subjudul di kiri; lima menu
    (Beranda, Layanan, Informasi, Struktur Organisasi, Profil Petugas)
    presisi di tengah — label, tampil/sembunyi, dan urutannya mengikuti
-   Pengaturan Header. Tombol Masuk Petugas tetap di kanan atas (v1.9.1);
+   Pengaturan Header. Tombol Masuk Petugas tetap di kanan atas (sebelumnya);
    bila sudah login tombol berubah menjadi Ruang Petugas. */
 function penandaDari(huruf, logoUrl) {
   const h = String(huruf == null ? '' : huruf).trim().slice(0, BATAS_HEADER.logo) || HEADER_BAWAAN.logo;
@@ -1494,16 +1498,16 @@ function stripLayanan(templateDiketahuiKosong) {
     ${kartu.join('')}
   </section>`;
 }
-async function layarBeranda() {
+async function layarBeranda(seq) {
   const daftarDokumen = aktifNilai(set_('SAKLAR_TEMPLATE','1'))
     ? await API.panggil('publik.templateList', {}).catch(() => null) : null;
   const templateKosong = daftarDokumen ? !(daftarDokumen.template || []).length : false;
-  $('#app').innerHTML = kerangkaPublik('beranda', `
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('beranda', `
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.9.1">
-        <img src="./assets/hero-posbakum.webp?v=1.9.1" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.0.0">
+        <img src="./assets/hero-posbakum.webp?v=2.0.0" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -1523,10 +1527,10 @@ async function layarBeranda() {
     </div>
 `, { bleed: true });
 }
-async function layarLayanan() {
+async function layarLayanan(seq) {
   const daftarDokumen = aktifNilai(set_('SAKLAR_TEMPLATE','1'))
     ? await API.panggil('publik.templateList', {}).catch(() => null) : null;
-  $('#app').innerHTML = kerangkaPublik('layanan', `
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('layanan', `
     ${judulLayar('POSBAKUM PTUN PALEMBANG','Layanan Bantuan Hukum','Pos Bantuan Hukum (POSBAKUM) Pengadilan Tata Usaha Negara Palembang membantu masyarakat yang membutuhkan bantuan hukum. Layanan yang dapat dipakai sekarang adalah membuat janji temu datang langsung.')}
     <div class="wrap isi-halaman">
     <section class="seksi" aria-labelledby="judul-layanan2">
@@ -1620,11 +1624,11 @@ async function ambilSlot(cara, tanggal, wadah, pilih, terpilihJam) {
     return { galat: true };
   }
 }
-function layarJanji() {
+function layarJanji(seq) {
   const caraAktif = ['TATAP_MUKA','ONLINE'].filter(c => aktifNilai(set_('SAKLAR_JANJI_' + c, '1'))
     && !(S.boot.layananStatus && S.boot.layananStatus[c] && S.boot.layananStatus[c].aktif === false));
   if (!caraAktif.length) {
-    $('#app').innerHTML = kerangkaPublik('janji', judulLayar('POSBAKUM PTUN PALEMBANG','Buat Janji Temu', '', 'band-ringkas')
+    if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('janji', judulLayar('POSBAKUM PTUN PALEMBANG','Buat Janji Temu', '', 'band-ringkas')
       + '<div class="wrap isi-halaman"><div class="overlap-atas">'
       + kosongKotak('Pembuatan janji temu sedang ditutup', 'Pembuatan janji temu sedang ditutup. Silakan periksa kembali pada jam layanan.',
         '<div><a class="btn btn-garis" href="#beranda">Kembali ke Beranda</a></div>') + '</div>' + blokKontak() + '</div>', { bleed: true });
@@ -1644,7 +1648,7 @@ function layarJanji() {
       <span class="pil ${aktif ? 'pil-buka' : 'pil-belum'}">${aktif ? 'Dibuka' : 'Belum tersedia'}</span></span></label>`;
   };
   const syaratJanji = blokSyarat();
-  $('#app').innerHTML = kerangkaPublik('janji', `
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('janji', `
     ${judulLayar('POSBAKUM PTUN PALEMBANG','Buat Janji Temu','Pilih cara bertemu, hari, dan jam yang tersedia, lalu isi nama dan nomor WhatsApp. Janji berstatus menunggu konfirmasi petugas. Simpan kode permohonan Anda.', 'band-ringkas')}
     <div class="wrap isi-halaman">
     ${syaratJanji}
@@ -1896,7 +1900,7 @@ function layarJanji() {
         versiPersetujuan: set_('VERSI_PERSETUJUAN','1'),
         honeypot: $id('j-honeypot').value, mulaiIsi: J.mulaiIsi }));
       document.body.dataset.rute = 'janji-sukses';
-      $('#app').innerHTML = kerangkaPublik('janji', `
+      if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('janji', `
         <div class="kartu sukses" style="max-width:640px;margin:26px auto 0">
           <div class="centang" aria-hidden="true">${ikon('centang')}</div>
           <h1 tabindex="-1" style="font-size:28px">Permohonan Diterima</h1>
@@ -1955,8 +1959,8 @@ function layarJanji() {
 }
 
 /* ---------- Status Janji ---------- */
-function layarStatus() {
-  $('#app').innerHTML = kerangkaPublik('status', `
+function layarStatus(seq) {
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('status', `
     ${judulLayar('POSBAKUM PTUN PALEMBANG','Lihat Status Janji','Masukkan kode permohonan dan empat digit terakhir nomor WhatsApp yang dipakai saat membuat janji. Hasilnya tidak disimpan di perangkat ini.')}
     <div class="wrap isi-halaman"><div class="status-kisi overlap-atas">
       <form class="kartu formulir" id="form-status" novalidate>
@@ -2059,18 +2063,18 @@ function layarStatus() {
 }
 
 /* ---------- Contoh Dokumen publik ---------- */
-async function layarTemplate() {
+async function layarTemplate(seq) {
   const kosongHtml = () => kerangkaPublik('template', judulLayar('POSBAKUM PTUN PALEMBANG','Contoh Dokumen',
       'Belum ada contoh format dokumen yang dapat diunduh di sini. Kebutuhan dokumen dapat Anda tanyakan saat janji temu.')
     + '<div class="wrap isi-halaman"><div class="overlap-atas">'
     + kosongKotak('Contoh dokumen belum tersedia', 'Belum ada dokumen yang dapat diunduh. Anda dapat membuat janji temu untuk menanyakan kebutuhan dokumen.',
       '<div><a class="btn btn-hijau" href="#janji">Buat Janji Temu</a></div>') + '</div></div>', { bleed: true });
-  if (!aktifNilai(set_('SAKLAR_TEMPLATE','1'))) { $('#app').innerHTML = kosongHtml(); return; }
+  if (!ruteAktif(seq)) return; if (!aktifNilai(set_('SAKLAR_TEMPLATE','1'))) { $('#app').innerHTML = kosongHtml(); return; }
   const d = await API.panggil('publik.templateList', {});
   const kategori = d.kategori || [], semua = d.template || [];
-  if (!semua.length) { $('#app').innerHTML = kosongHtml(); return; }
+  if (!ruteAktif(seq)) return; if (!semua.length) { $('#app').innerHTML = kosongHtml(); return; }
   const namaKat = id => (kategori.find(k => k.KategoriID === id) || {}).Nama || '';
-  $('#app').innerHTML = kerangkaPublik('template', `
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('template', `
     ${judulLayar('POSBAKUM PTUN PALEMBANG','Contoh Dokumen','Contoh format dokumen yang dapat diunduh. Unduhan tidak meminta nama atau nomor WhatsApp.')}
     <div class="wrap isi-halaman"><div class="alat-cari overlap-atas">
       <div class="kotak-cari"><label for="t-cari">Cari contoh dokumen</label>
@@ -2119,7 +2123,7 @@ async function layarTemplate() {
 }
 
 /* ---------- Informasi & Lainnya ---------- */
-async function layarInformasi() {
+async function layarInformasi(seq) {
   const d = await API.panggil('publik.konten', {});
   const konten = (d.konten || []).slice().sort((a,b) => (+a.Urutan||0) - (+b.Urutan||0));
   const faq = d.faq || [];
@@ -2142,7 +2146,7 @@ async function layarInformasi() {
       ${isi ? `<div class="kartu panel-info" style="margin-top:16px">${teksCMSHtml(isi)}</div>` : ''}</section>`;
   }).join('');
   const adaIsi = konten.length || faq.length || blokKontak() || blokSyarat();
-  $('#app').innerHTML = kerangkaPublik('informasi', `
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('informasi', `
     ${judulLayar('POSBAKUM PTUN PALEMBANG','Informasi POSBAKUM', adaIsi ? '' : 'Keterangan POSBAKUM belum ditampilkan di aplikasi ini. Untuk saat ini, silakan buat janji temu datang langsung.', 'band-pendek')}
     <div class="wrap isi-halaman">
     ${!adaIsi ? kosongKotak('Informasi belum tersedia', 'Keterangan POSBAKUM belum ditampilkan di aplikasi ini. Untuk saat ini, silakan buat janji temu datang langsung.',
@@ -2171,12 +2175,12 @@ async function layarInformasi() {
   $('#f-cari').oninput = renderFaq; renderFaq();
 }
 /* ---------- Halaman khusus Profil Petugas & Struktur Organisasi ---------- */
-async function layarProfilPetugas() {
+async function layarProfilPetugas(seq) {
   const d = await API.panggil('publik.konten', {});
   /* Backend hanya mengirim profil AKTIF urut Urutan; frontend menyortir
      ulang secara aman dan menyaring Status bila ikut terkirim. */
   const profil = urutProfil(d.profil, true);
-  $('#app').innerHTML = kerangkaPublik('profil-petugas', `
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('profil-petugas', `
     ${judulLayar('POSBAKUM PTUN PALEMBANG','Profil Petugas','Petugas yang melayani masyarakat di Pos Bantuan Hukum (POSBAKUM) Pengadilan Tata Usaha Negara Palembang.', 'band-pendek')}
     <div class="wrap isi-halaman">
     ${profil.length ? `<div class="profil-kisi">
@@ -2215,9 +2219,9 @@ function blokStrukturOrganisasi(d) {
         <b>${esc(saringJudul(x.Jabatan, 'Petugas POSBAKUM'))}</b><span>${esc([x.NamaTampil, saringKlaimLayanan(x.Kelompok || '')].filter(Boolean).join(' · '))}</span></div>`).join('')}</div>`;
   return kosongKotak('Struktur organisasi belum ditampilkan', 'Struktur organisasi POSBAKUM belum ditampilkan di aplikasi ini.');
 }
-async function layarStrukturOrganisasi() {
+async function layarStrukturOrganisasi(seq) {
   const d = await API.panggil('publik.konten', {});
-  $('#app').innerHTML = kerangkaPublik('struktur-organisasi', `
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('struktur-organisasi', `
     ${judulLayar('POSBAKUM PTUN PALEMBANG','Struktur Organisasi','Susunan petugas Pos Bantuan Hukum (POSBAKUM) Pengadilan Tata Usaha Negara Palembang.', 'band-pendek')}
     <div class="wrap isi-halaman">
     ${blokStrukturOrganisasi(d)}
@@ -2226,7 +2230,7 @@ async function layarStrukturOrganisasi() {
   `, { bleed: true });
   pasangGambarStruktur($('#app'));
 }
-async function layarLainnya() {
+async function layarLainnya(seq) {
   const konten = await API.panggil('publik.konten', {}).catch(() => null);
   const adaFaq = !!(konten && (konten.faq || []).length);
   /* Lima menu header mengikuti label/tampil/urutan Pengaturan Header;
@@ -2244,7 +2248,7 @@ async function layarLainnya() {
     ['template','Contoh Dokumen','Lihat contoh format dokumen','dokumen'],
     ...menuHeader,
     [S.pengguna ? 'staf-dashboard' : 'login', S.pengguna ? 'Ruang Petugas' : 'Masuk Petugas', 'Khusus petugas POSBAKUM','kunci']];
-  $('#app').innerHTML = kerangkaPublik('lainnya', `
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('lainnya', `
     <div class="judul-lainnya"><p class="label-seksi">SIPANKUM</p><h1 tabindex="-1">Menu Lainnya</h1>
     <p class="antar">Pilih halaman yang Anda butuhkan.</p></div>
     <div class="menu-daftar">${menu.map(([k,j,t,i]) => `<a href="#${k}">${ikon(i)}<span><b>${esc(j)}</b><span class="keterangan">${esc(t)}</span></span><span class="panah" aria-hidden="true">${ikon('panah')}</span></a>`).join('')}
@@ -2272,7 +2276,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.9.1')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.0.0')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -2287,7 +2291,7 @@ function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
     <div class="dash-isi">
       <div class="dash-kepala"><div><p class="remah">Administrasi Pelayanan</p><h1 tabindex="-1">${esc(judul)}</h1>
         ${antar ? `<p>${esc(antar)}</p>` : ''}</div>
-        <div class="kanan"><span class="ms">${API.ms()!=null ? API.ms() + ' ms' : ''}${API.versiServer() ? ' · server v' + esc(API.versiServer()) : ''}</span>${aksiHtml || ''}</div></div>
+        <div class="kanan"><span class="ms">${API.ms()!=null ? API.ms() + ' ms' : ''}${API.versiServer() ? ' · server v' + esc(API.versiServer()) : ''}${API.cached() ? ' · cache' : ''}</span>${aksiHtml || ''}</div></div>
       <main id="isi" tabindex="-1">${isi}</main>
     </div></div>`;
 }
@@ -2297,8 +2301,9 @@ function pasangKeluar() {
     try { await API.panggil('auth.logout', {}); } catch (err) { /* sesi lokal tetap dibuang */ }
     API.setToken(''); API.hapusCacheSesi(); S.pengguna = null; S.badge = {}; location.hash = '#beranda'; };
 }
-function layarLogin() {
-  $('#app').innerHTML = kerangkaPublik('login', `
+function layarLogin(seq) {
+  API.hangatkan('staf'); // mesin GAS bangun selagi pengguna mengetik
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('login', `
     <form class="kartu login-kotak" id="form-login" novalidate>
       <div class="login-kepala"><div class="hero-pola" aria-hidden="true"><span class="hero-s">S</span></div>
       <div class="login-kepala-in">${penanda()}<div><p class="label-seksi label-gelap">RUANG PETUGAS</p>
@@ -2330,10 +2335,15 @@ function layarLogin() {
       const d = await sibuk($('#l-kirim'), () => API.panggil('auth.login',
         { username: $('#l-user').value.trim(), sandi: $('#l-sandi').value },
         { sesudah: [['auth.boot', {}], ['dash.data', {}]] }));
-      API.setToken(d.token); S.pengguna = d.pengguna;
-      const b = API.dariCache('auth.boot', {}) || await API.panggil('auth.boot', {}).catch(() => null);
+      API.setToken(d.token); S.pengguna = d.pengguna; API.setPengguna(d.pengguna);
+      let b = API.dariCache('auth.boot', {});
+      if (!b) { // backend lama tanpa _sesudah: boot + dash sejajar, bukan berurutan
+        API.prefetch([['dash.data', {}]], true);
+        b = await API.panggil('auth.boot', {}).catch(() => null);
+      }
       if (b) { S.pengguna = b.pengguna || S.pengguna; S.badge = b.badge || {}; }
       location.hash = '#staf-dashboard';
+      prefetchPeran();
     } catch (err) { $('#login-galat').innerHTML = galatKotak(err, false, 'masuk');
       const g = $('#login-galat .galat-kotak'); if (g) { g.setAttribute('tabindex','-1'); g.focus(); } }
   };
@@ -2407,11 +2417,11 @@ function pasangCrud(daftarCfg) {
 const OPSI_STATUS_AKTIF = [['AKTIF','Aktif'],['NONAKTIF','Nonaktif']];
 const OPSI_STATUS_DRAF = [['AKTIF','Aktif (publik)'],['DRAF','Draf (belum publik)'],['NONAKTIF','Nonaktif']];
 
-async function stafDashboard() {
+async function stafDashboard(seq) {
   const d = await API.panggil('dash.data', {});
   const k = d.kpi || {};
   S.badge = { menunggu: k.menunggu || 0, jadwalBaru: k.jadwalBaru || 0 }; // badge menu ikut data terbaru
-  $('#app').innerHTML = kerangkaStaf('dashboard','Ruang Petugas POSBAKUM','Antrean janji temu dan kapasitas hari ini.', `
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('dashboard','Ruang Petugas POSBAKUM','Antrean janji temu dan kapasitas hari ini.', `
     <div class="kpi">
       <div class="kartu sorot"><div class="label">Menunggu konfirmasi</div><div class="nilai">${esc(k.menunggu ?? 0)}</div><div class="ket">Tinjau yang terdekat dulu</div></div>
       <div class="kartu"><div class="label">Janji hari ini</div><div class="nilai">${esc(k.hariIni ?? 0)}</div><div class="ket">Tatap muka dan online</div></div>
@@ -2511,11 +2521,11 @@ async function detailJanji(janjiId) {
     };
   };
 }
-async function stafJanji() {
+async function stafJanji(seq) {
   const F = stafJanji._f || (stafJanji._f = { q:'', status:'', cara:'', tanggalDari:'', tanggalSampai:'', kategoriId:'', halaman:1, perHalaman:20 });
   const d = await API.panggil('janji.list', F);
   const totalHal = Math.max(1, Math.ceil((d.total||0) / (d.perHalaman || F.perHalaman)));
-  $('#app').innerHTML = kerangkaStaf('janji','Janji Temu','Antrean kerja petugas. Detail memuat nomor WhatsApp dan catatan internal.', `
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('janji','Janji Temu','Antrean kerja petugas. Detail memuat nomor WhatsApp dan catatan internal.', `
     <div class="isi-pad"><section class="kartu panel">
       <form class="saringan-form" id="form-saring-janji">
         <div class="field"><label for="fj-q">Cari kode/nama</label><input id="fj-q" value="${esc(F.q)}"></div>
@@ -2547,7 +2557,7 @@ async function stafJanji() {
   $('#hal-berikut').onclick = () => { F.halaman++; rute(); };
 }
 
-async function stafJadwal() {
+async function stafJadwal(seq) {
   const d = await API.panggil('jadwal.list', {});
   const aturan = { id:'aturan', judul:'Aturan Jadwal Mingguan', items:d.aturan || [],
     catatan: admin_() ? 'Hari 1=Senin sampai 7=Minggu. Jam yang tersedia dibentuk server dari aturan ini.' : 'Aturan mingguan hanya diubah admin; petugas mengelola libur/pengecualian.',
@@ -2579,7 +2589,7 @@ async function stafJadwal() {
       if (!await konfirmasi('Hapus pengecualian?', tglTampil(r.Tanggal) + ' — ' + (r.KeteranganPublik || r.Jenis), 'Ya, hapus')) return;
       try { await API.panggil('jadwal.hapusPengecualian', { id: r.PengecualianID }); toast('Pengecualian dihapus.'); rute(); }
       catch (e) { toast(e.message, true); } } }] };
-  $('#app').innerHTML = kerangkaStaf('jadwal','Jadwal & Hari Libur','Aturan mingguan membentuk jam yang tersedia; pengecualian menutup atau mengubah hari tertentu.',
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('jadwal','Jadwal & Hari Libur','Aturan mingguan membentuk jam yang tersedia; pengecualian menutup atau mengubah hari tertentu.',
     `<div class="isi-pad">${panelCrud(aturan)}${panelCrud(pengecualian)}</div>`);
   pasangKeluar(); pasangCrud([aturan, pengecualian]);
   $('#btn-impor-libur-2027').onclick = async e => {
@@ -2603,7 +2613,7 @@ async function stafJadwal() {
     }
   };
 }
-async function stafTemplate() {
+async function stafTemplate(seq) {
   const d = await API.panggil('template.listStaf', {});
   const kategori = d.kategori || [];
   const namaKat = id => (kategori.find(k => k.KategoriID === id) || {}).Nama || id || '—';
@@ -2619,7 +2629,7 @@ async function stafTemplate() {
       {k:'Status',label:'Status',jenis:'select',opsi:[['AKTIF','Aktif (publik)'],['DRAF','Draf'],['ARSIP','Arsip']]} ],
     simpan: data => API.panggil('template.simpan', { data }),
     aksi: [{ label:'Ganti berkas', jalan: r => formUnggahTemplate(kategori, r) }] };
-  $('#app').innerHTML = kerangkaStaf('template','Contoh Dokumen','Contoh format dokumen non-sensitif di Google Drive.',
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('template','Contoh Dokumen','Contoh format dokumen non-sensitif di Google Drive.',
     `<div class="isi-pad">${panelCrud(cfg)}</div>`, '<button class="btn btn-hijau" id="btn-unggah">Unggah contoh dokumen</button>');
   pasangKeluar(); pasangCrud([cfg]);
   $('#btn-unggah').onclick = () => formUnggahTemplate(kategori, null);
@@ -2656,7 +2666,7 @@ function formUnggahTemplate(kategori, lama) {
     } catch (err) { galat(err.message); }
   };
 }
-async function stafKategori() {
+async function stafKategori(seq) {
   const d = await API.panggil('template.listStaf', {});
   const buat = (id, judul, jenis, items) => ({ id, judul, items,
     kolom: [['Nama','Nama',r=>'<b>'+esc(r.Nama)+'</b>'],['Keterangan','Keterangan'],['Urutan','Urutan'],['Status','Status']],
@@ -2666,11 +2676,11 @@ async function stafKategori() {
   const kebutuhan = buat('kat-kebutuhan','Kategori Kebutuhan Janji','KEBUTUHAN', d.kategoriKebutuhan || []);
   kebutuhan.catatan = 'Semua kategori termasuk nonaktif (daftar staf). Yang nonaktif tidak tampil pada formulir publik.';
   const template = buat('kat-template','Kategori Contoh Dokumen','TEMPLATE', d.kategori || []);
-  $('#app').innerHTML = kerangkaStaf('kategori','Kategori','Kategori keperluan janji dan kategori contoh dokumen, tanpa edit kode.',
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('kategori','Kategori','Kategori keperluan janji dan kategori contoh dokumen, tanpa edit kode.',
     `<div class="isi-pad">${panelCrud(kebutuhan)}${panelCrud(template)}</div>`);
   pasangKeluar(); pasangCrud([kebutuhan, template]);
 }
-async function stafKonten() {
+async function stafKonten(seq) {
   const d = await API.panggil('konten.listStaf', {});
   const konten = { id:'konten', judul:'Konten Informasi', items:d.konten || [],
     catatan:'Teks biasa terstruktur (bukan HTML bebas): sejarah, prodeo/pro bono, privasi, dan blok informasi lain.',
@@ -2685,7 +2695,7 @@ async function stafKonten() {
       {k:'Jawaban',label:'Jawaban',jenis:'textarea',wajib:true},{k:'Urutan',label:'Urutan',jenis:'number'},
       {k:'Status',label:'Status',jenis:'select',opsi:OPSI_STATUS_DRAF} ],
     simpan: data => API.panggil('konten.simpan', { jenis:'FAQ', data }) };
-  $('#app').innerHTML = kerangkaStaf('konten','Konten & FAQ','Isi halaman Informasi yang dapat diubah admin.',
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('konten','Konten & FAQ','Isi halaman Informasi yang dapat diubah admin.',
     `<div class="isi-pad">${panelCrud(konten)}${panelCrud(faq)}</div>`);
   pasangKeluar(); pasangCrud([konten, faq]);
 }
@@ -2820,7 +2830,7 @@ function pasangPanelStrukturGambar(mentah) {
   };
   segarkanKontrol(); renderPratinjau();
 }
-/* Panel Profil Petugas khusus ADMIN (v1.9.1): daftar petugas dengan foto,
+/* Panel Profil Petugas khusus ADMIN (sebelumnya): daftar petugas dengan foto,
    tambah/ubah nama-jabatan-kelompok-keterangan-urutan-status, unggah/ganti/
    hapus foto profil, dan hapus petugas. Bukan CRUD generik; admin tidak
    lagi mengisi ID foto Drive manual. */
@@ -3260,19 +3270,19 @@ function pasangPanelProfilPetugas(awal) {
   $('#pp-tambah').onclick = () => bukaFormProfil(null);
   renderDaftar();
 }
-async function stafProfil() {
+async function stafProfil(seq) {
   const d = await API.panggil('profil.listStaf', {});
-  $('#app').innerHTML = kerangkaStaf('profil','Profil & Struktur','Profil petugas dan gambar struktur organisasi yang tampil ke publik.',
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('profil','Profil & Struktur','Profil petugas dan gambar struktur organisasi yang tampil ke publik.',
     `<div class="isi-pad">${panelProfilPetugas()}${panelStrukturGambar(d.strukturGambar)}</div>`);
   pasangKeluar(); pasangPanelProfilPetugas(d.profil); pasangPanelStrukturGambar(d.strukturGambar);
 }
 
-async function stafCrm() {
+async function stafCrm(seq) {
   const F = stafCrm._f || (stafCrm._f = { q:'' });
   let d;
   try { d = await API.panggil('crm.list', { q: F.q }); }
   catch (e) {
-    $('#app').innerHTML = kerangkaStaf('crm','CRM Kontak','Kontak dan riwayat interaksi layanan, tanpa blast.',
+    if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('crm','CRM Kontak','Kontak dan riwayat interaksi layanan, tanpa blast.',
       `<div class="isi-pad">${galatNotifKotak(e, true, 'crm.list')}</div>`);
     pasangKeluar(); return;
   }
@@ -3294,7 +3304,7 @@ async function stafCrm() {
     simpan: data => API.panggil('crm.simpan', { data }),
     galatKhusus: e => galatNotifKotak(e, false, 'crm.simpan'),
     aksi: [{ label:'Interaksi', jalan: r => interaksiCrm(r) }] };
-  $('#app').innerHTML = kerangkaStaf('crm','CRM Kontak','Kontak dan riwayat interaksi layanan, tanpa blast.', `
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('crm','CRM Kontak','Kontak dan riwayat interaksi layanan, tanpa blast.', `
     <div class="isi-pad"><form class="kartu" id="form-crm-cari" style="padding:16px;display:flex;gap:12px;flex-wrap:wrap">
       <div class="kotak-cari">${ikon('cari')}<input id="crm-q" type="search" placeholder="Cari nama atau nomor…" value="${esc(F.q)}"></div>
       <button class="btn btn-hijau">Cari</button></form>${panelCrud(cfg)}</div>`);
@@ -3329,7 +3339,7 @@ function normalisasiAgregat(x) {
   if (Array.isArray(x)) return x.map(r => [r.label || r.nama || r.kunci || r.Status || r.Cara || r.Kategori || '—', +(r.jumlah ?? r.total ?? r.Jumlah ?? 0)]);
   return Object.entries(x || {}).map(([k,v]) => [k, +(typeof v === 'object' ? (v.jumlah ?? v.total ?? 0) : v)]);
 }
-async function stafStatistik() {
+async function stafStatistik(seq) {
   const kini = new Date(), iso = d => d.toISOString().slice(0,10);
   const F = stafStatistik._f || (stafStatistik._f = { dari: iso(new Date(kini - 29*864e5)), sampai: iso(kini) });
   const d = await API.panggil('statistik.data', F);
@@ -3340,7 +3350,7 @@ async function stafStatistik() {
         <span class="rel"><i style="width:${Math.round(v/maks*100)}%"></i></span></div>`).join('') : '<p class="catatan">Belum ada data pada periode ini.</p>'}
     </div></section>`;
   };
-  $('#app').innerHTML = kerangkaStaf('statistik','Statistik & Laporan','Agregat operasional. Ekspor CSV berisi data pemohon hanya admin dan teraudit.', `
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('statistik','Statistik & Laporan','Agregat operasional. Ekspor CSV berisi data pemohon hanya admin dan teraudit.', `
     <div class="isi-pad">
       <form class="kartu" id="form-stat" style="padding:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:end">
         <div class="field" style="margin:0"><label for="st-dari">Dari</label><input id="st-dari" type="date" value="${esc(F.dari)}"></div>
@@ -3375,15 +3385,17 @@ async function stafStatistik() {
     } catch (err) { toast(err.message, true); }
   };
 }
-async function stafNotifikasi() {
-  let d;
-  try { d = await API.panggil('notif.list', {}); }
-  catch (e) {
-    $('#app').innerHTML = kerangkaStaf('notifikasi','Notifikasi WhatsApp','Antrean pengiriman di luar transaksi janji.',
-      `<div class="isi-pad">${galatNotifKotak(e, true, 'notif.list')}</div>`);
+async function stafNotifikasi(seq) {
+  // Sejajar pada tik yang sama: 1 batch (backend baru) / sejajar (backend lama).
+  const [hasilList, kesiapan] = await Promise.all([
+    API.panggil('notif.list', {}).then(d => ({ d }), e => ({ e })),
+    ambilKesiapanNotif(null, null)]);
+  if (hasilList.e) {
+    if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('notifikasi','Notifikasi WhatsApp','Antrean pengiriman di luar transaksi janji.',
+      `<div class="isi-pad">${galatNotifKotak(hasilList.e, true, 'notif.list')}</div>`);
     pasangKeluar(); return;
   }
-  const kesiapan = await ambilKesiapanNotif(null, null);
+  const d = hasilList.d;
   const pilAntrean = r => {
     const st = String(r.Status || '—');
     const kelas = st === 'Terkirim' ? 'st-konfirmasi' : st === 'Gagal' ? 'st-batal' : 'st-menunggu';
@@ -3409,11 +3421,11 @@ async function stafNotifikasi() {
           if (wadah) wadah.innerHTML = galatNotifKotak(e, false, 'notif.cobaLagi');
           toast(klasifikasiGalatNotif(e, 'notif.cobaLagi').judul + '. Lihat keterangan di panel.', true);
         } } }] };
-  $('#app').innerHTML = kerangkaStaf('notifikasi','Notifikasi WhatsApp','Antrean pengiriman di luar transaksi janji.',
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('notifikasi','Notifikasi WhatsApp','Antrean pengiriman di luar transaksi janji.',
     `<div class="isi-pad"><div id="notif-galat">${keteranganAntreanHtml}</div>${panelKesiapanNotifHtml(kesiapan)}${panelUjiKirimNotifHtml()}${panelCrud(cfg)}</div>`);
   pasangKeluar(); pasangCrud([cfg]); pasangPanelKesiapanNotif(); pasangUjiKirimNotif();
 }
-async function stafPengguna() {
+async function stafPengguna(seq) {
   const d = await API.panggil('pengguna.list', {});
   const cfg = { id:'pengguna', judul:'Pengguna Staf', items:d.items || [],
     catatan:'Hash dan salt sandi tidak pernah dikirim ke browser. Isi sandi hanya untuk akun baru; reset lewat tombol Reset sandi.',
@@ -3428,7 +3440,7 @@ async function stafPengguna() {
     aksi: [{ label:'Reset sandi', jalan: r => {
       formModal('Reset Sandi — ' + (r.Username || ''), [{k:'sandiBaru',label:'Kata sandi baru',jenis:'password',wajib:true}], {},
         data => API.panggil('pengguna.resetSandi', { penggunaId: r.PenggunaID, sandiBaru: data.sandiBaru })); } }] };
-  $('#app').innerHTML = kerangkaStaf('pengguna','Pengguna','Akun petugas dan admin, tanpa PIN bersama.',
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('pengguna','Pengguna','Akun petugas dan admin, tanpa PIN bersama.',
     `<div class="isi-pad">${panelCrud(cfg)}</div>`);
   pasangKeluar(); pasangCrud([cfg]);
 }
@@ -3451,11 +3463,12 @@ const GRUP_PENGATURAN = [
   ['WhatsApp', [
     ['WA_LAYANAN_NOMOR','Nomor WhatsApp layanan'],['WA_PESAN_PEMBUKA','Pesan pembuka WhatsApp','textarea'],
     ['WA_PETUGAS_NOMOR','Nomor WhatsApp petugas (tujuan notifikasi janji baru ke petugas)']]]];
-async function stafPengaturan() {
+async function stafPengaturan(seq) {
+  const janjiKesiapan = ambilKesiapanNotif(null, null); // tik yang sama: ikut batch
   const [hasilPengaturan, hasilMatriks] = await Promise.allSettled(
     [API.panggil('pengaturan.get', {}), API.panggil('notif.matriks', {})]);
   if (hasilPengaturan.status === 'rejected') {
-    $('#app').innerHTML = kerangkaStaf('pengaturan','Pengaturan','Teks dan nilai operasional diubah di sini, bukan di kode.',
+    if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('pengaturan','Pengaturan','Teks dan nilai operasional diubah di sini, bukan di kode.',
       `<div class="isi-pad">${galatNotifKotak(hasilPengaturan.reason, true, 'pengaturan.get')}</div>`);
     pasangKeluar(); return;
   }
@@ -3483,13 +3496,15 @@ async function stafPengaturan() {
   const ekstra = Object.keys(settings).filter(k => !dikenal.has(k));
   const grup = ekstra.length ? GRUP_PENGATURAN.concat([['Pengaturan Lain dari Server', ekstra.map(k => [k, k])]]) : GRUP_PENGATURAN;
   const rahasia = (d.rahasia || {}).FONNTE_TOKEN || {};
-  const kesiapan = await ambilKesiapanNotif(galatMatriks ? null : matriks, d);
+  let kesiapan = await janjiKesiapan;
+  if (kesiapan.galatStatus && !galatMatriks)
+    kesiapan = Object.assign(normalisasiKesiapanNotif(null, matriks, d), { galatStatus: kesiapan.galatStatus });
   const eventsMatriks = matriks.events || [];
   const fieldPetugasAtas = fieldPesanPetugas(matriks);
   const adaTemplatePetugas = eventsMatriks.some(e => eventKePetugas(e) || fieldPesanPetugas(e)) || !!fieldPetugasAtas;
   const fieldSet = ([k, label, jenis]) => fieldHtml(
     { k, label, jenis: jenis === 'penuh' ? 'text' : jenis, penuh: jenis === 'penuh' || jenis === 'textarea' }, settings[k]);
-  $('#app').innerHTML = kerangkaStaf('pengaturan','Pengaturan','Teks dan nilai operasional diubah di sini, bukan di kode. Kosongkan syarat/kontak yang belum dikonfirmasi agar tidak tampil ke publik.', `
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('pengaturan','Pengaturan','Teks dan nilai operasional diubah di sini, bukan di kode. Kosongkan syarat/kontak yang belum dikonfirmasi agar tidak tampil ke publik.', `
     <div class="isi-pad">
       <form id="form-pengaturan">
         ${grup.map(([judul, fields]) => `<section class="kartu panel grup-atur"><div class="panel-kepala"><h2>${esc(judul)}</h2></div>
@@ -3611,11 +3626,11 @@ const GRUP_KARTU_BERANDA = [
     ['keteranganTambahan', 'Keterangan tambahan di bawah jadwal (boleh kosong)', 'textarea'],
     ['tombol', 'Label tombol tanggal tutup']]]
 ];
-async function stafKartuBeranda() {
+async function stafKartuBeranda(seq) {
   const d = await API.panggil('pengaturan.get', {});
   const nilai = kartuBerandaDari((d.settings || {}).KARTU_BERANDA_JSON);
   const idField = (kartu, k) => 'kb-' + kartu + '-' + k;
-  $('#app').innerHTML = kerangkaStaf('kartu', 'Pengaturan Kartu Beranda',
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('kartu', 'Pengaturan Kartu Beranda',
     'Ubah teks empat kartu di beranda tanpa mengubah kode. Status aktif, belum tersedia, atau ditutup tetap ditentukan sistem, saklar fitur, dan jadwal; di sini hanya label teksnya yang diubah. Jadwal serta badge status hari ini pada kartu Jam Layanan tetap berasal dari backend jadwal.', `
     <div class="isi-pad">
       <form id="form-kartu-beranda" novalidate>
@@ -3685,13 +3700,13 @@ async function stafKartuBeranda() {
    HEADER_JSON; URL lambang resmi tetap kunci LOGO_URL tersendiri. Keduanya
    disimpan dalam satu panggilan pengaturan.simpan yang sama. Route tiap
    menu tetap route aman bawaan — admin hanya mengubah labelnya. */
-async function stafPengaturanHeader() {
+async function stafPengaturanHeader(seq) {
   const d = await API.panggil('pengaturan.get', {});
   const settings = d.settings || {};
   const nilai = headerDari(settings.HEADER_JSON, settings.NAMA_APLIKASI);
   let urutan = nilai.menu.map(m => ({ id: m.id, label: m.label, tampil: m.tampil }));
   const labelBawaan = id => (HEADER_BAWAAN.menu.find(m => m.id === id) || {}).label || id;
-  $('#app').innerHTML = kerangkaStaf('header', 'Pengaturan Header',
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('header', 'Pengaturan Header',
     'Ubah huruf logo, judul, subjudul, serta label, tampil/sembunyi, dan urutan lima menu di header publik tanpa mengubah kode. Halaman tujuan tiap menu tetap sama; menyembunyikan menu hanya menyembunyikannya dari header dan Menu Lainnya, halamannya tetap dapat dibuka dari tautan lain.', `
     <div class="isi-pad">
       <form id="form-header" novalidate>
@@ -3845,7 +3860,7 @@ async function stafPengaturanHeader() {
    Pratinjau memakai render footer publik yang sama dan berubah
    langsung saat formulir diubah; tautan di pratinjau tidak dapat
    diklik agar isian tidak hilang. */
-async function stafPengaturanFooter() {
+async function stafPengaturanFooter(seq) {
   const d = await API.panggil('footer.get', {});
   const nilai = footerDari(d && (d.footer || d.bawaan));
   let daftarLayanan = nilai.layanan.tautan.map(t => ({ ...t }));
@@ -3857,7 +3872,7 @@ async function stafPengaturanFooter() {
     { k: 'ft-' + k, label, jenis: 'saklar', penuh: true }, v);
   const fieldTeks = (k, label, v, batas, opsi) => fieldHtml(Object.assign(
     { k: 'ft-' + k, label, maks: batas, bantu: 'Maksimal ' + batas + ' karakter.' }, opsi || {}), v);
-  $('#app').innerHTML = kerangkaStaf('footer', 'Pengaturan Footer',
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('footer', 'Pengaturan Footer',
     'Ubah footer publik tanpa mengubah kode. Pengaturan kontak dan footer lama kini ada di menu ini; nilai kontak lama menjadi nilai awal alamat, telepon, dan email. Bagian yang disembunyikan tidak tampil di footer, halamannya tetap dapat dibuka dari tautan lain.', `
     <div class="isi-pad">
       ${d && d.tersimpan ? '' : '<div class="peringatan-kotak" role="status" style="margin:0 0 16px">Footer masih memakai nilai bawaan. Perubahan baru tersimpan sesudah Anda menekan Simpan footer.</div>'}
@@ -4117,8 +4132,8 @@ async function stafPengaturanFooter() {
     } catch (err) { $('#footer-galat').innerHTML = galatKotak(err, false); }
   };
 }
-function stafMigrasi() {
-  $('#app').innerHTML = kerangkaStaf('migrasi','Migrasi Data','Spreadsheet sumber hanya dibaca, tidak pernah diubah. Pindai dan dry-run dulu; jalankan hanya sesudah hasilnya masuk akal.', `
+function stafMigrasi(seq) {
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('migrasi','Migrasi Data','Spreadsheet sumber hanya dibaca, tidak pernah diubah. Pindai dan dry-run dulu; jalankan hanya sesudah hasilnya masuk akal.', `
     <div class="isi-pad"><section class="kartu panel"><div class="panel-kepala"><h2>Sumber Migrasi</h2></div>
       <div class="panel-isi">
         ${fieldHtml({k:'spreadsheetId',label:'ID atau URL spreadsheet sumber (lama)',wajib:true}, '')}
@@ -4155,7 +4170,7 @@ function stafMigrasi() {
     jalan(e.currentTarget, 'migrasi.jalankan', { dryRun:false }, 'Hasil migrasi');
   };
 }
-async function stafAudit() {
+async function stafAudit(seq) {
   const F = stafAudit._f || (stafAudit._f = { halaman:1, perHalaman:30 });
   const d = await API.panggil('audit.list', F);
   const totalHal = Math.max(1, Math.ceil((d.total||0) / F.perHalaman));
@@ -4163,7 +4178,7 @@ async function stafAudit() {
     catatan:'Audit tidak memuat sandi, token, kode lengkap, atau nomor WhatsApp lengkap.',
     kolom: [['Waktu','Waktu',r=>waktuTampil(r.Waktu)],['PelakuID','Pelaku'],['PelakuPeran','Peran'],
       ['Action','Aksi'],['Entitas','Entitas'],['Ringkasan','Ringkasan'],['Hasil','Hasil']], fields:[] };
-  $('#app').innerHTML = kerangkaStaf('audit','Audit','Login, perubahan, ekspor, dan tindakan admin tercatat.', `
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('audit','Audit','Login, perubahan, ekspor, dan tindakan admin tercatat.', `
     <div class="isi-pad">${panelCrud(cfg)}
       <div class="halaman-nav"><span class="kecil">${esc(d.total ?? 0)} catatan · halaman ${F.halaman} dari ${totalHal}</span>
       <button class="btn btn-garis btn-kecil kanan-auto" id="au-sebelum" ${F.halaman<=1?'disabled':''}>Sebelumnya</button>
@@ -4173,8 +4188,8 @@ async function stafAudit() {
   $('#au-sebelum').onclick = () => { F.halaman--; rute(); };
   $('#au-berikut').onclick = () => { F.halaman++; rute(); };
 }
-function stafAkun() {
-  $('#app').innerHTML = kerangkaStaf('akun','Akun Saya','', `
+function stafAkun(seq) {
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('akun','Akun Saya','', `
     <div class="isi-pad" style="max-width:560px">
       <section class="kartu panel"><div class="panel-kepala"><h2>${esc(S.pengguna.nama || S.pengguna.username)}</h2></div>
         <div class="panel-isi"><dl class="rincian">
@@ -4204,7 +4219,7 @@ function stafAkun() {
    dipakai prefetch niat/idle DAN _sesudah sesudah tulis (1 panggilan). */
 function dataHalaman(nama) {
   const peta = {
-    'beranda': [['publik.konten', {}], ['publik.templateList', {}]], 'informasi': [['publik.konten', {}]], 'lainnya': [['publik.konten', {}]], 'layanan': [['publik.templateList', {}]],
+    'beranda': [['publik.templateList', {}]], 'informasi': [['publik.konten', {}]], 'lainnya': [['publik.konten', {}]], 'layanan': [['publik.templateList', {}]],
     'struktur-organisasi': [['publik.konten', {}]], 'profil-petugas': [['publik.konten', {}]],
     'template': [['publik.templateList', {}]],
     'staf-dashboard': [['dash.data', {}]],
@@ -4213,7 +4228,7 @@ function dataHalaman(nama) {
     'staf-kategori': [['template.listStaf', {}]], 'staf-konten': [['konten.listStaf', {}]],
     'staf-profil': [['profil.listStaf', {}]],
     'staf-crm': [['crm.list', { q: (stafCrm._f || {}).q || '' }]],
-    'staf-statistik': stafStatistik._f ? [['statistik.data', stafStatistik._f]] : [],
+    'staf-statistik': [['statistik.data', stafStatistik._f || { dari: new Date(Date.now() - 29*864e5).toISOString().slice(0,10), sampai: new Date().toISOString().slice(0,10) }]],
     'staf-notifikasi': [['notif.list', {}], ['notif.status', {}]], 'staf-pengguna': [['pengguna.list', {}]],
     'staf-pengaturan': [['pengaturan.get', {}], ['notif.matriks', {}], ['notif.status', {}]],
     'staf-kartu': [['pengaturan.get', {}]],
@@ -4233,7 +4248,13 @@ API.sesudahHalaman = action => {
   // menunggu cache basi.
   if (/^(struktur|profil)\./.test(action) && !daftar.some(x => x[0] === 'publik.konten'))
     daftar.push(['publik.konten', {}]);
-  return daftar.length ? daftar : undefined;
+  // Badge + KPI dashboard ikut disegarkan dalam panggilan yang sama:
+  // sesudah tulis tidak ada layar basi, dan F5 tetap tampil seketika.
+  if (/^staf-/.test(namaRute())) {
+    if (!daftar.some(x => x[0] === 'auth.boot')) daftar.push(['auth.boot', {}]);
+    if (!daftar.some(x => x[0] === 'dash.data')) daftar.push(['dash.data', {}]);
+  }
+  return daftar.length ? daftar.slice(0, 6) : undefined;
 };
 const niatTerakhir = {};
 ['mouseover','touchstart','focusin'].forEach(ev => document.addEventListener(ev, e => {
@@ -4264,16 +4285,23 @@ const JUDUL_TAB = { beranda:'SIPANKUM — Pos Bantuan Hukum PTUN Palembang', lay
   'staf-footer':'Pengaturan Footer — Ruang Petugas SIPANKUM' };
 const HANYA_ADMIN = ['staf-kategori','staf-konten','staf-profil','staf-notifikasi','staf-pengguna','staf-pengaturan','staf-kartu','staf-header','staf-footer','staf-migrasi','staf-audit'];
 const namaRute = () => (location.hash || '#beranda').slice(1).split(/[?/]/)[0] || 'beranda';
-let seqRute = 0, ruteJalan = false, ruteLagi = false, fokusJudulBerikut = false;
-/* Rute diserialkan: klik/hash cepat saat render berjalan tidak membuat dua
-   render tumpang tindih — cukup tandai, lalu render hash terakhir sekali lagi. */
-async function rute() {
-  if (ruteJalan) { ruteLagi = true; return; }
-  ruteJalan = true;
-  try { do { ruteLagi = false; await ruteSekali(); } while (ruteLagi); }
-  finally { ruteJalan = false; }
+let seqRute = 0, fokusJudulBerikut = false;
+/* Router konkuren anti-balapan (Turbo2 §4.5): klik menu langsung merespons —
+   render baru dimulai seketika tanpa menunggu render lama selesai; penjaga
+   seq memastikan halaman lama yang terlambat tidak pernah menimpa halaman
+   baru (setiap halaman memeriksa ruteAktif(seq) sebelum menulis #app). */
+const ruteAktif = seq => seq == null || seq === seqRute;
+function tandaiMenuAktif(nama) {
+  // Umpan balik seketika: menu aktif + bilah progres sebelum data tiba.
+  $$('#app a[href^="#"]').forEach(a => {
+    const tujuan = (a.getAttribute('href') || '').slice(1);
+    if (tujuan === nama) { a.classList.add('aktif'); a.setAttribute('aria-current', 'page'); }
+    else if (a.classList.contains('aktif')) { a.classList.remove('aktif'); a.removeAttribute('aria-current'); }
+  });
+  document.body.dataset.memuat = '1';
 }
-async function ruteSekali() {
+async function rute(opsi) { return ruteSekali(opsi || {}); }
+async function ruteSekali(opsi) {
   const seq = ++seqRute;
   const nama = RUTE[namaRute()] ? namaRute() : 'beranda';
   document.body.dataset.rute = nama;
@@ -4281,40 +4309,83 @@ async function ruteSekali() {
   const bootSegar = API.dariCache('publik.boot', {}); if (bootSegar) S.boot = bootSegar;
   if (/^staf-/.test(nama) && !S.pengguna) { location.hash = '#login'; return; }
   if (nama === 'login' && S.pengguna) { location.hash = '#staf-dashboard'; return; }
+  if (!opsi.diam) tandaiMenuAktif(nama);
   if (HANYA_ADMIN.includes(nama) && !admin_()) {
     $('#app').innerHTML = kerangkaStaf(nama.replace('staf-',''), 'Tidak Ada Akses', '',
       '<div class="isi-pad">' + kosongKotak('Khusus admin', 'Menu ini hanya untuk admin. Server juga menolak aksi di luar peran Anda.') + '</div>');
-    pasangKeluar(); selesaiRender(nama); return;
+    pasangKeluar(); selesaiRender(nama, seq, opsi); return;
   }
-  // Skeleton hanya bila render > 90 ms: data cache tampil tanpa kedip.
-  const tunda = setTimeout(() => {
+  // Skeleton hanya bila render > 90 ms dan bukan segarkan diam:
+  // data cache tampil tanpa kedip, isi lama tidak dikosongkan.
+  const tunda = opsi.diam ? null : setTimeout(() => {
     if (seq === seqRute) $('#app').innerHTML = /^staf-/.test(nama)
       ? kerangkaStaf(nama.replace('staf-',''), 'Memuat…', '', '<div class="memuat"><div class="spin"></div>Memuat…</div>')
       : kerangkaPublik(nama, '<div class="memuat"><div class="spin"></div>Memuat…</div>');
-    if (/^staf-/.test(nama)) pasangKeluar();
+    if (seq === seqRute && /^staf-/.test(nama)) pasangKeluar();
   }, 90);
   try {
-    await RUTE[nama]();
+    await RUTE[nama](seq);
     if (seq !== seqRute) return;
-    selesaiRender(nama);
+    selesaiRender(nama, seq, opsi);
   } catch (e) {
-    if (seq !== seqRute) return;
+    if (seq !== seqRute || opsi.diam) return; // segarkan diam gagal: isi lama tetap tampil
     const isi = `<div class="isi-pad" style="max-width:680px">${galatKotak(e, true, 'publik')}
       <p class="catatan" style="margin-top:14px">Janji tidak pernah dinyatakan berhasil tanpa jawaban petugas. Isian formulir yang belum terkirim tidak disimpan sebagai permohonan.</p></div>`;
     $('#app').innerHTML = /^staf-/.test(nama) && S.pengguna
       ? kerangkaStaf(nama.replace('staf-',''), 'Belum Berhasil Dimuat', '', isi)
       : kerangkaPublik(nama, judulLayar('POSBAKUM PTUN PALEMBANG','Belum Berhasil Dimuat', '', 'band-pendek')
         + '<div class="wrap isi-halaman">' + isi + '</div>', { bleed: true });
-    pasangKeluar(); selesaiRender(nama);
-  } finally { clearTimeout(tunda); }
+    pasangKeluar(); selesaiRender(nama, seq, opsi);
+  } finally { if (tunda) clearTimeout(tunda); if (seq === seqRute) delete document.body.dataset.memuat; }
 }
-function selesaiRender(nama) {
+function selesaiRender(nama, seq, opsi) {
   pasangTombolSimpan('btn-pasang');
+  if (opsi && opsi.diam) { // gulir tetap, fokus tidak dicuri
+    if (opsi.gulir != null) window.scrollTo(0, opsi.gulir);
+    return;
+  }
   if (!fokusJudulBerikut) return;
   fokusJudulBerikut = false;
   const h = $('#app h1');
   if (h) { if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex','-1'); h.focus({ preventScroll: true }); }
   window.scrollTo(0, 0);
+}
+/* Segarkan diam (Turbo2 §4.2/§4.5): revalidasi latar yang berubah masuk ke
+   halaman yang sedang tampil tanpa kedip dan tanpa menggeser gulir.
+   Ditunda bila modal terbuka atau pengguna sedang mengisi formulir —
+   isian tidak boleh hilang; data baru tampil pada navigasi berikutnya. */
+let tundaSegarkanDiam = null;
+document.addEventListener('sipankum:data-segar', e => {
+  const aksi = e.detail && e.detail.action;
+  if (aksi === 'publik.boot') { const b = API.dariCache('publik.boot', {}); if (b) S.boot = b; }
+  if (aksi === 'auth.boot') { const b = API.dariCache('auth.boot', {});
+    if (b) { S.pengguna = b.pengguna || S.pengguna; S.badge = b.badge || S.badge; } }
+  const nama = namaRute();
+  const relevan = aksi === 'publik.boot' || aksi === 'auth.boot'
+    || dataHalaman(nama).some(x => x[0] === aksi);
+  if (!relevan) return;
+  clearTimeout(tundaSegarkanDiam);
+  tundaSegarkanDiam = setTimeout(() => {
+    const modal = $('#lapis-modal');
+    if (modal && modal.innerHTML) return;
+    const fokus = document.activeElement;
+    if (fokus && /^(INPUT|TEXTAREA|SELECT)$/.test(fokus.tagName || '')) return;
+    if (document.body.dataset.memuat) return; // navigasi berjalan: jangan ganggu
+    if (nama !== namaRute()) return;
+    rute({ diam: true, gulir: window.scrollY });
+  }, 150);
+});
+/* Prefetch idle per peran (Turbo2 §4.4): menu teratas yang hampir pasti
+   dibuka, kunci data sama persis dengan render, digabung 1 batch. */
+function prefetchPeran() {
+  const daftar = [['publik.konten', {}], ['publik.templateList', {}]];
+  if (S.pengguna) {
+    const menu = admin_()
+      ? ['staf-dashboard', 'staf-janji', 'staf-jadwal', 'staf-notifikasi', 'staf-pengaturan']
+      : ['staf-dashboard', 'staf-janji', 'staf-jadwal', 'staf-template', 'staf-crm'];
+    menu.forEach(m => daftar.push(...dataHalaman(m)));
+  }
+  API.prefetch(daftar); // satu antre idle -> satu batch (maks 10)
 }
 window.addEventListener('hashchange', () => {
   if (location.hash === '#isi') { const isi = document.getElementById('isi');
@@ -4360,16 +4431,41 @@ function layarSetup() {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
   if (!API.siap()) { layarSetup(); return; }
+  API.hangatkan('publik');
+  /* F5 dengan sesi staf (Turbo2 §4.3): tampil seketika dari sessionStorage
+     per pengguna (0 panggilan ditunggu), lalu revalidasi diam di latar.
+     Sesi tidak sah ditangani event sesi-habis dari lapisan API. */
+  const bootStaf = API.token() ? API.bootStafTersimpan() : null;
+  if (bootStaf) {
+    API.pulihkanSesiStaf();
+    S.pengguna = bootStaf.pengguna; S.badge = bootStaf.badge || {};
+    S.boot = API.dariCache('publik.boot', {}) || { settings: {}, kategoriKebutuhan: [] };
+    await rute();
+    Promise.allSettled([API.panggil('publik.boot', {}), API.panggil('auth.boot', {})])
+      .then(([b, sesi]) => {
+        if (b.status === 'fulfilled' && b.value) S.boot = b.value;
+        if (sesi.status === 'fulfilled' && sesi.value) {
+          S.pengguna = sesi.value.pengguna || S.pengguna;
+          S.badge = sesi.value.badge || S.badge;
+        }
+        prefetchPeran();
+      });
+    return;
+  }
   try {
-    // Boot tunggal; sesi staf yang masih ada diverifikasi dalam batch yang sama.
-    if (API.token()) {
-      const [boot, sesi] = await Promise.all([API.panggil('publik.boot', {}),
-        API.panggil('auth.boot', {}).catch(() => null)]);
-      S.boot = boot;
-      if (sesi) { S.pengguna = sesi.pengguna; S.badge = sesi.badge || {}; }
-    } else {
-      S.boot = await API.panggil('publik.boot', {});
-    }
+    /* Muat awal 1 perjalanan: boot + sesi + data halaman awal pada tik yang
+       sama digabung batcher menjadi 1 batch (backend lama: sejajar). */
+    const ruteAwal = namaRute();
+    const janjiBoot = API.panggil('publik.boot', {});
+    const janjiSesi = API.token()
+      ? API.panggil('auth.boot', {}).catch(() => null) : Promise.resolve(null);
+    if (!/^staf-/.test(ruteAwal))
+      API.prefetch(dataHalaman(ruteAwal).concat([['publik.konten', {}], ['publik.templateList', {}]]), true);
+    else if (API.token())
+      API.prefetch(dataHalaman(ruteAwal), true);
+    const [boot, sesi] = await Promise.all([janjiBoot, janjiSesi]);
+    S.boot = boot;
+    if (sesi) { S.pengguna = sesi.pengguna; S.badge = sesi.badge || {}; }
   } catch (e) {
     $('#app').innerHTML = `${bilahIdentitas('')}<main class="wrap" id="isi" tabindex="-1"><div class="kartu setup">
       <p class="remah">SIPANKUM</p><h1 tabindex="-1" style="font-size:26px">Informasi belum dapat dimuat</h1>
@@ -4380,7 +4476,5 @@ function layarSetup() {
     return;
   }
   await rute();
-  // Prefetch idle: publik yang hampir pasti dibuka; staf menu teratas perannya.
-  API.prefetch([['publik.konten', {}], ['publik.templateList', {}]]);
-  if (S.pengguna) API.prefetch(dataHalaman('staf-dashboard').concat(dataHalaman('staf-janji')));
+  prefetchPeran();
 })();
