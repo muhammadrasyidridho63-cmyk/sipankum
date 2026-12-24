@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v1.3.4 — gaya referensi hijau-emas pengadilan:
+/* SIPANKUM Modern v1.3.5 — gaya referensi hijau-emas pengadilan:
    kop putih lengket, hero pola hijau-emas + S raksasa,
    strip overlap, seksi serif berlabel emas, banner CTA, footer kaya.
    Emas tombol hanya di bidang hijau tua; label terang memakai emas tua.
@@ -477,7 +477,7 @@ body.modal-terbuka{overflow:hidden}
   .tabel-gulir th,.tabel-gulir td{overflow-wrap:anywhere}}
 @media (min-width:701px){.tabel-gulir th:last-child,.tabel-gulir td:last-child{width:124px}}
 
-/* ================= v1.3.4 gaya referensi hijau-emas ================= */
+/* ================= v1.3.5 gaya referensi hijau-emas ================= */
 :root{
   --kop-2:#17452f; --emas-terang:#f0c75e; --emas-tua:#8a5a00; --tinta-emas:#2c2100;
   --gading:#f7f3ea; --bayangan-angkat:0 18px 44px rgba(15,46,34,.16);
@@ -740,7 +740,7 @@ body[data-rute="beranda"] .layar-bleed,body[data-rute="layanan"] .layar-bleed,bo
 @media (max-width:1100px){.layanan-empat{grid-template-columns:repeat(2,minmax(0,1fr))}.alur{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:900px){.layanan-empat,.template-kisi{grid-template-columns:minmax(0,1fr)}.alur{grid-template-columns:minmax(0,1fr)}}
 
-/* ================= v1.3.4 landing modern hijau-emas =================
+/* ================= v1.3.5 landing modern hijau-emas =================
    Prinsip referensi diterjemahkan ulang: nav pill, hero visual dua kolom,
    hero simpel, kartu layanan, panel dua kolom, CTA dan footer gelap.
    Identitas tetap hijau zamrud, emas pengadilan, krem, dan putih. */
@@ -866,7 +866,7 @@ th{background:#e9f3e7;color:#075c38}
 }
 
 
-/* ================= v1.3.4 kartu dan panel ringkas =================
+/* ================= v1.3.5 kartu dan panel ringkas =================
    Kartu tidak lagi tinggi kosong; tautan selalu di dalam kartu dan boleh
    membungkus. Jam Layanan hanya tampil sebagai satu panel. */
 .strip-layanan{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
@@ -907,7 +907,7 @@ th{background:#e9f3e7;color:#075c38}
   .panel-status .baris-layanan .pil{flex:none}
 }
 
-/* ================= v1.3.4 header presisi =================
+/* ================= v1.3.5 header presisi =================
    Bilah hijau atas dan CTA header dihapus. Menu utama berada tepat di
    tengah; identitas di kiri dan Masuk Petugas di kanan. */
 
@@ -917,19 +917,77 @@ th{background:#e9f3e7;color:#075c38}
 .header-in{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:18px}
 .header-in .merek{justify-self:start;min-width:0}
 .header-in .nav-atas{justify-self:center;margin-left:0}
-.tautan-petugas-header{justify-self:end;display:inline-flex;align-items:center;min-height:44px;padding:10px 4px;color:var(--emas-tua);font-weight:800;text-decoration:none;white-space:nowrap}
-.tautan-petugas-header:hover{text-decoration:underline;text-decoration-color:var(--emas);text-underline-offset:4px}
 @media (max-width:900px){
   .header-in{grid-template-columns:minmax(0,1fr) auto;column-gap:12px}
   .header-in .nav-atas{display:none}
-  .tautan-petugas-header{grid-column:2;font-size:15px}
 }
 @media (max-width:420px){
   .header-in{column-gap:8px}
-  .tautan-petugas-header{font-size:14px;padding-inline:2px}
 }
 @media (min-width:901px) and (max-width:1100px){
   .header-in{column-gap:10px}
   .header-in .merek-sub2{display:none}
   .header-in .nav-atas a{padding-inline:9px}
+}
+
+/* ================= v1.3.5 header center dan Jam Layanan =================
+   Empat menu presisi di tengah; Masuk Petugas keluar dari header.
+   Card Jam Layanan dibuat elegan hijau-emas tanpa ruang kosong berlebih. */
+.header-penyeimbang{display:block;min-width:0}
+.header-in .nav-atas{justify-self:center}
+.header-in .nav-atas a{padding-inline:14px;white-space:nowrap}
+@media (min-width:901px) and (max-width:1180px){
+  .header-in{column-gap:8px}
+  .header-in .merek-sub{display:none}
+  .header-in .nav-atas a{padding-inline:9px;font-size:14.5px}
+}
+@media (max-width:900px){
+  .header-in{grid-template-columns:minmax(0,1fr) auto}
+  .header-penyeimbang{grid-column:2;width:1px}
+}
+
+.split-papan{position:relative;overflow:hidden;padding:18px;border:1px solid rgba(242,205,103,.55);background:
+  radial-gradient(circle at 92% 4%,rgba(242,205,103,.34),transparent 11rem),
+  radial-gradient(circle at 4% 96%,rgba(255,255,255,.10),transparent 13rem),
+  linear-gradient(155deg,#0d5a3c,#052d20 72%)}
+.split-papan::before{content:"";position:absolute;inset:10px;border:1px solid rgba(242,205,103,.22);border-radius:22px;pointer-events:none}
+.split-papan .panel-jam-menarik{position:relative;height:100%;padding:24px;border:1px solid rgba(217,169,47,.42);border-radius:24px;background:
+  linear-gradient(180deg,rgba(255,253,246,.99),rgba(250,245,230,.97));box-shadow:0 18px 42px rgba(0,0,0,.20)}
+.panel-jam-menarik::before{content:"";position:absolute;left:24px;right:24px;top:0;height:4px;border-radius:0 0 999px 999px;background:linear-gradient(90deg,transparent,var(--emas),var(--emas-terang),var(--emas),transparent)}
+.panel-jam-menarik .status-kepala{align-items:center;gap:14px;margin-bottom:16px}
+.panel-jam-menarik .ikon-lingkaran{width:56px;height:56px;color:#073b29;background:linear-gradient(145deg,#f7e7b8,#e4f2e8);border:1px solid rgba(217,169,47,.65);box-shadow:0 10px 24px rgba(7,59,41,.14),inset 0 1px 0 #fff}
+.panel-jam-menarik .ikon-lingkaran .ic{width:27px;height:27px}
+.panel-jam-menarik .status-kepala h2{font-size:27px;line-height:1.12;color:#10251b}
+.panel-jam-menarik .status-kepala p{margin-top:4px;font-weight:650;color:#526158}
+.panel-jam-menarik .pil{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid rgba(7,59,41,.12);box-shadow:0 5px 14px rgba(7,59,41,.08);white-space:nowrap}
+.panel-jam-menarik .pil::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px rgba(255,255,255,.65)}
+.panel-jam-menarik .pil-buka{background:#dff2e3;color:#075c38}
+.panel-jam-menarik .pil-tutup{background:#fff0c7;color:#7c5200}
+.panel-jam-menarik .pil-belum{background:#e9edeb;color:#46554c}
+.panel-jam-menarik .baris-layanan{display:grid;gap:12px;margin:0;border-top:0}
+.panel-jam-menarik .baris-cara{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:13px;padding:16px;border:1px solid rgba(111,143,121,.30);border-radius:18px;background:rgba(255,255,255,.82);box-shadow:0 8px 22px rgba(7,59,41,.06)}
+.panel-jam-menarik .baris-buka{border-color:rgba(13,107,67,.42);background:linear-gradient(135deg,#eef8ef,#fff8df)}
+.panel-jam-menarik .baris-belum{opacity:.82;background:#f3f5f1}
+.panel-jam-menarik .ikon-cara{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;color:#075c38;background:linear-gradient(145deg,#e6f4e9,#f7e7b8);border:1px solid rgba(217,169,47,.45)}
+.panel-jam-menarik .ikon-cara .ic{width:23px;height:23px}
+.panel-jam-menarik .isi-cara{min-width:0}
+.panel-jam-menarik .isi-cara strong{font-size:17px;color:#10251b}
+.panel-jam-menarik .jadwal{margin-top:3px;font-size:14.5px;line-height:1.45}
+.jam-kaki{margin-top:16px;padding-top:15px;border-top:1px dashed rgba(124,82,0,.32)}
+.panel-jam-menarik .catatan-jam{display:flex;align-items:flex-start;gap:9px;margin:0;color:#405449;font-weight:620}
+.panel-jam-menarik .catatan-jam .ic{flex:none;width:20px;height:20px;margin-top:1px;color:var(--emas-tua)}
+.panel-jam-menarik .rincian-libur{margin-top:12px}
+.panel-jam-menarik .rincian-libur summary{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;border:1px solid rgba(13,107,67,.35);border-radius:999px;background:#eef6ed;color:#075c38;font-weight:800;cursor:pointer}
+.panel-jam-menarik .rincian-libur summary:hover{background:#e2f0e3}
+.panel-jam-menarik .rincian-libur ul{margin:10px 0 0;padding:12px 14px 12px 30px;border-radius:14px;background:rgba(255,255,255,.72);color:#405449}
+@media (max-width:900px){
+  .split-papan{padding:14px}
+  .split-papan .panel-jam-menarik{padding:20px}
+}
+@media (max-width:560px){
+  .panel-jam-menarik .status-kepala{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center}
+  .panel-jam-menarik .ikon-lingkaran{width:52px;height:52px}
+  .panel-jam-menarik .status-kepala .pil{grid-column:2;justify-self:start;margin-left:0}
+  .panel-jam-menarik .baris-cara{grid-template-columns:auto minmax(0,1fr);align-items:start;padding:14px}
+  .panel-jam-menarik .baris-cara .pil{grid-column:2;justify-self:start}
 }
