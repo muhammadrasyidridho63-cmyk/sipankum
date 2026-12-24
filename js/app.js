@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v2.1.1 — logo SI-PANKUM Lengkung Pendamping terpasang
+/* SIPANKUM Modern v2.1.2 — logo SI-PANKUM Lengkung Pendamping terpasang
    (header, footer, pratinjau pengaturan, favicon, ikon PWA/maskable);
    URL lambang admin tetap menang bila terisi.
    Sebelumnya Turbo: router konkuren anti-balapan (klik menu langsung merespons,
@@ -26,7 +26,7 @@ const ikon = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg
 const S = { boot: null, pengguna: null, badge: {}, promptPasang: null };
 const set_ = (k, cadangan) => { const v = S.boot && S.boot.settings ? S.boot.settings[k] : ''; return (v == null || String(v).trim() === '') ? (cadangan || '') : String(v); };
 const aktifNilai = v => /^(1|ya|true|aktif|on)$/i.test(String(v == null ? '' : v).trim());
-/* Tema terang/gelap v2.1.1: pilihan pengguna disimpan di perangkat
+/* Tema terang/gelap v2.1.2: pilihan pengguna disimpan di perangkat
    (localStorage 'sipankum-tema'); bila belum pernah memilih, mengikuti
    preferensi sistem dan ikut berubah bila sistem berubah. Tema awal
    sudah diterapkan skrip kecil di index.html sebelum CSS dimuat,
@@ -50,12 +50,10 @@ function segarkanTombolTema() {
     }
     const pakai = b.querySelector('use');
     if (pakai) pakai.setAttribute('href', gelap ? '#i-matahari' : '#i-bulan');
-    const label = b.querySelector('.label-tema');
-    if (label) label.textContent = gelap ? 'Terang' : 'Gelap';
   });
   $$('img[data-logo-tema]').forEach(img => {
     img.src = './assets/' + (gelap
-      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.1.1';
+      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.1.2';
   });
 }
 function terapkanTema(tema, simpan) {
@@ -69,7 +67,7 @@ function terapkanTema(tema, simpan) {
 }
 function tombolTema() {
   const gelap = temaAktif() === 'gelap';
-  return `<button type="button" class="tombol-tema" data-aksi="ganti-tema" aria-pressed="${gelap}" aria-label="${gelap ? 'Tema gelap aktif. Beralih ke tema terang' : 'Tema terang aktif. Beralih ke tema gelap'}" title="${gelap ? 'Beralih ke tema terang' : 'Beralih ke tema gelap'}">${ikon(gelap ? 'matahari' : 'bulan')}<span class="label-tema">${gelap ? 'Terang' : 'Gelap'}</span></button>`;
+  return `<button type="button" class="tombol-tema" data-aksi="ganti-tema" aria-pressed="${gelap}" aria-label="${gelap ? 'Tema gelap aktif. Beralih ke tema terang' : 'Tema terang aktif. Beralih ke tema gelap'}" title="${gelap ? 'Beralih ke tema terang' : 'Beralih ke tema gelap'}">${ikon(gelap ? 'matahari' : 'bulan')}</button>`;
 }
 if (window.matchMedia) {
   const mqTema = matchMedia('(prefers-color-scheme: dark)');
@@ -873,7 +871,7 @@ function normalisasiKesiapanNotif(status, matriks, pengaturan) {
     langkah = [];
     if (saklarAktif === false) langkah.push('Aktifkan saklar global notifikasi WhatsApp di Matriks Notifikasi (Pengaturan).');
     if (tokenTerisi === false) langkah.push('Isi token gateway pada panel Rahasia Gateway WhatsApp (Pengaturan).');
-    if (nomorPetugasTerisi === false) langkah.push('Isi nomor WhatsApp petugas (tujuan notifikasi janji baru) di Pengaturan.');
+    if (nomorPetugasTerisi === false) langkah.push('Isi Nomor WhatsApp admin/petugas penerima notifikasi janji baru pada grup WhatsApp di Pengaturan, lalu simpan.');
     if (triggerTerpasang === false) langkah.push('Pasang trigger kurasAntrianNotif lewat pasangTriggerNotifikasi di editor Apps Script.');
     if (triggerTerpasang === null) langkah.push('Periksa trigger kurasAntrianNotif di editor Apps Script — backend belum melaporkannya ke frontend.');
   }
@@ -928,7 +926,7 @@ function panelKesiapanNotifHtml(k) {
       <div class="kesiapan-kisi">
         ${item('saklar', 'Saklar global', k.saklarAktif, 'Aktif', 'Mati', k.saklarAktif === false ? 'Pesan tidak diantrekan selama saklar mati.' : '')}
         ${item('token', 'Token gateway', k.tokenTerisi, 'Terisi', 'Kosong', k.tokenTerisi ? 'Tersamar: ' + (k.tokenTersamar || '••••••') : 'Isi di panel Rahasia Gateway WhatsApp.')}
-        ${item('nomor-petugas', 'Nomor WhatsApp petugas', k.nomorPetugasTerisi, 'Terisi', 'Kosong', k.nomorPetugasTerisi ? 'Tujuan janji baru: ' + (k.nomorPetugasTersamar || 'tersamar') : 'Tanpa nomor ini, notifikasi janji baru ke petugas tidak terkirim.')}
+        ${item('nomor-petugas', 'Nomor WhatsApp admin/petugas penerima notifikasi janji baru', k.nomorPetugasTerisi, 'Terisi', 'Kosong', k.nomorPetugasTerisi ? 'Tujuan janji baru: ' + (k.nomorPetugasTersamar || 'tersamar') : 'Tanpa nomor ini, notifikasi janji baru ke admin/petugas tidak terkirim. Isi pada grup WhatsApp di Pengaturan.')}
         ${item('trigger', 'Trigger pengurasan antrean', k.triggerTerpasang, 'Terpasang', 'Belum terpasang', k.triggerTerpasang === null ? 'Backend belum melaporkannya; periksa editor Apps Script.' : '')}
         ${k.siapKirim === null ? '' : item('siap-kirim', 'Siap kirim (saklar + token)', k.siapKirim, 'Siap', 'Belum siap', 'Menurut backend; nomor petugas dan trigger tetap diperiksa terpisah di atas.')}
       </div>
@@ -1121,7 +1119,7 @@ function penandaDari(huruf, logoUrl, varian) {
   const ikutTema = varian !== 'gelap' && varian !== 'terang';
   const gelap = varian === 'gelap' || (ikutTema && temaAktif() === 'gelap');
   const berkas = gelap ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg';
-  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.1.1" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
+  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.1.2" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
 }
 function penanda(varian) {
   return penandaDari(headerAktif().logo, set_('LOGO_URL'), varian);
@@ -1569,8 +1567,8 @@ async function layarBeranda(seq) {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.1.1">
-        <img src="./assets/hero-posbakum.webp?v=2.1.1" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.1.2">
+        <img src="./assets/hero-posbakum.webp?v=2.1.2" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -2339,7 +2337,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.1.1')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.1.2')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -3525,7 +3523,8 @@ const GRUP_PENGATURAN = [
     ['TEKS_PERSETUJUAN','Teks persetujuan privasi','textarea'],['VERSI_PERSETUJUAN','Versi persetujuan']]],
   ['WhatsApp', [
     ['WA_LAYANAN_NOMOR','Nomor WhatsApp layanan'],['WA_PESAN_PEMBUKA','Pesan pembuka WhatsApp','textarea'],
-    ['WA_PETUGAS_NOMOR','Nomor WhatsApp petugas (tujuan notifikasi janji baru ke petugas)']]]];
+    ['WA_PETUGAS_NOMOR','Nomor WhatsApp admin/petugas penerima notifikasi janji baru','tel',
+     'Nomor inilah yang menerima notifikasi WhatsApp setiap ada janji baru (contoh format 08… atau +62…). Notifikasi hanya terkirim bila saklar notifikasi WhatsApp aktif, token Fonnte terisi, dan trigger pengurasan antrean terpasang. Lihat status siapnya pada panel Status Kesiapan Notifikasi WhatsApp di bawah, lalu simpan pengaturan ini.']]]];
 async function stafPengaturan(seq) {
   const janjiKesiapan = ambilKesiapanNotif(null, null); // tik yang sama: ikut batch
   const [hasilPengaturan, hasilMatriks] = await Promise.allSettled(
@@ -3565,8 +3564,8 @@ async function stafPengaturan(seq) {
   const eventsMatriks = matriks.events || [];
   const fieldPetugasAtas = fieldPesanPetugas(matriks);
   const adaTemplatePetugas = eventsMatriks.some(e => eventKePetugas(e) || fieldPesanPetugas(e)) || !!fieldPetugasAtas;
-  const fieldSet = ([k, label, jenis]) => fieldHtml(
-    { k, label, jenis: jenis === 'penuh' ? 'text' : jenis, penuh: jenis === 'penuh' || jenis === 'textarea' }, settings[k]);
+  const fieldSet = ([k, label, jenis, bantu]) => fieldHtml(
+    { k, label, jenis: jenis === 'penuh' ? 'text' : jenis, penuh: jenis === 'penuh' || jenis === 'textarea', bantu }, settings[k]);
   if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('pengaturan','Pengaturan','Teks dan nilai operasional diubah di sini, bukan di kode. Kosongkan syarat/kontak yang belum dikonfirmasi agar tidak tampil ke publik.', `
     <div class="isi-pad">
       <form id="form-pengaturan">
@@ -3593,6 +3592,7 @@ async function stafPengaturan(seq) {
         <div class="panel-isi" style="display:block">
           ${galatMatriks ? galatNotifKotak(galatMatriks, true, 'notif.matriks') : `
           <p class="catatan" style="margin:0 0 14px">Template ke <b>pemohon</b> dan template khusus ke <b>petugas</b> terpisah. Kejadian <b>Janji baru (ke petugas)</b> memakai teks petugasnya sendiri dan dikirim ke nomor WhatsApp petugas — mengubah teks pemohon tidak mengubah teks petugas, begitu pula sebaliknya.</p>
+          <p class="catatan" style="margin:0 0 14px" data-nomor-penerima-notif="1">Nomor penerima diatur satu kali pada field <b>Nomor WhatsApp admin/petugas penerima notifikasi janji baru</b> di grup WhatsApp (Pengaturan di atas), bukan di matriks ini. Notifikasi janji baru hanya terkirim bila saklar notifikasi WhatsApp aktif, token Fonnte terisi, dan trigger pengurasan antrean terpasang — status siapnya terlihat pada panel Status Kesiapan Notifikasi WhatsApp di atas.</p>
           ${adaTemplatePetugas ? '' : `<div class="peringatan-kotak" role="alert" data-template-petugas="belum-tersedia"><b>Template khusus petugas belum tersedia dari backend.</b> Matriks yang diterima tidak memuat kejadian janji baru ke petugas maupun field template petugas, jadi belum ada teks petugas yang dapat diubah/disimpan di sini. Perbarui backend, lalu muat ulang halaman ini.</div>`}
           <form id="form-matriks">
             <label class="saklar" style="margin-bottom:16px"><input type="checkbox" id="m-global" ${matriks.globalAktif ? 'checked' : ''}>Notifikasi WhatsApp aktif (saklar global)</label>
@@ -3815,7 +3815,7 @@ async function stafPengaturanHeader(seq) {
       <span class="pratinjau-menu">${menuTampil.length
         ? menuTampil.map(m => `<span>${esc(m.label || labelBawaan(m.id))}</span>`).join('')
         : '<span class="kecil">Semua menu disembunyikan</span>'}</span>
-      <span class="tombol-tema pratinjau-tema" data-pratinjau-tema="1" aria-hidden="true">${ikon(temaAktif() === 'gelap' ? 'matahari' : 'bulan')}<span class="label-tema">${temaAktif() === 'gelap' ? 'Terang' : 'Gelap'}</span></span>
+      <span class="tombol-tema pratinjau-tema" data-pratinjau-tema="1" aria-hidden="true">${ikon(temaAktif() === 'gelap' ? 'matahari' : 'bulan')}</span>
       <span class="tombol-petugas-header pratinjau-login" aria-hidden="true">${ikon('kunci')}<span class="label-penuh">Masuk Petugas</span></span>`;
   };
   const gambarBarisMenu = () => {
