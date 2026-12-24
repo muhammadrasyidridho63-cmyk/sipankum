@@ -1,4 +1,6 @@
-/* SIPANKUM Modern v2.1.2 — logo SI-PANKUM Lengkung Pendamping terpasang
+/* SIPANKUM Modern v2.1.3 — tipografi footer dirapikan (skala/ritme Laras,
+   font sistem dipertahankan, ikon tautan luar SVG i-luar, kontak per span);
+   logo SI-PANKUM Lengkung Pendamping terpasang
    (header, footer, pratinjau pengaturan, favicon, ikon PWA/maskable);
    URL lambang admin tetap menang bila terisi.
    Sebelumnya Turbo: router konkuren anti-balapan (klik menu langsung merespons,
@@ -26,7 +28,7 @@ const ikon = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg
 const S = { boot: null, pengguna: null, badge: {}, promptPasang: null };
 const set_ = (k, cadangan) => { const v = S.boot && S.boot.settings ? S.boot.settings[k] : ''; return (v == null || String(v).trim() === '') ? (cadangan || '') : String(v); };
 const aktifNilai = v => /^(1|ya|true|aktif|on)$/i.test(String(v == null ? '' : v).trim());
-/* Tema terang/gelap v2.1.2: pilihan pengguna disimpan di perangkat
+/* Tema terang/gelap v2.1.3: pilihan pengguna disimpan di perangkat
    (localStorage 'sipankum-tema'); bila belum pernah memilih, mengikuti
    preferensi sistem dan ikut berubah bila sistem berubah. Tema awal
    sudah diterapkan skrip kecil di index.html sebelum CSS dimuat,
@@ -53,7 +55,7 @@ function segarkanTombolTema() {
   });
   $$('img[data-logo-tema]').forEach(img => {
     img.src = './assets/' + (gelap
-      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.1.2';
+      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.1.3';
   });
 }
 function terapkanTema(tema, simpan) {
@@ -1119,7 +1121,7 @@ function penandaDari(huruf, logoUrl, varian) {
   const ikutTema = varian !== 'gelap' && varian !== 'terang';
   const gelap = varian === 'gelap' || (ikutTema && temaAktif() === 'gelap');
   const berkas = gelap ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg';
-  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.1.2" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
+  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.1.3" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
 }
 function penanda(varian) {
   return penandaDari(headerAktif().logo, set_('LOGO_URL'), varian);
@@ -1154,7 +1156,9 @@ function tautanCepatFooterHtml(daftar) {
    disembunyikan/kosong tidak meninggalkan kolom kosong; tautan luar
    hanya tampil bila ada tautan yang ditampilkan; tombol pasang hanya
    muncul bila browser mendukung (wadah dibuka pasangTombolSimpan);
-   Masuk/Ruang Petugas mengikuti keadaan login. */
+   Masuk/Ruang Petugas mengikuti keadaan login. Tiap baris kontak
+   dibungkus span (grid berjarak tetap, bukan <br>); tautan luar memakai
+   ikon SVG i-luar sesudah label dalam span, tanpa glyph teks. */
 function kakiPublikDari(f, opsi) {
   f = f || FOOTER_BAWAAN; opsi = opsi || {};
   if (f.tampil === false) return '';
@@ -1186,7 +1190,7 @@ function kakiPublikDari(f, opsi) {
     kolom.push(`<div class="kaki-merek"><div class="kaki-nama">${penanda('gelap')}<span>${esc(String(merek.judul || '').trim() || headerAktif().judul)}</span></div>
       ${merek.subjudul ? `<p class="kaki-sub">${esc(merek.subjudul)}</p>` : ''}
       ${paragraf}
-      ${merek.tampilKontak !== false && kontak.length ? `<p class="kaki-kontak">${kontak.join('<br>')}</p>` : ''}</div>`);
+      ${merek.tampilKontak !== false && kontak.length ? `<p class="kaki-kontak">${kontak.map(b => `<span>${b}</span>`).join('')}</p>` : ''}</div>`);
   }
   const layananHtml = tautanCepatFooterHtml(layanan.tautan);
   if (layanan.tampil !== false && layananHtml)
@@ -1203,7 +1207,7 @@ function kakiPublikDari(f, opsi) {
     .filter(t => t && t.tampil !== false && String(t.label || '').trim()).map(t => {
       const url = urlLuarAman(t.url);
       return url
-        ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(String(t.label).trim())}<span aria-hidden="true"> ↗</span></a>`
+        ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer"><span>${esc(String(t.label).trim())}</span><svg class="ic kaki-ikon-luar" aria-hidden="true"><use href="#i-luar"/></svg></a>`
         : `<span class="kaki-tautan-tidak-valid" title="Tautan luar belum valid">${esc(String(t.label).trim())}</span>`;
     }).join('');
   if (luar.tampil !== false && luarHtml)
@@ -1567,8 +1571,8 @@ async function layarBeranda(seq) {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.1.2">
-        <img src="./assets/hero-posbakum.webp?v=2.1.2" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.1.3">
+        <img src="./assets/hero-posbakum.webp?v=2.1.3" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -2337,7 +2341,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.1.2')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.1.3')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
