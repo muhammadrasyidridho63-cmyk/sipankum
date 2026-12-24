@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>SIPANKUM</title>
+<script>
+/* GitHub Pages: aplikasi memakai routing hash (#beranda dst.), jadi alamat
+   tak dikenal dikembalikan ke akar repo (segmen pertama di *.github.io)
+   atau akar domain sendiri. Aman di subfolder repo maupun domain kustom. */
+(function () {
+  var akar = /\.github\.io$/i.test(location.hostname)
+    ? '/' + (location.pathname.split('/').filter(Boolean)[0] || '') + '/'
+    : '/';
+  location.replace(akar + location.hash);
+})();
+</script></head>
+<body><p>Halaman tidak ditemukan. <a href="./">Kembali ke SIPANKUM</a></p></body></html>
