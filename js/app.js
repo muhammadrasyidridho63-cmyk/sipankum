@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v2.2.0 — Ruang Petugas ala dashboard: sidebar kiri
+/* SIPANKUM Modern v2.2.1 — Ruang Petugas ala dashboard: sidebar kiri
    menu ikon aktif hijau-emas + profil/Keluar di bawah, bilah atas
    pencarian/lonceng/tema/identitas, KPI tautan saringan + grafik
    kapasitas hari ini faktual dari dash.data (backend tetap v1.7.0),
@@ -34,7 +34,7 @@ const ikon = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg
 const S = { boot: null, pengguna: null, badge: {}, promptPasang: null };
 const set_ = (k, cadangan) => { const v = S.boot && S.boot.settings ? S.boot.settings[k] : ''; return (v == null || String(v).trim() === '') ? (cadangan || '') : String(v); };
 const aktifNilai = v => /^(1|ya|true|aktif|on)$/i.test(String(v == null ? '' : v).trim());
-/* Tema terang/gelap v2.2.0: pilihan pengguna disimpan di perangkat
+/* Tema terang/gelap v2.2.1: pilihan pengguna disimpan di perangkat
    (localStorage 'sipankum-tema'); bila belum pernah memilih, mengikuti
    preferensi sistem dan ikut berubah bila sistem berubah. Tema awal
    sudah diterapkan skrip kecil di index.html sebelum CSS dimuat,
@@ -61,7 +61,7 @@ function segarkanTombolTema() {
   });
   $$('img[data-logo-tema]').forEach(img => {
     img.src = './assets/' + (gelap
-      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.2.0';
+      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.2.1';
   });
 }
 function terapkanTema(tema, simpan) {
@@ -1127,7 +1127,7 @@ function penandaDari(huruf, logoUrl, varian) {
   const ikutTema = varian !== 'gelap' && varian !== 'terang';
   const gelap = varian === 'gelap' || (ikutTema && temaAktif() === 'gelap');
   const berkas = gelap ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg';
-  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.2.0" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
+  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.2.1" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
 }
 function penanda(varian) {
   return penandaDari(headerAktif().logo, set_('LOGO_URL'), varian);
@@ -1577,8 +1577,8 @@ async function layarBeranda(seq) {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.2.0">
-        <img src="./assets/hero-posbakum.webp?v=2.2.0" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.2.1">
+        <img src="./assets/hero-posbakum.webp?v=2.2.1" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -2331,8 +2331,11 @@ async function layarLainnya(seq) {
 }
 
 /* ---------- Ruang staf ---------- */
-/* v2.2.0 shell Ruang Petugas (spesifikasi Laras): sidebar 264px desktop,
-   224px tablet, drawer HP; menu dikelompokkan Layanan/Kelola/Sistem
+/* v2.2.1 shell Ruang Petugas: kepala sidebar seperti header depan
+   (logo + SI-PANKUM satu baris nowrap + subjudul ringkas + versi kecil
+   di bawahnya, tanpa badge samping dan tanpa baris lembaga), sidebar
+   272px desktop, 240px tablet, drawer HP; menu flex:1 overflow-y auto,
+   footer sidebar aliran normal flex-shrink 0 (tidak menimpa menu); menu dikelompokkan Layanan/Kelola/Sistem
    TANPA mengubah urutan/RBAC lama (grup = potongan berurutan daftar
    lama, grup kosong disembunyikan); profil inisial + Akun Saya +
    Kembali publik + Keluar di bawah sidebar; topbar pencarian kode/nama,
@@ -2376,11 +2379,10 @@ function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
     <div class="sisi-latar" id="sisi-latar" ${KEADAAN_STAF.laciTerbuka ? '' : 'hidden'}></div>
     <aside class="sisi${KEADAAN_STAF.laciTerbuka ? ' terbuka' : ''}" id="sisi-petugas" aria-label="Sidebar Ruang Petugas">
       <div class="sisi-kop">${penanda('gelap')}<div class="sisi-kop-teks">
-        <div class="nama">${esc(set_('NAMA_APLIKASI','SIPANKUM'))}</div>
+        <div class="nama">${esc(set_('NAMA_APLIKASI','SI-PANKUM'))}</div>
         <div class="unit">Ruang Petugas POSBAKUM</div>
-        <div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div></div>
-        <span class="pil pil-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.2.0')}</span></div>
-      <nav aria-label="Menu petugas">${menuHtml}</nav>
+        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.2.1')}</div></div></div>
+      <nav class="sisi-nav" aria-label="Menu petugas">${menuHtml}</nav>
       <div class="sisi-bawah">
         <a class="profil-petugas${aktif==='akun'?' aktif':''}" href="#staf-akun" aria-label="Akun Saya: ${esc(nama)}" title="Akun Saya">
           <span class="avatar-petugas" aria-hidden="true">${esc(inisialNama(nama))}</span>
