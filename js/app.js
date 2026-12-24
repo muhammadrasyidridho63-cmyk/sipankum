@@ -1,7 +1,7 @@
-/* SIPANKUM Modern v1.9.0 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
-   v1.9.0: Pengaturan Footer khusus ADMIN (FOOTER_JSON + pratinjau langsung);
+/* SIPANKUM Modern v1.9.1 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+   v1.9.1: Pengaturan Footer khusus ADMIN (FOOTER_JSON + pratinjau langsung);
    kontak/footer lama dipindah dari Pengaturan umum ke menu itu.
-   v1.9.0: notifikasi WA jujur — Coba lagi hanya Gagal/Antri, template
+   v1.9.1: notifikasi WA jujur — Coba lagi hanya Gagal/Antri, template
    petugas terpisah, catatan opt-out promosi vs transaksional, error lima
    jenis, uji kirim admin (notif.ujiKirim), panel kesiapan (notif.status).
    Gaya card Buat Janji Temu disamakan dengan card Konsultasi
@@ -296,7 +296,7 @@ function waktuTampil(t) {
   return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(':', '.') + ' WIB';
 }
 const ukuranTampil = b => { b = +b || 0; return !b ? '' : b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB'; };
-/* Gambar Struktur Organisasi (v1.9.0): admin cukup mengunggah satu gambar
+/* Gambar Struktur Organisasi (v1.9.1): admin cukup mengunggah satu gambar
    lewat struktur.gambarUpload/gambarSimpan/gambarHapus. Data struktur lama
    tidak dihapus dan tetap jadi cadangan publik bila gambar belum ada atau
    sesudah gambar dihapus. URL gambar server hanya diterima http/https.
@@ -477,7 +477,7 @@ function validasiBerkasStruktur(berkas) {
     return { galat: 'Berkas melebihi 5 MB. Kecilkan gambarnya, lalu coba lagi.' };
   return { mime };
 }
-/* ---------- Foto profil petugas (v1.9.0) ----------
+/* ---------- Foto profil petugas (v1.9.1) ----------
    Kontrak backend: publik.konten.profil hanya AKTIF urut Urutan dengan
    ProfilID, NamaTampil, Jabatan, Kelompok, KeteranganTampil, Urutan,
    FotoUrl (lh3 langsung), FotoCadanganUrl (thumbnail), FotoPenuhUrl.
@@ -486,7 +486,7 @@ function validasiBerkasStruktur(berkas) {
    nama dan jabatan tetap tampil. URL foto hanya diterima http/https. */
 const BATAS_FOTO_PROFIL = 5 * 1024 * 1024;
 const validasiBerkasFotoProfil = validasiBerkasStruktur; // JPG/PNG/WebP maks 5 MB
-/* Frame foto profil v1.9.0: potret 4:5 sama untuk pratinjau admin dan
+/* Frame foto profil v1.9.1: potret 4:5 sama untuk pratinjau admin dan
    kartu publik. Foto diproses di browser sebelum upload agar wajah tidak
    terpotong sisi kiri-kanan seperti frame landscape lama. Hasil maksimal
    1200x1500 JPEG, jauh di bawah batas backend 5 MB. */
@@ -697,7 +697,7 @@ function pesanRamah(e, konteks) {
 const galatKotak = (e, cobaLagi, konteks) => `<div class="galat-kotak" role="alert"><b>Belum berhasil.</b> ${esc(konteks ? pesanRamah(e, konteks) : (e && e.message || e))}
   ${cobaLagi === false ? '' : '<div style="margin-top:12px"><button class="btn btn-garis btn-kecil" data-aksi="muat-ulang">' + ikon('segar') + 'Coba Lagi</button></div>'}</div>`;
 const kosongKotak = (judul, teks, aksiHtml) => `<div class="kartu kosong"><div class="ikon-lengkung" aria-hidden="true">${ikon('info')}</div><b>${esc(judul)}</b><p>${esc(teks)}</p>${aksiHtml || ''}</div>`;
-/* ---------- Notifikasi WA v1.9.0: error jujur, kesiapan, uji kirim ----------
+/* ---------- Notifikasi WA v1.9.1: error jujur, kesiapan, uji kirim ----------
    Kontrak backend v1.5.1: action ADMIN notif.ujiKirim {nomor} dan status
    kesiapan lewat notif.status (atau perluasan matriks/pengaturan) berisi
    saklarAktif, tokenTerisi, nomorPetugasTerisi, triggerTerpasang,
@@ -1049,7 +1049,7 @@ document.addEventListener('sipankum:sesi-habis', () => { S.pengguna = null; if (
 /* Header desktop: huruf logo, judul, dan subjudul di kiri; lima menu
    (Beranda, Layanan, Informasi, Struktur Organisasi, Profil Petugas)
    presisi di tengah — label, tampil/sembunyi, dan urutannya mengikuti
-   Pengaturan Header. Tombol Masuk Petugas tetap di kanan atas (v1.9.0);
+   Pengaturan Header. Tombol Masuk Petugas tetap di kanan atas (v1.9.1);
    bila sudah login tombol berubah menjadi Ruang Petugas. */
 function penandaDari(huruf, logoUrl) {
   const h = String(huruf == null ? '' : huruf).trim().slice(0, BATAS_HEADER.logo) || HEADER_BAWAAN.logo;
@@ -1502,15 +1502,15 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.9.0">
-        <img src="./assets/hero-posbakum.webp?v=1.9.0" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.9.1">
+        <img src="./assets/hero-posbakum.webp?v=1.9.1" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
         <div class="hero-teks">
           <p class="hero-lencana">${ikon('timbangan')}<span>POSBAKUM PTUN Palembang</span></p>
-          <h1 id="judul-hero" tabindex="-1">Bantuan hukum, dimulai dengan <em class="kata-emas">janji yang jelas</em>.</h1>
-          <p class="pengantar">SIPANKUM membantu Anda membuat janji temu dengan Pos Bantuan Hukum Pengadilan Tata Usaha Negara Palembang, melihat status permohonan, dan menyiapkan contoh dokumen.</p>
+          <h1 id="judul-hero" tabindex="-1"><span class="hero-baris">Bantuan hukum,</span><span class="hero-baris">lebih mudah</span><em class="kata-emas hero-baris">dimulai dari sini.</em></h1>
+          <p class="pengantar">SIPANKUM membantu Anda membuat janji temu dengan Pos Bantuan Hukum Pengadilan Tata Usaha Negara Palembang, berkonsultasi melalui WhatsApp, memeriksa status permohonan, dan menyiapkan contoh dokumen.</p>
         </div>
       </div>
     </section>
@@ -2272,7 +2272,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.9.0')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.9.1')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -2820,7 +2820,7 @@ function pasangPanelStrukturGambar(mentah) {
   };
   segarkanKontrol(); renderPratinjau();
 }
-/* Panel Profil Petugas khusus ADMIN (v1.9.0): daftar petugas dengan foto,
+/* Panel Profil Petugas khusus ADMIN (v1.9.1): daftar petugas dengan foto,
    tambah/ubah nama-jabatan-kelompok-keterangan-urutan-status, unggah/ganti/
    hapus foto profil, dan hapus petugas. Bukan CRUD generik; admin tidak
    lagi mengisi ID foto Drive manual. */

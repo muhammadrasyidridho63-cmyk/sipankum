@@ -1,4 +1,4 @@
-/* API SIPANKUM Modern v1.9.0 — GAS Scale Turbo 2 sisi klien (§4.1–4.4 skill).
+/* API SIPANKUM Modern v1.9.1 — GAS Scale Turbo 2 sisi klien (§4.1–4.4 skill).
    - POST text/plain {action, token, payload}: simple request, tanpa preflight CORS GAS.
    - Cache SWR memori 30 detik untuk aksi baca: menu yang pernah dibuka dirender
      seketika dengan 0 panggilan yang ditunggu; data basi disegarkan di latar.
@@ -186,7 +186,7 @@ const API = (() => {
     // nq: antrean WA baru — kuras di latar (tidak ditunggu layar; trigger 5
     // menit tetap jalur utama bila klien ini pergi). Dibatasi laju server.
     // Kegagalan TIDAK senyap: dicatat + disiarkan agar panel admin
-    // (Notifikasi WA/Pengaturan) menampilkannya (v1.9.0).
+    // (Notifikasi WA/Pengaturan) menampilkannya (v1.9.1).
     if (res && res.nq > 0) setTimeout(() => { kurasSekarang().catch(() => {}); }, 300);
     return data;
   }
