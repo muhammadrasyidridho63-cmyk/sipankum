@@ -1,5 +1,5 @@
-/* SIPANKUM Modern v1.8.4 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
-   v1.8.4: notifikasi WA jujur — Coba lagi hanya Gagal/Antri, template
+/* SIPANKUM Modern v1.8.5 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+   v1.8.5: notifikasi WA jujur — Coba lagi hanya Gagal/Antri, template
    petugas terpisah, catatan opt-out promosi vs transaksional, error lima
    jenis, uji kirim admin (notif.ujiKirim), panel kesiapan (notif.status).
    Gaya card Buat Janji Temu disamakan dengan card Konsultasi
@@ -142,7 +142,7 @@ function waktuTampil(t) {
   return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(':', '.') + ' WIB';
 }
 const ukuranTampil = b => { b = +b || 0; return !b ? '' : b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB'; };
-/* Gambar Struktur Organisasi (v1.8.4): admin cukup mengunggah satu gambar
+/* Gambar Struktur Organisasi (v1.8.5): admin cukup mengunggah satu gambar
    lewat struktur.gambarUpload/gambarSimpan/gambarHapus. Data struktur lama
    tidak dihapus dan tetap jadi cadangan publik bila gambar belum ada atau
    sesudah gambar dihapus. URL gambar server hanya diterima http/https.
@@ -323,7 +323,7 @@ function validasiBerkasStruktur(berkas) {
     return { galat: 'Berkas melebihi 5 MB. Kecilkan gambarnya, lalu coba lagi.' };
   return { mime };
 }
-/* ---------- Foto profil petugas (v1.8.4) ----------
+/* ---------- Foto profil petugas (v1.8.5) ----------
    Kontrak backend: publik.konten.profil hanya AKTIF urut Urutan dengan
    ProfilID, NamaTampil, Jabatan, Kelompok, KeteranganTampil, Urutan,
    FotoUrl (lh3 langsung), FotoCadanganUrl (thumbnail), FotoPenuhUrl.
@@ -332,7 +332,7 @@ function validasiBerkasStruktur(berkas) {
    nama dan jabatan tetap tampil. URL foto hanya diterima http/https. */
 const BATAS_FOTO_PROFIL = 5 * 1024 * 1024;
 const validasiBerkasFotoProfil = validasiBerkasStruktur; // JPG/PNG/WebP maks 5 MB
-/* Frame foto profil v1.8.4: potret 4:5 sama untuk pratinjau admin dan
+/* Frame foto profil v1.8.5: potret 4:5 sama untuk pratinjau admin dan
    kartu publik. Foto diproses di browser sebelum upload agar wajah tidak
    terpotong sisi kiri-kanan seperti frame landscape lama. Hasil maksimal
    1200x1500 JPEG, jauh di bawah batas backend 5 MB. */
@@ -543,7 +543,7 @@ function pesanRamah(e, konteks) {
 const galatKotak = (e, cobaLagi, konteks) => `<div class="galat-kotak" role="alert"><b>Belum berhasil.</b> ${esc(konteks ? pesanRamah(e, konteks) : (e && e.message || e))}
   ${cobaLagi === false ? '' : '<div style="margin-top:12px"><button class="btn btn-garis btn-kecil" data-aksi="muat-ulang">' + ikon('segar') + 'Coba Lagi</button></div>'}</div>`;
 const kosongKotak = (judul, teks, aksiHtml) => `<div class="kartu kosong"><div class="ikon-lengkung" aria-hidden="true">${ikon('info')}</div><b>${esc(judul)}</b><p>${esc(teks)}</p>${aksiHtml || ''}</div>`;
-/* ---------- Notifikasi WA v1.8.4: error jujur, kesiapan, uji kirim ----------
+/* ---------- Notifikasi WA v1.8.5: error jujur, kesiapan, uji kirim ----------
    Kontrak backend v1.5.1: action ADMIN notif.ujiKirim {nomor} dan status
    kesiapan lewat notif.status (atau perluasan matriks/pengaturan) berisi
    saklarAktif, tokenTerisi, nomorPetugasTerisi, triggerTerpasang,
@@ -895,8 +895,8 @@ document.addEventListener('sipankum:sesi-habis', () => { S.pengguna = null; if (
 /* Header desktop: huruf logo, judul, dan subjudul di kiri; lima menu
    (Beranda, Layanan, Informasi, Struktur Organisasi, Profil Petugas)
    presisi di tengah — label, tampil/sembunyi, dan urutannya mengikuti
-   Pengaturan Header. Masuk Petugas tidak tampil di header; route login
-   tetap aktif melalui footer dan menu ponsel/Lainnya. */
+   Pengaturan Header. Tombol Masuk Petugas tetap di kanan atas (v1.8.5);
+   bila sudah login tombol berubah menjadi Ruang Petugas. */
 function penandaDari(huruf, logoUrl) {
   const h = String(huruf == null ? '' : huruf).trim().slice(0, BATAS_HEADER.logo) || HEADER_BAWAAN.logo;
   const url = String(logoUrl == null ? '' : logoUrl).trim();
@@ -909,6 +909,17 @@ function bilahIdentitas(pilHtml) {
   return `<div class="bilah-identitas"><div class="wrap bilah-in">${penanda()}
     <span class="bilah-teks"><strong>${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</strong> · Pos Bantuan Hukum (POSBAKUM)</span>
     ${pilHtml || ''}</div></div>`;
+}
+function tombolPetugasHeader() {
+  const masuk = !!S.pengguna;
+  const label = masuk ? 'Ruang Petugas' : 'Masuk Petugas';
+  const ringkas = masuk ? 'Ruang' : 'Masuk';
+  const ruteTujuan = masuk ? 'staf-dashboard' : 'login';
+  const peran = masuk ? String(S.pengguna.peran || '').trim() : '';
+  const keterangan = masuk
+    ? 'Buka Ruang Petugas' + (peran ? ' sebagai ' + peran : '')
+    : 'Masuk sebagai petugas POSBAKUM';
+  return `<a class="tombol-petugas-header${masuk ? ' sudah-masuk' : ''}" href="#${ruteTujuan}" aria-label="${esc(keterangan)}" title="${esc(keterangan)}">${ikon(masuk ? 'kisi' : 'kunci')}<span class="label-penuh">${label}</span><span class="label-ringkas" aria-hidden="true">${ringkas}</span></a>`;
 }
 function kakiPublik() {
   const masuk = S.pengguna ? 'Ruang Petugas' : 'Masuk Petugas';
@@ -960,7 +971,7 @@ function kerangkaPublik(aktif, isi, opsi) {
       ${hd.menu.filter(m => m.tampil).map(m => { const k = RUTE_MENU_HEADER[m.id];
         return `<a href="#${k}" class="${aktif===k?'aktif':''}" ${aktif===k?'aria-current="page"':''}>${esc(m.label)}</a>`; }).join('')}
     </nav>
-    <span class="header-penyeimbang" aria-hidden="true"></span>
+    ${tombolPetugasHeader()}
   </div></header>
   <main class="layar${bleed ? ' layar-bleed' : ''}" id="isi" tabindex="-1">${bleed ? isi : `<div class="wrap">${isi}</div>`}</main>
   ${kakiPublik()}
@@ -1278,8 +1289,8 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.8.4">
-        <img src="./assets/hero-posbakum.webp?v=1.8.4" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.8.5">
+        <img src="./assets/hero-posbakum.webp?v=1.8.5" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -2047,7 +2058,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.8.4')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.8.5')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -2595,7 +2606,7 @@ function pasangPanelStrukturGambar(mentah) {
   };
   segarkanKontrol(); renderPratinjau();
 }
-/* Panel Profil Petugas khusus ADMIN (v1.8.4): daftar petugas dengan foto,
+/* Panel Profil Petugas khusus ADMIN (v1.8.5): daftar petugas dengan foto,
    tambah/ubah nama-jabatan-kelompok-keterangan-urutan-status, unggah/ganti/
    hapus foto profil, dan hapus petugas. Bukan CRUD generik; admin tidak
    lagi mengisi ID foto Drive manual. */
@@ -3506,7 +3517,8 @@ async function stafPengaturanHeader() {
         <span class="merek-sub2">${esc(f.subjudul || HEADER_BAWAAN.subjudul)}</span></span></span>
       <span class="pratinjau-menu">${menuTampil.length
         ? menuTampil.map(m => `<span>${esc(m.label || labelBawaan(m.id))}</span>`).join('')
-        : '<span class="kecil">Semua menu disembunyikan</span>'}</span>`;
+        : '<span class="kecil">Semua menu disembunyikan</span>'}</span>
+      <span class="tombol-petugas-header pratinjau-login" aria-hidden="true">${ikon('kunci')}<span class="label-penuh">Masuk Petugas</span></span>`;
   };
   const gambarBarisMenu = () => {
     $('#daftar-menu-header').innerHTML = urutan.map((m, i) => `
