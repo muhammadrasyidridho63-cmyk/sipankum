@@ -1,6 +1,6 @@
-/* SIPANKUM Modern v1.8.0 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
-   v1.8.0: foto profil petugas diatur admin (upload/ganti/hapus) dan tampil
-   besar di halaman publik Profil Petugas beserta nama dan jabatan.
+/* SIPANKUM Modern v1.8.1 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+   v1.8.1: foto profil petugas otomatis dipotong ke frame potret 4:5 di
+   browser sebelum upload, dengan kontrol zoom dan geser posisi.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
    payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
@@ -139,7 +139,7 @@ function waktuTampil(t) {
   return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(':', '.') + ' WIB';
 }
 const ukuranTampil = b => { b = +b || 0; return !b ? '' : b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB'; };
-/* Gambar Struktur Organisasi (v1.8.0): admin cukup mengunggah satu gambar
+/* Gambar Struktur Organisasi (v1.8.1): admin cukup mengunggah satu gambar
    lewat struktur.gambarUpload/gambarSimpan/gambarHapus. Data struktur lama
    tidak dihapus dan tetap jadi cadangan publik bila gambar belum ada atau
    sesudah gambar dihapus. URL gambar server hanya diterima http/https.
@@ -320,7 +320,7 @@ function validasiBerkasStruktur(berkas) {
     return { galat: 'Berkas melebihi 5 MB. Kecilkan gambarnya, lalu coba lagi.' };
   return { mime };
 }
-/* ---------- Foto profil petugas (v1.8.0) ----------
+/* ---------- Foto profil petugas (v1.8.1) ----------
    Kontrak backend: publik.konten.profil hanya AKTIF urut Urutan dengan
    ProfilID, NamaTampil, Jabatan, Kelompok, KeteranganTampil, Urutan,
    FotoUrl (lh3 langsung), FotoCadanganUrl (thumbnail), FotoPenuhUrl.
@@ -329,6 +329,85 @@ function validasiBerkasStruktur(berkas) {
    nama dan jabatan tetap tampil. URL foto hanya diterima http/https. */
 const BATAS_FOTO_PROFIL = 5 * 1024 * 1024;
 const validasiBerkasFotoProfil = validasiBerkasStruktur; // JPG/PNG/WebP maks 5 MB
+/* Frame foto profil v1.8.1: potret 4:5 sama untuk pratinjau admin dan
+   kartu publik. Foto diproses di browser sebelum upload agar wajah tidak
+   terpotong sisi kiri-kanan seperti frame landscape lama. Hasil maksimal
+   1200x1500 JPEG, jauh di bawah batas backend 5 MB. */
+const RASIO_FRAME_FOTO_PROFIL = 4 / 5;
+const LEBAR_MAKS_FOTO_PROFIL = 1200;
+const TINGGI_MAKS_FOTO_PROFIL = 1500;
+const batasiAngkaFotoProfil = (nilai, min, maks, bawaan) => {
+  const n = Number(nilai);
+  return Number.isFinite(n) ? Math.min(maks, Math.max(min, n)) : bawaan;
+};
+/* Geometri crop murni (dapat diuji harness): crop terbesar berasio 4:5
+   dibagi zoom, pusat awal tengah-atas (18% dari ruang vertikal bebas)
+   agar wajah di bagian atas foto portrait tidak terpotong. geserX/Y
+   -50..50 menggeser pusat crop di dalam batas gambar. */
+function hitungCropFotoProfil(lebar, tinggi, zoom, geserX, geserY) {
+  const w = Math.max(1, Number(lebar) || 1);
+  const h = Math.max(1, Number(tinggi) || 1);
+  const z = batasiAngkaFotoProfil(zoom, 1, 3, 1);
+  const gx = batasiAngkaFotoProfil(geserX, -50, 50, 0);
+  const gy = batasiAngkaFotoProfil(geserY, -50, 50, 0);
+  let lebarCrop = Math.min(w, h * RASIO_FRAME_FOTO_PROFIL) / z;
+  let tinggiCrop = lebarCrop / RASIO_FRAME_FOTO_PROFIL;
+  if (tinggiCrop > h) { tinggiCrop = h / z; lebarCrop = tinggiCrop * RASIO_FRAME_FOTO_PROFIL; }
+  const bebasX = Math.max(0, w - lebarCrop);
+  const bebasY = Math.max(0, h - tinggiCrop);
+  const x = Math.min(bebasX, Math.max(0, bebasX / 2 + (gx / 100) * w));
+  const y = Math.min(bebasY, Math.max(0, bebasY * 0.18 + (gy / 100) * h));
+  return { x, y, lebar: lebarCrop, tinggi: tinggiCrop, zoom: z, geserX: gx, geserY: gy };
+}
+function ukuranHasilCropFotoProfil(lebarCrop, tinggiCrop) {
+  const skala = Math.min(1, LEBAR_MAKS_FOTO_PROFIL / Math.max(1, lebarCrop),
+    TINGGI_MAKS_FOTO_PROFIL / Math.max(1, tinggiCrop));
+  return {
+    lebar: Math.max(1, Math.round(lebarCrop * skala)),
+    tinggi: Math.max(1, Math.round(tinggiCrop * skala))
+  };
+}
+function muatGambarFotoProfil(berkas) {
+  return new Promise((ok, no) => {
+    const url = URL.createObjectURL(berkas);
+    const gambar = new Image();
+    gambar.onload = () => { URL.revokeObjectURL(url); ok(gambar); };
+    gambar.onerror = () => {
+      URL.revokeObjectURL(url);
+      no(new Error('Foto tidak dapat dibaca. Pilih berkas JPG, PNG, atau WebP lain.'));
+    };
+    gambar.src = url;
+  });
+}
+function gambarCropFotoProfil(canvas, gambar, zoom, geserX, geserY, lebarCanvas, tinggiCanvas) {
+  const crop = hitungCropFotoProfil(gambar.naturalWidth || gambar.width,
+    gambar.naturalHeight || gambar.height, zoom, geserX, geserY);
+  canvas.width = lebarCanvas; canvas.height = tinggiCanvas;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fffdf6'; ctx.fillRect(0, 0, lebarCanvas, tinggiCanvas);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(gambar, crop.x, crop.y, crop.lebar, crop.tinggi,
+    0, 0, lebarCanvas, tinggiCanvas);
+  return crop;
+}
+async function buatBerkasCropFotoProfil(berkas, gambar, zoom, geserX, geserY) {
+  const crop = hitungCropFotoProfil(gambar.naturalWidth || gambar.width,
+    gambar.naturalHeight || gambar.height, zoom, geserX, geserY);
+  const ukuran = ukuranHasilCropFotoProfil(crop.lebar, crop.tinggi);
+  const canvas = document.createElement('canvas');
+  gambarCropFotoProfil(canvas, gambar, zoom, geserX, geserY, ukuran.lebar, ukuran.tinggi);
+  const blob = await new Promise(ok => canvas.toBlob(ok, 'image/jpeg', 0.9));
+  if (!blob) throw new Error('Foto belum dapat disesuaikan ke frame. Coba berkas lain.');
+  if (blob.size > BATAS_FOTO_PROFIL)
+    throw new Error('Hasil penyesuaian foto melebihi 5 MB. Kecilkan foto aslinya, lalu coba lagi.');
+  const namaDasar = String(berkas.name || 'foto-profil').replace(/\.[^.]+$/, '')
+    .replace(/[^a-zA-Z0-9-_]+/g, '-').replace(/^-+|-+$/g, '') || 'foto-profil';
+  const nama = namaDasar + '-frame-4x5.jpg';
+  let hasil = blob;
+  try { hasil = new File([blob], nama, { type: 'image/jpeg' }); }
+  catch (e) { hasil.name = nama; }
+  return { berkas: hasil, mime: 'image/jpeg', crop, ukuran };
+}
 function inisialProfil(nama) {
   const kata = String(nama == null ? '' : nama).trim().split(/\s+/).filter(Boolean);
   if (!kata.length) return '?';
@@ -893,8 +972,8 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.8.0">
-        <img src="./assets/hero-posbakum.webp?v=1.8.0" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.8.1">
+        <img src="./assets/hero-posbakum.webp?v=1.8.1" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -1662,7 +1741,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.8.0')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.8.1')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -2210,7 +2289,7 @@ function pasangPanelStrukturGambar(mentah) {
   };
   segarkanKontrol(); renderPratinjau();
 }
-/* Panel Profil Petugas khusus ADMIN (v1.8.0): daftar petugas dengan foto,
+/* Panel Profil Petugas khusus ADMIN (v1.8.1): daftar petugas dengan foto,
    tambah/ubah nama-jabatan-kelompok-keterangan-urutan-status, unggah/ganti/
    hapus foto profil, dan hapus petugas. Bukan CRUD generik; admin tidak
    lagi mengisi ID foto Drive manual. */
@@ -2233,8 +2312,12 @@ function pasangPanelProfilPetugas(awal) {
   if (!admin_() || !$('#panel-profil-petugas')) return;
   let daftar = urutProfil(awal, false);
   let urlLokalForm = '';
+  let cropFotoForm = null;
+  let tokenPilihFoto = 0;
   const daftarEl = $('#pp-daftar'), galatEl = $('#pp-galat');
   const bersihkanLokalForm = () => {
+    tokenPilihFoto++;
+    cropFotoForm = null;
     if (urlLokalForm) { URL.revokeObjectURL(urlLokalForm); urlLokalForm = ''; }
   };
   const tampilGalatDaftar = pesan => {
@@ -2352,8 +2435,9 @@ function pasangPanelProfilPetugas(awal) {
             <div class="field"><label for="pp-berkas">${ubah ? 'Ganti foto profil' : 'Foto profil'} <span class="opsional">(JPG, PNG, atau WebP, maks 5 MB)</span></label>
               <input id="pp-berkas" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
               <p class="bantuan" id="pp-berkas-info">${ubah
-                ? 'Pilih berkas baru untuk mengganti foto. Kosongkan bila foto tidak berubah.'
-                : 'Foto diunggah sesudah profil tersimpan. Boleh dikosongkan dan diunggah nanti.'}</p></div>
+                ? 'Pilih berkas baru untuk mengganti foto. Foto otomatis disesuaikan ke frame potret 4:5; atur zoom dan posisi pada pratinjau. Kosongkan bila foto tidak berubah.'
+                : 'Foto otomatis disesuaikan ke frame potret 4:5 sebelum diunggah. Atur zoom dan posisi pada pratinjau. Boleh dikosongkan dan diunggah nanti.'}</p></div>
+            <div id="pp-crop-kontrol"></div>
             <div class="deret">
               <button type="button" class="btn btn-merah btn-kecil" id="pp-hapus-foto" hidden>Hapus Foto</button>
               <button type="button" class="btn btn-garis btn-kecil" id="pp-batal-hapus-foto" hidden>Tidak Jadi</button>
@@ -2369,6 +2453,7 @@ function pasangPanelProfilPetugas(awal) {
     const namaEl = $('#pp-nama'), jabatanEl = $('#pp-jabatan'), kelompokEl = $('#pp-kelompok'),
       urutanEl = $('#pp-urutan'), keteranganEl = $('#pp-keterangan'), statusEl = $('#pp-status'),
       berkasEl = $('#pp-berkas'), infoEl = $('#pp-berkas-info'), pratinjauEl = $('#pp-pratinjau'),
+      cropKontrolEl = $('#pp-crop-kontrol'),
       galatFormEl = $('#pp-form-galat'), simpanEl = $('#pp-simpan'),
       hapusFotoEl = $('#pp-hapus-foto'), batalHapusFotoEl = $('#pp-batal-hapus-foto');
     const infoBawaan = infoEl.textContent;
@@ -2384,11 +2469,68 @@ function pasangPanelProfilPetugas(awal) {
       hapusFotoEl.textContent = yakinHapusFoto ? 'Yakin Hapus Foto?' : 'Hapus Foto';
       batalHapusFotoEl.hidden = !(tampil && yakinHapusFoto);
     };
+    const gambarPratinjauCrop = () => {
+      const canvas = $('#pp-crop-canvas');
+      if (!canvas || !cropFotoForm) return;
+      gambarCropFotoProfil(canvas, cropFotoForm.gambar, cropFotoForm.zoom,
+        cropFotoForm.geserX, cropFotoForm.geserY, 480, 600);
+    };
+    const renderKontrolCrop = () => {
+      if (!cropFotoForm) { cropKontrolEl.innerHTML = ''; return; }
+      cropKontrolEl.innerHTML = `<div class="pp-crop-kontrol" aria-label="Pengaturan posisi foto">
+        <p class="pp-crop-judul">Atur foto di frame 4:5</p>
+        <label>Zoom <span id="pp-crop-zoom-nilai">${Math.round(cropFotoForm.zoom * 100)}%</span>
+          <input id="pp-crop-zoom" type="range" min="100" max="300" step="1" value="${Math.round(cropFotoForm.zoom * 100)}"></label>
+        <label>Geser kiri–kanan
+          <input id="pp-crop-x" type="range" min="-50" max="50" step="1" value="${cropFotoForm.geserX}"></label>
+        <label>Geser atas–bawah
+          <input id="pp-crop-y" type="range" min="-50" max="50" step="1" value="${cropFotoForm.geserY}"></label>
+        <div class="deret"><button type="button" class="btn btn-garis btn-kecil" id="pp-crop-reset">Atur Ulang Posisi</button></div>
+        <p class="bantuan">Geser langsung pada foto atau pakai pengatur di atas sampai wajah pas di frame. Hasil yang diunggah persis seperti pratinjau ini, maksimal 1200×1500.</p>
+      </div>`;
+      const zoomEl = $('#pp-crop-zoom'), xEl = $('#pp-crop-x'), yEl = $('#pp-crop-y');
+      zoomEl.oninput = () => {
+        cropFotoForm.zoom = Number(zoomEl.value) / 100;
+        $('#pp-crop-zoom-nilai').textContent = zoomEl.value + '%';
+        gambarPratinjauCrop();
+      };
+      xEl.oninput = () => { cropFotoForm.geserX = Number(xEl.value); gambarPratinjauCrop(); };
+      yEl.oninput = () => { cropFotoForm.geserY = Number(yEl.value); gambarPratinjauCrop(); };
+      $('#pp-crop-reset').onclick = () => {
+        cropFotoForm.zoom = 1; cropFotoForm.geserX = 0; cropFotoForm.geserY = 0;
+        renderKontrolCrop(); gambarPratinjauCrop();
+      };
+    };
+    const pasangGeserPratinjauCrop = () => {
+      const canvas = $('#pp-crop-canvas');
+      if (!canvas || !cropFotoForm) return;
+      let seret = null;
+      canvas.addEventListener('pointerdown', e => {
+        seret = { x: e.clientX, y: e.clientY, geserX: cropFotoForm.geserX, geserY: cropFotoForm.geserY };
+        canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener('pointermove', e => {
+        if (!seret) return;
+        const kotak = canvas.getBoundingClientRect();
+        cropFotoForm.geserX = batasiAngkaFotoProfil(
+          seret.geserX - ((e.clientX - seret.x) / Math.max(1, kotak.width)) * 100, -50, 50, 0);
+        cropFotoForm.geserY = batasiAngkaFotoProfil(
+          seret.geserY - ((e.clientY - seret.y) / Math.max(1, kotak.height)) * 100, -50, 50, 0);
+        const xEl = $('#pp-crop-x'), yEl = $('#pp-crop-y');
+        if (xEl) xEl.value = Math.round(cropFotoForm.geserX);
+        if (yEl) yEl.value = Math.round(cropFotoForm.geserY);
+        gambarPratinjauCrop();
+      });
+      const selesaiSeret = () => { seret = null; };
+      canvas.addEventListener('pointerup', selesaiSeret);
+      canvas.addEventListener('pointercancel', selesaiSeret);
+    };
     const renderPratinjauForm = () => {
-      if (urlLokalForm) {
-        pratinjauEl.innerHTML = `<div class="profil-foto-wadah pp-foto-form-wadah">
-          <img class="profil-foto" src="${esc(urlLokalForm)}" alt="Pratinjau foto profil terpilih"></div>
-          <p class="catatan">Pratinjau berkas terpilih — belum diunggah.</p>`;
+      if (cropFotoForm) {
+        pratinjauEl.innerHTML = `<div class="profil-foto-wadah pp-foto-form-wadah pp-crop-wadah">
+          <canvas id="pp-crop-canvas" class="pp-crop-canvas" width="480" height="600" role="img" aria-label="Pratinjau foto profil sesuai frame 4 banding 5. Geser foto untuk mengatur posisi."></canvas></div>
+          <p class="catatan">Pratinjau hasil penyesuaian frame 4:5 — belum diunggah.</p>`;
+        renderKontrolCrop(); gambarPratinjauCrop(); pasangGeserPratinjauCrop();
       } else if (adaFotoLama()) {
         pratinjauEl.innerHTML = htmlFotoProfil(profilKini, 'pp-foto-form-wadah') +
           '<p class="catatan">Foto profil saat ini.</p>';
@@ -2398,13 +2540,15 @@ function pasangPanelProfilPetugas(awal) {
           { NamaTampil: namaEl.value }, 'pp-foto-form-wadah', { alt: '' }) +
           '<p class="catatan">Belum ada foto. Halaman publik menampilkan inisial nama.</p>';
       }
+      if (!cropFotoForm) cropKontrolEl.innerHTML = '';
       segarkanTombolHapusFoto();
     };
     namaEl.addEventListener('input', () => {
-      if (!urlLokalForm && !adaFotoLama()) renderPratinjauForm();
+      if (!cropFotoForm && !adaFotoLama()) renderPratinjauForm();
     });
-    berkasEl.onchange = () => {
+    berkasEl.onchange = async () => {
       tampilGalatForm(''); bersihkanLokalForm();
+      const token = tokenPilihFoto;
       const f = berkasEl.files && berkasEl.files[0];
       if (!f) { infoEl.textContent = infoBawaan; renderPratinjauForm(); return; }
       const v = validasiBerkasFotoProfil(f);
@@ -2412,9 +2556,23 @@ function pasangPanelProfilPetugas(awal) {
         berkasEl.value = ''; infoEl.textContent = infoBawaan;
         renderPratinjauForm(); tampilGalatForm(v.galat); return;
       }
-      urlLokalForm = URL.createObjectURL(f);
-      infoEl.textContent = f.name + ' · ' + ukuranTampil(f.size) + ' — belum diunggah.';
-      renderPratinjauForm();
+      infoEl.textContent = 'Menyesuaikan foto ke frame 4:5…';
+      try {
+        const gambar = await muatGambarFotoProfil(f);
+        if (token !== tokenPilihFoto) return;
+        cropFotoForm = { berkas: f, gambar, zoom: 1, geserX: 0, geserY: 0 };
+        const crop = hitungCropFotoProfil(gambar.naturalWidth, gambar.naturalHeight, 1, 0, 0);
+        const ukuran = ukuranHasilCropFotoProfil(crop.lebar, crop.tinggi);
+        infoEl.textContent = f.name + ' · ' + ukuranTampil(f.size) +
+          ' — hasil frame 4:5 maksimal ' + ukuran.lebar + '×' + ukuran.tinggi +
+          ', belum diunggah.';
+        renderPratinjauForm();
+      } catch (e) {
+        if (token !== tokenPilihFoto) return;
+        berkasEl.value = ''; cropFotoForm = null; infoEl.textContent = infoBawaan;
+        renderPratinjauForm();
+        tampilGalatForm((e && e.message) || 'Foto tidak dapat dibaca. Pilih berkas lain.');
+      }
     };
     hapusFotoEl.onclick = async () => {
       if (!idTersimpan || !adaFotoLama()) return;
@@ -2464,6 +2622,15 @@ function pasangPanelProfilPetugas(awal) {
       const berkas = berkasEl.files && berkasEl.files[0];
       const validFoto = berkas ? validasiBerkasFotoProfil(berkas) : null;
       if (validFoto && validFoto.galat) { tampilGalatForm(validFoto.galat); berkasEl.focus(); return; }
+      if (berkas && (!cropFotoForm || cropFotoForm.berkas !== berkas)) {
+        tampilGalatForm('Foto sedang disesuaikan ke frame atau belum terbaca. Tunggu pratinjau tampil, lalu coba lagi.');
+        berkasEl.focus(); return;
+      }
+      const siapkanFotoUpload = async () => {
+        simpanEl.textContent = 'Menyesuaikan foto…';
+        return buatBerkasCropFotoProfil(berkas, cropFotoForm.gambar,
+          cropFotoForm.zoom, cropFotoForm.geserX, cropFotoForm.geserY);
+      };
       tampilGalatForm('');
       simpanEl.disabled = true;
       const labelAsli = simpanEl.textContent;
@@ -2474,8 +2641,9 @@ function pasangPanelProfilPetugas(awal) {
             tampilGalatForm('Profil sudah tersimpan. Pilih berkas foto dulu untuk mencoba mengunggah lagi, atau klik Batal untuk menutup.');
             return;
           }
+          const fotoSiap = await siapkanFotoUpload();
           simpanEl.textContent = 'Mengunggah foto…';
-          const hasilFoto = await unggahFotoProfil(idTersimpan, berkas, validFoto.mime);
+          const hasilFoto = await unggahFotoProfil(idTersimpan, fotoSiap.berkas, fotoSiap.mime);
           const terbaru = profilDariRespons(hasilFoto) || {};
           profilKini = Object.assign({}, profilKini, terbaru, { ProfilID: idTersimpan });
           terapkanProfil(profilKini);
@@ -2526,9 +2694,10 @@ function pasangPanelProfilPetugas(awal) {
           tampilGalatForm('Profil sudah tersimpan, tetapi foto belum terunggah karena ID profil tidak diterima dari server. Klik “Tutup & Muat Ulang”, lalu buka “Ubah & Foto” pada petugas tersebut untuk mengunggah foto.');
           return;
         }
-        simpanEl.textContent = 'Mengunggah foto…';
         try {
-          const hasilFoto = await unggahFotoProfil(idTersimpan, berkas, validFoto.mime);
+          const fotoSiap = await siapkanFotoUpload();
+          simpanEl.textContent = 'Mengunggah foto…';
+          const hasilFoto = await unggahFotoProfil(idTersimpan, fotoSiap.berkas, fotoSiap.mime);
           const terbaru = profilDariRespons(hasilFoto) || {};
           profilKini = Object.assign({}, profilKini, terbaru, { ProfilID: idTersimpan });
           terapkanProfil(profilKini);
