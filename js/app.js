@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v2.0.1 — logo SI-PANKUM Lengkung Pendamping terpasang
+/* SIPANKUM Modern v2.1.0 — logo SI-PANKUM Lengkung Pendamping terpasang
    (header, footer, pratinjau pengaturan, favicon, ikon PWA/maskable);
    URL lambang admin tetap menang bila terisi.
    Sebelumnya Turbo: router konkuren anti-balapan (klik menu langsung merespons,
@@ -26,6 +26,57 @@ const ikon = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg
 const S = { boot: null, pengguna: null, badge: {}, promptPasang: null };
 const set_ = (k, cadangan) => { const v = S.boot && S.boot.settings ? S.boot.settings[k] : ''; return (v == null || String(v).trim() === '') ? (cadangan || '') : String(v); };
 const aktifNilai = v => /^(1|ya|true|aktif|on)$/i.test(String(v == null ? '' : v).trim());
+/* Tema terang/gelap v2.1.0: pilihan pengguna disimpan di perangkat
+   (localStorage 'sipankum-tema'); bila belum pernah memilih, mengikuti
+   preferensi sistem dan ikut berubah bila sistem berubah. Tema awal
+   sudah diterapkan skrip kecil di index.html sebelum CSS dimuat,
+   sehingga tidak ada kedip putih. Logo bawaan mengikuti tema lewat
+   img[data-logo-tema]; URL lambang admin tidak disentuh. */
+const KUNCI_TEMA = 'sipankum-tema';
+const temaAktif = () => document.documentElement.dataset.tema === 'gelap' ? 'gelap' : 'terang';
+function temaTersimpan() {
+  try { const t = localStorage.getItem(KUNCI_TEMA);
+    return t === 'gelap' || t === 'terang' ? t : ''; } catch (e) { return ''; }
+}
+function segarkanTombolTema() {
+  const gelap = temaAktif() === 'gelap';
+  $$('[data-aksi="ganti-tema"],[data-pratinjau-tema]').forEach(b => {
+    if (b.tagName === 'BUTTON') {
+      b.setAttribute('aria-pressed', String(gelap));
+      b.setAttribute('aria-label', gelap
+        ? 'Tema gelap aktif. Beralih ke tema terang'
+        : 'Tema terang aktif. Beralih ke tema gelap');
+      b.title = gelap ? 'Beralih ke tema terang' : 'Beralih ke tema gelap';
+    }
+    const pakai = b.querySelector('use');
+    if (pakai) pakai.setAttribute('href', gelap ? '#i-matahari' : '#i-bulan');
+    const label = b.querySelector('.label-tema');
+    if (label) label.textContent = gelap ? 'Terang' : 'Gelap';
+  });
+  $$('img[data-logo-tema]').forEach(img => {
+    img.src = './assets/' + (gelap
+      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.1.0';
+  });
+}
+function terapkanTema(tema, simpan) {
+  const t = tema === 'gelap' ? 'gelap' : 'terang';
+  document.documentElement.dataset.tema = t;
+  document.documentElement.style.colorScheme = t === 'gelap' ? 'dark' : 'light';
+  const meta = document.getElementById('meta-tema');
+  if (meta) meta.setAttribute('content', t === 'gelap' ? '#071a12' : '#0b3d2a');
+  if (simpan) { try { localStorage.setItem(KUNCI_TEMA, t); } catch (e) {} }
+  segarkanTombolTema();
+}
+function tombolTema() {
+  const gelap = temaAktif() === 'gelap';
+  return `<button type="button" class="tombol-tema" data-aksi="ganti-tema" aria-pressed="${gelap}" aria-label="${gelap ? 'Tema gelap aktif. Beralih ke tema terang' : 'Tema terang aktif. Beralih ke tema gelap'}" title="${gelap ? 'Beralih ke tema terang' : 'Beralih ke tema gelap'}">${ikon(gelap ? 'matahari' : 'bulan')}<span class="label-tema">${gelap ? 'Terang' : 'Gelap'}</span></button>`;
+}
+if (window.matchMedia) {
+  const mqTema = matchMedia('(prefers-color-scheme: dark)');
+  const dengarTema = e => { if (!temaTersimpan()) terapkanTema(e.matches ? 'gelap' : 'terang', false); };
+  if (mqTema.addEventListener) mqTema.addEventListener('change', dengarTema);
+  else if (mqTema.addListener) mqTema.addListener(dengarTema);
+}
 /* Empat kartu beranda dapat diubah admin (menu Pengaturan Kartu Beranda)
    lewat kunci publik KARTU_BERANDA_JSON. Nilai bawaan di bawah persis teks
    beranda sebelumnya; kosong/rusak/field hilang selalu jatuh ke bawaan ini.
@@ -1046,6 +1097,7 @@ document.addEventListener('click', e => {
   if (lewati) { e.preventDefault(); const isi = document.getElementById('isi');
     if (isi) { isi.focus({ preventScroll: true }); isi.scrollIntoView(); } return; }
   const t = e.target.closest('[data-aksi]'); if (!t) return;
+  if (t.dataset.aksi === 'ganti-tema') terapkanTema(temaAktif() === 'gelap' ? 'terang' : 'gelap', true);
   if (t.dataset.aksi === 'muat-ulang') rute();
   if (t.dataset.aksi === 'tutup-modal') tutupModal();
   if (t.dataset.aksi === 'tutup-modal-latar' && e.target === t) tutupModal();
@@ -1066,8 +1118,10 @@ document.addEventListener('sipankum:sesi-habis', () => { S.pengguna = null; S.ba
 function penandaDari(huruf, logoUrl, varian) {
   const url = String(logoUrl == null ? '' : logoUrl).trim();
   if (url) return `<div class="penanda" aria-hidden="true"><img src="${esc(url)}" alt=""></div>`;
-  const berkas = varian === 'gelap' ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg';
-  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.0.1" alt=""></div>`;
+  const ikutTema = varian !== 'gelap' && varian !== 'terang';
+  const gelap = varian === 'gelap' || (ikutTema && temaAktif() === 'gelap');
+  const berkas = gelap ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg';
+  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.1.0" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
 }
 function penanda(varian) {
   return penandaDari(headerAktif().logo, set_('LOGO_URL'), varian);
@@ -1190,7 +1244,7 @@ function kerangkaPublik(aktif, isi, opsi) {
       ${hd.menu.filter(m => m.tampil).map(m => { const k = RUTE_MENU_HEADER[m.id];
         return `<a href="#${k}" class="${aktif===k?'aktif':''}" ${aktif===k?'aria-current="page"':''}>${esc(m.label)}</a>`; }).join('')}
     </nav>
-    ${tombolPetugasHeader()}
+    <div class="header-aksi">${tombolTema()}${tombolPetugasHeader()}</div>
   </div></header>
   <main class="layar${bleed ? ' layar-bleed' : ''}" id="isi" tabindex="-1">${bleed ? isi : `<div class="wrap">${isi}</div>`}</main>
   ${kakiPublik()}
@@ -1515,8 +1569,8 @@ async function layarBeranda(seq) {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.0.1">
-        <img src="./assets/hero-posbakum.webp?v=2.0.1" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.1.0">
+        <img src="./assets/hero-posbakum.webp?v=2.1.0" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -2285,7 +2339,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.0.1')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.1.0')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -2300,7 +2354,7 @@ function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
     <div class="dash-isi">
       <div class="dash-kepala"><div><p class="remah">Administrasi Pelayanan</p><h1 tabindex="-1">${esc(judul)}</h1>
         ${antar ? `<p>${esc(antar)}</p>` : ''}</div>
-        <div class="kanan"><span class="ms">${API.ms()!=null ? API.ms() + ' ms' : ''}${API.versiServer() ? ' · server v' + esc(API.versiServer()) : ''}${API.cached() ? ' · cache' : ''}</span>${aksiHtml || ''}</div></div>
+        <div class="kanan">${tombolTema()}<span class="ms">${API.ms()!=null ? API.ms() + ' ms' : ''}${API.versiServer() ? ' · server v' + esc(API.versiServer()) : ''}${API.cached() ? ' · cache' : ''}</span>${aksiHtml || ''}</div></div>
       <main id="isi" tabindex="-1">${isi}</main>
     </div></div>`;
 }
@@ -3761,6 +3815,7 @@ async function stafPengaturanHeader(seq) {
       <span class="pratinjau-menu">${menuTampil.length
         ? menuTampil.map(m => `<span>${esc(m.label || labelBawaan(m.id))}</span>`).join('')
         : '<span class="kecil">Semua menu disembunyikan</span>'}</span>
+      <span class="tombol-tema pratinjau-tema" data-pratinjau-tema="1" aria-hidden="true">${ikon(temaAktif() === 'gelap' ? 'matahari' : 'bulan')}<span class="label-tema">${temaAktif() === 'gelap' ? 'Terang' : 'Gelap'}</span></span>
       <span class="tombol-petugas-header pratinjau-login" aria-hidden="true">${ikon('kunci')}<span class="label-penuh">Masuk Petugas</span></span>`;
   };
   const gambarBarisMenu = () => {
