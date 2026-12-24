@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v1.5.1 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
+/* SIPANKUM Modern v1.5.2 — landing modern hijau-emas pengadilan dengan hero petugas POSBAKUM.
    Bilah identitas hijau tua+emas+penanda S selalu tampil, bahasa resmi-sopan
    (copy final Dita), wizard Janji Temu 3 langkah. Route hash, nama action,
    payload (termasuk honeypot+mulaiIsi), hak akses, token/cache TIDAK berubah
@@ -169,11 +169,11 @@ document.addEventListener('sipankum:sesi-habis', () => { S.pengguna = null; if (
 
 /* ---------- Kerangka publik (B berpagar A) ---------- */
 /* Header desktop: Beranda, Layanan, Informasi, Struktur Organisasi, dan
-   Profil Petugas presisi di tengah. Dua menu terakhir menggulir ke seksi
-   terkait di halaman Informasi. Masuk Petugas tidak tampil di header;
-   route login tetap aktif melalui footer dan menu ponsel/Lainnya. */
+   Profil Petugas presisi di tengah. Dua menu terakhir membuka halaman
+   khusus sendiri. Masuk Petugas tidak tampil di header; route login tetap
+   aktif melalui footer dan menu ponsel/Lainnya. */
 const NAV = [['beranda','Beranda'],['layanan','Layanan'],['informasi','Informasi'],
-  ['struktur','Struktur Organisasi','struktur'],['profil','Profil Petugas','profil']];
+  ['struktur-organisasi','Struktur Organisasi'],['profil-petugas','Profil Petugas']];
 function penanda() {
   const logo = set_('LOGO_URL');
   return `<div class="penanda" aria-hidden="true">${logo ? `<img src="${esc(logo)}" alt="">` : '<b>S</b>'}</div>`;
@@ -207,6 +207,7 @@ function kakiPublik() {
     <nav aria-label="Bantuan di kaki halaman"><h2 class="kaki-judul">Bantuan</h2>
       <a href="#status">Lihat Status Janji</a><a href="#layanan">Layanan Bantuan Hukum</a>
       <a href="#informasi" data-gulir="tentang-informasi">Tentang POSBAKUM</a>
+      <a href="#struktur-organisasi">Struktur Organisasi</a><a href="#profil-petugas">Profil Petugas</a>
       ${belumTersedia.length ? `<p class="kaki-kecil">${belumTersedia.join(' dan ')} belum tersedia.</p>` : ''}</nav>
     <div><h2 class="kaki-judul">Akses</h2>
       <p>Masyarakat tidak perlu akun untuk membuat janji temu.</p>
@@ -221,16 +222,14 @@ function kakiPublik() {
 }
 function kerangkaPublik(aktif, isi, opsi) {
   const bawah = [['beranda','Beranda','rumah'],['janji','Janji Temu','kalender'],['template','Contoh Dokumen','dokumen'],['status','Status Janji','status'],['lainnya','Lainnya','menu']];
-  const aktifBawah = ['layanan','informasi','login'].includes(aktif) ? 'lainnya' : aktif;
+  const aktifBawah = ['layanan','informasi','struktur-organisasi','profil-petugas','login'].includes(aktif) ? 'lainnya' : aktif;
   const bleed = opsi && opsi.bleed;
   return `
   <a class="lewati" href="#isi">Lewati ke isi utama</a>
   <header class="kepala kop"><div class="wrap header-in">
     <a class="merek" href="#beranda" aria-label="SIPANKUM — kembali ke Beranda">${penanda()}<span class="merek-teks"><span class="merek-nama">${esc(set_('NAMA_APLIKASI','SIPANKUM'))}</span><span class="merek-sub">Sistem Informasi Pelayanan Bantuan Hukum</span><span class="merek-sub2">POSBAKUM PTUN Palembang</span></span></a>
     <nav class="nav-atas" aria-label="Menu utama">
-      ${NAV.map(([k,l,g]) => g
-        ? `<a href="#informasi" data-gulir="${g}">${l}</a>`
-        : `<a href="#${k}" class="${aktif===k?'aktif':''}" ${aktif===k?'aria-current="page"':''}>${l}</a>`).join('')}
+      ${NAV.map(([k,l]) => `<a href="#${k}" class="${aktif===k?'aktif':''}" ${aktif===k?'aria-current="page"':''}>${l}</a>`).join('')}
     </nav>
     <span class="header-penyeimbang" aria-hidden="true"></span>
   </div></header>
@@ -345,11 +344,6 @@ function kartuLayanan(templateDiketahuiKosong) {
       teks:janjiAktif ? 'Pilih hari dan jam, lalu tunggu konfirmasi petugas.'
         : 'Pembuatan janji datang langsung sedang ditutup.',
       aksi:janjiAktif ? '<a class="btn btn-hijau btn-kecil" href="#janji">Buat janji</a>' : '' },
-    { ikon:'chat', aktif:waSiap(), status:waSiap() ? 'Dibuka' : 'Belum tersedia',
-      judul:'Konsultasi WhatsApp',
-      teks:waSiap() ? 'Tanya petugas sebelum datang melalui WhatsApp.'
-        : 'Nomor layanan belum dibuka untuk publik.',
-      aksi:waSiap() ? `<a class="btn btn-garis btn-kecil" href="${esc(tautanWA())}" target="_blank" rel="noopener" data-konsultasi="1">${ikon('chat')}Tanya WhatsApp</a>` : '' },
     { ikon:'dokumen', aktif:templateAktif, status:templateAktif ? 'Dibuka' : 'Belum tersedia',
       judul:'Contoh Dokumen',
       teks:templateAktif ? 'Unduh contoh format dokumen tanpa mengisi data pribadi.'
@@ -357,7 +351,7 @@ function kartuLayanan(templateDiketahuiKosong) {
       aksi:templateAktif ? '<a class="btn btn-garis btn-kecil" href="#template">Lihat dokumen</a>'
         : '<a class="tautan-aksi" href="#template" aria-label="Lihat keterangan Contoh Dokumen">Lihat keterangan →</a>' }
   ];
-  return `<div class="layanan-tiga">${kartu.map(k => `
+  return `<div class="layanan-dua">${kartu.map(k => `
     <article class="kartu kartu-layanan ${k.utama ? 'utama' : k.aktif ? 'kartu-aktif' : 'kartu-belum'}">
       <div class="kartu-atas"><span class="ikon-lengkung" aria-hidden="true">${ikon(k.ikon)}</span>
       <span class="lencana ${k.aktif ? 'lencana-aktif' : ''}">${k.status}</span></div>
@@ -414,13 +408,6 @@ function saringKlaimLayanan(teks) {
 /* Judul/label CMS: klaim ketersediaan yang tersaring habis diganti label
    netral, bukan ditampilkan apa adanya (temuan QA Tania v1.4.1 #1). */
 const saringJudul = (teks, cadangan) => saringKlaimLayanan(teks || '') || cadangan;
-const kotakKonsultasiJujur = () => waSiap()
-  ? `<div class="kartu panel-info" style="margin-top:18px"><h2 style="font-size:21px">Konsultasi WhatsApp</h2>
-     <p>Tanya dulu sebelum datang. Percakapan berpindah ke WhatsApp layanan POSBAKUM pada jam layanan.</p>
-     <a class="btn btn-garis" href="${esc(tautanWA())}" target="_blank" rel="noopener" data-konsultasi="1">${ikon('chat')}Tanya lewat WhatsApp</a></div>`
-  : `<div class="kartu panel-info" style="margin-top:18px"><h2 style="font-size:21px">Konsultasi WhatsApp belum dibuka</h2>
-     <p>Nomor WhatsApp layanan belum dibuka untuk publik. Untuk saat ini, silakan buat janji temu datang langsung.</p>
-     <a class="btn btn-hijau" href="#janji">Buat Janji Temu</a></div>`;
 
 /* Status per cara dari boot saja: tanpa jam gabungan/buka-lagi karangan.
    Hero menampilkannya sebagai satu strip ramping sejak v1.4.1. */
@@ -542,8 +529,8 @@ async function layarBeranda() {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.5.1">
-        <img src="./assets/hero-posbakum.webp?v=1.5.1" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=1.5.2">
+        <img src="./assets/hero-posbakum.webp?v=1.5.2" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -1165,8 +1152,6 @@ async function layarTemplate() {
 async function layarInformasi() {
   const d = await API.panggil('publik.konten', {});
   const konten = (d.konten || []).slice().sort((a,b) => (+a.Urutan||0) - (+b.Urutan||0));
-  const struktur = (d.struktur || []).slice().sort((a,b) => (+a.Urutan||0) - (+b.Urutan||0));
-  const profil = (d.profil || []).slice().sort((a,b) => (+a.Urutan||0) - (+b.Urutan||0));
   const faq = d.faq || [];
   const prodeo = konten.filter(k => /prodeo/i.test((k.Kunci||'') + ' ' + (k.Judul||'')));
   const tentang = konten.find(k => /tentang|sejarah/i.test((k.Kunci||'') + ' ' + (k.Judul||'')));
@@ -1186,19 +1171,12 @@ async function layarInformasi() {
       ${ringkasan ? `<p class="antar">${esc(ringkasan)}</p>` : ''}
       ${isi ? `<div class="kartu panel-info" style="margin-top:16px"><p class="teks-isi" style="margin-top:0">${esc(isi)}</p></div>` : ''}</section>`;
   }).join('');
-  const adaIsi = konten.length || faq.length || struktur.length || profil.length || blokKontak() || blokSyarat();
+  const adaIsi = konten.length || faq.length || blokKontak() || blokSyarat();
   $('#app').innerHTML = kerangkaPublik('informasi', `
     ${judulLayar('POSBAKUM PTUN PALEMBANG','Informasi POSBAKUM', adaIsi ? '' : 'Keterangan POSBAKUM belum ditampilkan di aplikasi ini. Untuk saat ini, silakan buat janji temu datang langsung.', 'band-pendek')}
     <div class="wrap isi-halaman">
     ${!adaIsi ? kosongKotak('Informasi belum tersedia', 'Keterangan POSBAKUM belum ditampilkan di aplikasi ini. Untuk saat ini, silakan buat janji temu datang langsung.',
         '<div><a class="btn btn-hijau" href="#janji">Buat Janji Temu</a></div>') : ''}
-    ${kotakKonsultasiJujur()}
-    <section class="seksi" aria-labelledby="judul-profil"><div class="kepala-seksi"><p class="label-seksi">PETUGAS</p><h2 id="judul-profil" tabindex="-1">Profil Petugas</h2></div>${profil.length ? `<div class="template-kisi">
-      ${profil.map(p => `<article class="kartu kartu-template">${p.FotoUrl ? `<img src="${esc(p.FotoUrl)}" alt="Foto ${esc(p.NamaTampil||'petugas')}" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:12px;border:1px solid var(--garis)">` : `<div class="inisial" style="width:48px;height:48px;border-radius:50%;background:var(--hijau-muda);color:var(--tautan);display:grid;place-items:center;font-weight:800" aria-hidden="true">${esc(String(p.NamaTampil||'?').trim().charAt(0))}</div>`}
-        <h3>${esc(p.NamaTampil)}</h3><p><b>${esc(saringKlaimLayanan(p.Jabatan || ''))}</b>${saringKlaimLayanan(p.KeteranganTampil || '') ? '<br>' + esc(saringKlaimLayanan(p.KeteranganTampil)) : ''}</p></article>`).join('')}</div>` : kosongKotak('Profil petugas belum ditampilkan', 'Profil petugas POSBAKUM belum ditampilkan di aplikasi ini.')}</section>
-    <section class="seksi" aria-labelledby="judul-struktur"><div class="kepala-seksi"><p class="label-seksi">STRUKTUR</p><h2 id="judul-struktur" tabindex="-1">Struktur Organisasi</h2></div>${struktur.length ? `<div class="struktur">
-      ${struktur.map(x => `<div class="kartu jabatan"><div class="inisial" aria-hidden="true">${esc(String(x.Jabatan||'?').trim().charAt(0))}</div>
-        <b>${esc(saringJudul(x.Jabatan, 'Petugas POSBAKUM'))}</b><span>${esc([x.NamaTampil, saringKlaimLayanan(x.Kelompok || '')].filter(Boolean).join(' · '))}</span></div>`).join('')}</div>` : kosongKotak('Struktur organisasi belum ditampilkan', 'Struktur organisasi POSBAKUM belum ditampilkan di aplikasi ini.')}</section>
     ${blokTentangInformasi}
     ${blokKonten(kontenUmum)}
     ${blokSyarat()}
@@ -1222,6 +1200,35 @@ async function layarInformasi() {
   };
   $('#f-cari').oninput = renderFaq; renderFaq();
 }
+/* ---------- Halaman khusus Profil Petugas & Struktur Organisasi ---------- */
+async function layarProfilPetugas() {
+  const d = await API.panggil('publik.konten', {});
+  const profil = (d.profil || []).slice().sort((a,b) => (+a.Urutan||0) - (+b.Urutan||0));
+  $('#app').innerHTML = kerangkaPublik('profil-petugas', `
+    ${judulLayar('POSBAKUM PTUN PALEMBANG','Profil Petugas','Petugas yang melayani masyarakat di Pos Bantuan Hukum (POSBAKUM) Pengadilan Tata Usaha Negara Palembang.', 'band-pendek')}
+    <div class="wrap isi-halaman">
+    ${profil.length ? `<div class="template-kisi" style="margin-top:0">
+      ${profil.map(p => `<article class="kartu kartu-template">${p.FotoUrl ? `<img src="${esc(p.FotoUrl)}" alt="Foto ${esc(p.NamaTampil||'petugas')}" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:12px;border:1px solid var(--garis)">` : `<div class="inisial" style="width:48px;height:48px;border-radius:50%;background:var(--hijau-muda);color:var(--tautan);display:grid;place-items:center;font-weight:800" aria-hidden="true">${esc(String(p.NamaTampil||'?').trim().charAt(0))}</div>`}
+        <h3>${esc(p.NamaTampil)}</h3><p><b>${esc(saringKlaimLayanan(p.Jabatan || ''))}</b>${saringKlaimLayanan(p.KeteranganTampil || '') ? '<br>' + esc(saringKlaimLayanan(p.KeteranganTampil)) : ''}</p></article>`).join('')}</div>`
+      : kosongKotak('Profil petugas belum ditampilkan', 'Profil petugas POSBAKUM belum ditampilkan di aplikasi ini.')}
+    ${blokKontak()}
+    </div>
+  `, { bleed: true });
+}
+async function layarStrukturOrganisasi() {
+  const d = await API.panggil('publik.konten', {});
+  const struktur = (d.struktur || []).slice().sort((a,b) => (+a.Urutan||0) - (+b.Urutan||0));
+  $('#app').innerHTML = kerangkaPublik('struktur-organisasi', `
+    ${judulLayar('POSBAKUM PTUN PALEMBANG','Struktur Organisasi','Susunan petugas Pos Bantuan Hukum (POSBAKUM) Pengadilan Tata Usaha Negara Palembang.', 'band-pendek')}
+    <div class="wrap isi-halaman">
+    ${struktur.length ? `<div class="struktur" style="margin-top:0">
+      ${struktur.map(x => `<div class="kartu jabatan"><div class="inisial" aria-hidden="true">${esc(String(x.Jabatan||'?').trim().charAt(0))}</div>
+        <b>${esc(saringJudul(x.Jabatan, 'Petugas POSBAKUM'))}</b><span>${esc([x.NamaTampil, saringKlaimLayanan(x.Kelompok || '')].filter(Boolean).join(' · '))}</span></div>`).join('')}</div>`
+      : kosongKotak('Struktur organisasi belum ditampilkan', 'Struktur organisasi POSBAKUM belum ditampilkan di aplikasi ini.')}
+    ${blokKontak()}
+    </div>
+  `, { bleed: true });
+}
 async function layarLainnya() {
   const konten = await API.panggil('publik.konten', {}).catch(() => null);
   const adaFaq = !!(konten && (konten.faq || []).length);
@@ -1230,13 +1237,13 @@ async function layarLainnya() {
     ['template','Contoh Dokumen','Lihat contoh format dokumen','dokumen'],
     ['layanan','Layanan','Layanan, jam, dan langkah di POSBAKUM','timbangan'],
     ['informasi','Informasi', adaFaq ? 'Pertanyaan umum dan keterangan POSBAKUM' : 'Keterangan tentang POSBAKUM','info'],
-    ['informasi','Struktur Organisasi','Susunan petugas POSBAKUM','buku','struktur'],
-    ['informasi','Profil Petugas','Petugas yang melayani di POSBAKUM','orang','profil'],
+    ['struktur-organisasi','Struktur Organisasi','Susunan petugas POSBAKUM','buku'],
+    ['profil-petugas','Profil Petugas','Petugas yang melayani di POSBAKUM','orang'],
     [S.pengguna ? 'staf-dashboard' : 'login', S.pengguna ? 'Ruang Petugas' : 'Masuk Petugas', 'Khusus petugas POSBAKUM','kunci']];
   $('#app').innerHTML = kerangkaPublik('lainnya', `
     <div class="judul-lainnya"><p class="label-seksi">SIPANKUM</p><h1 tabindex="-1">Menu Lainnya</h1>
     <p class="antar">Pilih halaman yang Anda butuhkan.</p></div>
-    <div class="menu-daftar">${menu.map(([k,j,t,i,g]) => `<a href="#${k}"${g ? ` data-gulir="${g}"` : ''}>${ikon(i)}<span><b>${j}</b><span class="keterangan">${t}</span></span><span class="panah" aria-hidden="true">${ikon('panah')}</span></a>`).join('')}
+    <div class="menu-daftar">${menu.map(([k,j,t,i]) => `<a href="#${k}">${ikon(i)}<span><b>${j}</b><span class="keterangan">${t}</span></span><span class="panah" aria-hidden="true">${ikon('panah')}</span></a>`).join('')}
     ${waSiap()
       ? `<a href="${esc(tautanWA())}" target="_blank" rel="noopener" data-konsultasi="1">${ikon('chat')}<span><b>Konsultasi WhatsApp</b><span class="keterangan">Tanya lewat WhatsApp pada jam layanan</span></span><span class="panah" aria-hidden="true">${ikon('panah')}</span></a>`
       : `<a href="#janji">${ikon('chat')}<span><b>Konsultasi WhatsApp</b><span class="keterangan">Nomor WhatsApp layanan belum dibuka untuk publik</span></span><span class="lencana">Belum tersedia</span></a>`}
@@ -1259,7 +1266,7 @@ const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'A
 function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
   const badge = (+(S.badge.menunggu||0)) + (+(S.badge.jadwalBaru||0));
   return `<a class="lewati" href="#isi">Lewati ke isi utama</a>
-  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.5.1')}</span>`)}
+  ${bilahIdentitas(`<span class="pil pil-belum">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'1.5.2')}</span>`)}
   <div class="dash">
     <aside class="sisi">
       <div class="sisi-kop"><div class="lembaga">${esc(set_('NAMA_LEMBAGA','Pengadilan Tata Usaha Negara Palembang'))}</div>
@@ -2110,6 +2117,7 @@ function stafAkun() {
 function dataHalaman(nama) {
   const peta = {
     'beranda': [['publik.konten', {}], ['publik.templateList', {}]], 'informasi': [['publik.konten', {}]], 'lainnya': [['publik.konten', {}]], 'layanan': [['publik.templateList', {}]],
+    'struktur-organisasi': [['publik.konten', {}]], 'profil-petugas': [['publik.konten', {}]],
     'template': [['publik.templateList', {}]],
     'staf-dashboard': [['dash.data', {}]],
     'staf-janji': [['janji.list', stafJanji._f || { q:'', status:'', cara:'', tanggalDari:'', tanggalSampai:'', kategoriId:'', halaman:1, perHalaman:20 }]],
@@ -2144,7 +2152,8 @@ const niatTerakhir = {};
 }, { passive:true }));
 
 const RUTE = { 'beranda':layarBeranda, 'layanan':layarLayanan, 'janji':layarJanji, 'status':layarStatus,
-  'template':layarTemplate, 'informasi':layarInformasi, 'lainnya':layarLainnya, 'login':layarLogin,
+  'template':layarTemplate, 'informasi':layarInformasi, 'struktur-organisasi':layarStrukturOrganisasi,
+  'profil-petugas':layarProfilPetugas, 'lainnya':layarLainnya, 'login':layarLogin,
   'staf-dashboard':stafDashboard, 'staf-janji':stafJanji, 'staf-jadwal':stafJadwal,
   'staf-template':stafTemplate, 'staf-kategori':stafKategori, 'staf-konten':stafKonten,
   'staf-profil':stafProfil, 'staf-crm':stafCrm, 'staf-statistik':stafStatistik,
@@ -2153,7 +2162,8 @@ const RUTE = { 'beranda':layarBeranda, 'layanan':layarLayanan, 'janji':layarJanj
   'staf-migrasi':stafMigrasi, 'staf-audit':stafAudit, 'staf-akun':stafAkun };
 const JUDUL_TAB = { beranda:'SIPANKUM — Pos Bantuan Hukum PTUN Palembang', layanan:'Layanan Bantuan Hukum — SIPANKUM',
   janji:'Buat Janji Temu — SIPANKUM', template:'Contoh Dokumen — SIPANKUM', status:'Lihat Status Janji — SIPANKUM',
-  informasi:'Informasi POSBAKUM — SIPANKUM', lainnya:'Menu Lainnya — SIPANKUM', login:'Masuk Petugas — SIPANKUM',
+  informasi:'Informasi POSBAKUM — SIPANKUM', 'struktur-organisasi':'Struktur Organisasi — SIPANKUM',
+  'profil-petugas':'Profil Petugas — SIPANKUM', lainnya:'Menu Lainnya — SIPANKUM', login:'Masuk Petugas — SIPANKUM',
   'staf-kartu':'Pengaturan Kartu Beranda — Ruang Petugas SIPANKUM' };
 const HANYA_ADMIN = ['staf-kategori','staf-konten','staf-profil','staf-notifikasi','staf-pengguna','staf-pengaturan','staf-kartu','staf-migrasi','staf-audit'];
 const namaRute = () => (location.hash || '#beranda').slice(1).split(/[?/]/)[0] || 'beranda';
@@ -2215,14 +2225,13 @@ window.addEventListener('hashchange', () => {
   fokusJudulBerikut = true; rute();
 });
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.promptPasang = e; pasangTombolSimpan('btn-pasang'); });
-/* Tautan seksi (Jam Layanan/Tentang/Struktur/Profil) tanpa anchor hash baru:
+/* Tautan seksi (Jam Layanan/Tentang) tanpa anchor hash baru:
    hash seksi akan ditafsir router sebagai route tak dikenal (Arka §1.2). */
 document.addEventListener('click', e => {
   const a = e.target.closest && e.target.closest('[data-gulir]');
   if (!a) return;
   e.preventDefault();
-  const TUJUAN_GULIR = { jam:'judul-jam-layanan', 'tentang-informasi':'judul-tentang-informasi',
-    struktur:'judul-struktur', profil:'judul-profil' };
+  const TUJUAN_GULIR = { jam:'judul-jam-layanan', 'tentang-informasi':'judul-tentang-informasi' };
   const idTujuan = TUJUAN_GULIR[a.dataset.gulir] || 'judul-tentang-informasi';
   const gulir = () => { const el = document.getElementById(idTujuan);
     if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return true; } return false; };
