@@ -1,6 +1,8 @@
-/* API SIPANKUM Modern v2.3.6 — publik.konsultasiKlik kini dapat membawa
-   payload {perangkatId} UUID acak persisten dari app.js (tetap tulis
+/* API SIPANKUM Modern v2.3.7 — kunjungan.catat kini membawa
+   perangkatId UUID acak persisten yang sama dengan klik WA dari
+   app.js untuk statistik perangkat unik backend v1.8.4 (tetap tulis
    ringan, tidak membatalkan cache); kontrak lain tidak berubah.
+   Sebelumnya publik.konsultasiKlik membawa payload {perangkatId}.
    Sebelumnya perbaikan janji prefetch/cache:
    galat prefetch latar tidak lagi berubah menjadi null pada promise
    bersama yang kemudian dipakai klik menu (penyebab menu Statistik
