@@ -1,4 +1,10 @@
-/* SIPANKUM Modern v2.2.3 — halaman Layanan tanpa card pertemuan tambahan
+/* SIPANKUM Modern v2.3.0 — formulir janji: langkah 1/2/3 sama-sama di
+   dalam card (judul di dalam card, bukan legend di tepi); menu
+   Aksesibilitas di header publik + Ruang Petugas (ukuran teks, kontras
+   tinggi, kurangi gerakan, garis bawah tautan, atur ulang; tersimpan di
+   perangkat, diterapkan sejak awal); statistik pengunjung anonim
+   (kunjungan.catat sekali per halaman publik per sesi; menu Statistik
+   Pengunjung khusus ADMIN). Sebelumnya halaman Layanan tanpa card pertemuan tambahan
    (judul + card Datang langsung dihapus atas permintaan Raihan; tiga
    card layanan, route janji/status, dan fitur lain tetap). Sebelumnya
    footer publik rapat ala referensi PTUN:
@@ -41,7 +47,7 @@ const ikon = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg
 const S = { boot: null, pengguna: null, badge: {}, promptPasang: null };
 const set_ = (k, cadangan) => { const v = S.boot && S.boot.settings ? S.boot.settings[k] : ''; return (v == null || String(v).trim() === '') ? (cadangan || '') : String(v); };
 const aktifNilai = v => /^(1|ya|true|aktif|on)$/i.test(String(v == null ? '' : v).trim());
-/* Tema terang/gelap v2.2.3: pilihan pengguna disimpan di perangkat
+/* Tema terang/gelap v2.3.0: pilihan pengguna disimpan di perangkat
    (localStorage 'sipankum-tema'); bila belum pernah memilih, mengikuti
    preferensi sistem dan ikut berubah bila sistem berubah. Tema awal
    sudah diterapkan skrip kecil di index.html sebelum CSS dimuat,
@@ -68,7 +74,7 @@ function segarkanTombolTema() {
   });
   $$('img[data-logo-tema]').forEach(img => {
     img.src = './assets/' + (gelap
-      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.2.3';
+      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.3.0';
   });
 }
 function terapkanTema(tema, simpan) {
@@ -90,6 +96,90 @@ if (window.matchMedia) {
   if (mqTema.addEventListener) mqTema.addEventListener('change', dengarTema);
   else if (mqTema.addListener) mqTema.addListener(dengarTema);
 }
+
+/* Aksesibilitas v2.3.0: ukuran teks (normal/besar/sangat besar), kontras
+   tinggi, kurangi gerakan, garis bawah tautan, atur ulang. Pilihan
+   tersimpan di perangkat (localStorage 'sipankum-aksesibilitas') dan
+   diterapkan sejak awal oleh skrip kecil di index.html sebelum CSS
+   dimuat, jadi tidak ada kedip. Fokus keyboard selalu jelas lewat
+   :focus-visible di CSS. Panel ini membantu pengguna mengatur tampilan
+   sesuai kebutuhannya; tidak mengklaim kepatuhan standar resmi. */
+const KUNCI_AKSES = 'sipankum-aksesibilitas';
+const AKSES_BAWAAN = { teks: 'normal', kontras: false, gerak: false, tautan: false };
+function aksesTersimpan() {
+  try {
+    const a = JSON.parse(localStorage.getItem(KUNCI_AKSES) || '{}') || {};
+    return { teks: ['besar', 'sangat-besar'].includes(a.teks) ? a.teks : 'normal',
+      kontras: !!a.kontras, gerak: !!a.gerak, tautan: !!a.tautan };
+  } catch (e) { return { ...AKSES_BAWAAN }; }
+}
+function terapkanAksesibilitas(a, simpan) {
+  const d = document.documentElement;
+  d.dataset.ukuranTeks = a.teks;
+  if (a.kontras) d.dataset.kontrasTinggi = '1'; else delete d.dataset.kontrasTinggi;
+  if (a.gerak) d.dataset.kurangiGerak = '1'; else delete d.dataset.kurangiGerak;
+  if (a.tautan) d.dataset.garisTautan = '1'; else delete d.dataset.garisTautan;
+  if (simpan) { try { localStorage.setItem(KUNCI_AKSES, JSON.stringify(a)); } catch (e) {} }
+}
+terapkanAksesibilitas(aksesTersimpan(), false);
+/* Gerakan dikurangi bila pengguna memilihnya di panel ATAU sistemnya
+   meminta prefers-reduced-motion; gulir halus mengikuti ini. */
+const gerakDikurangi = () => document.documentElement.dataset.kurangiGerak === '1'
+  || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const perilakuGulir = () => gerakDikurangi() ? 'auto' : 'smooth';
+function tombolAksesibilitas(kelasTambahan) {
+  return `<button type="button" class="tombol-akses${kelasTambahan ? ' ' + kelasTambahan : ''}" data-aksi="buka-aksesibilitas" aria-haspopup="dialog" aria-label="Aksesibilitas: atur ukuran teks, kontras, dan gerakan" title="Aksesibilitas">${ikon('aksesibilitas')}<span class="label-penuh">Aksesibilitas</span><span class="label-ringkas" aria-hidden="true">Akses</span></button>`;
+}
+function bukaPanelAksesibilitas() {
+  const a = aksesTersimpan();
+  const radioTeks = (nilai, label, contohKelas) => `<label class="akses-pilihan">
+    <input type="radio" name="akses-teks" value="${nilai}" ${a.teks === nilai ? 'checked' : ''}>
+    <span><b>${label}</b><small class="${contohKelas}">Contoh teks layanan POSBAKUM</small></span></label>`;
+  const saklar = (id, kunci, label, keterangan) => `<label class="akses-pilihan">
+    <input type="checkbox" id="${id}" ${a[kunci] ? 'checked' : ''}>
+    <span><b>${label}</b><small>${keterangan}</small></span></label>`;
+  modal('Aksesibilitas', `
+    <p class="catatan" style="margin-bottom:16px">Atur tampilan sesuai kebutuhan Anda. Pilihan langsung berlaku dan tersimpan di perangkat ini, jadi tetap dipakai saat halaman dibuka lagi.</p>
+    <fieldset class="akses-grup"><legend>Ukuran teks</legend>
+      ${radioTeks('normal', 'Normal', 'akses-contoh-normal')}
+      ${radioTeks('besar', 'Besar', 'akses-contoh-besar')}
+      ${radioTeks('sangat-besar', 'Sangat besar', 'akses-contoh-sangat')}
+    </fieldset>
+    <fieldset class="akses-grup"><legend>Tampilan dan gerakan</legend>
+      ${saklar('akses-kontras', 'kontras', 'Kontras tinggi', 'Warna teks dan garis dibuat lebih tegas.')}
+      ${saklar('akses-gerak', 'gerak', 'Kurangi gerakan', 'Animasi dan gulir halus dimatikan.')}
+      ${saklar('akses-tautan', 'tautan', 'Garis bawah tautan', 'Semua tautan teks diberi garis bawah.')}
+    </fieldset>
+    <p class="catatan" id="akses-status" role="status" aria-live="polite" style="min-height:24px"></p>
+    <div class="aksi">
+      <button type="button" class="btn btn-garis" id="akses-atur-ulang">Atur ulang</button>
+      <button type="button" class="btn btn-hijau" data-aksi="tutup-modal">Selesai</button>
+    </div>`);
+  const umumkan = pesan => { const el = document.getElementById('akses-status'); if (el) el.textContent = pesan; };
+  const simpanDariPanel = pesan => {
+    const dipilih = document.querySelector('input[name="akses-teks"]:checked');
+    terapkanAksesibilitas({
+      teks: dipilih ? dipilih.value : 'normal',
+      kontras: document.getElementById('akses-kontras').checked,
+      gerak: document.getElementById('akses-gerak').checked,
+      tautan: document.getElementById('akses-tautan').checked }, true);
+    umumkan(pesan);
+  };
+  $$('input[name="akses-teks"]').forEach(r => r.onchange = () =>
+    simpanDariPanel('Ukuran teks ' + r.closest('label').querySelector('b').textContent.toLowerCase() + ' diterapkan dan tersimpan.'));
+  [['akses-kontras', 'Kontras tinggi'], ['akses-gerak', 'Kurangi gerakan'], ['akses-tautan', 'Garis bawah tautan']]
+    .forEach(([id, label]) => { const el = document.getElementById(id);
+      el.onchange = () => simpanDariPanel(label + (el.checked ? ' diaktifkan' : ' dimatikan') + ' dan tersimpan.'); });
+  document.getElementById('akses-atur-ulang').onclick = () => {
+    try { localStorage.removeItem(KUNCI_AKSES); } catch (e) {}
+    terapkanAksesibilitas({ ...AKSES_BAWAAN }, false);
+    bukaPanelAksesibilitas(); // panel digambar ulang dengan pilihan bawaan
+    const el = document.getElementById('akses-status');
+    if (el) el.textContent = 'Pengaturan aksesibilitas diatur ulang ke bawaan.';
+    toast('Pengaturan aksesibilitas diatur ulang.');
+  };
+}
+
 /* Empat kartu beranda dapat diubah admin (menu Pengaturan Kartu Beranda)
    lewat kunci publik KARTU_BERANDA_JSON. Nilai bawaan di bawah persis teks
    beranda sebelumnya; kosong/rusak/field hilang selalu jatuh ke bawaan ini.
@@ -1111,6 +1201,7 @@ document.addEventListener('click', e => {
     if (isi) { isi.focus({ preventScroll: true }); isi.scrollIntoView(); } return; }
   const t = e.target.closest('[data-aksi]'); if (!t) return;
   if (t.dataset.aksi === 'ganti-tema') terapkanTema(temaAktif() === 'gelap' ? 'terang' : 'gelap', true);
+  if (t.dataset.aksi === 'buka-aksesibilitas') bukaPanelAksesibilitas();
   if (t.dataset.aksi === 'muat-ulang') rute();
   if (t.dataset.aksi === 'tutup-modal') tutupModal();
   if (t.dataset.aksi === 'tutup-modal-latar' && e.target === t) tutupModal();
@@ -1134,7 +1225,7 @@ function penandaDari(huruf, logoUrl, varian) {
   const ikutTema = varian !== 'gelap' && varian !== 'terang';
   const gelap = varian === 'gelap' || (ikutTema && temaAktif() === 'gelap');
   const berkas = gelap ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg';
-  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.2.3" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
+  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.3.0" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
 }
 function penanda(varian) {
   return penandaDari(headerAktif().logo, set_('LOGO_URL'), varian);
@@ -1155,7 +1246,7 @@ function tombolPetugasHeader() {
     : 'Masuk sebagai petugas POSBAKUM';
   return `<a class="tombol-petugas-header${masuk ? ' sudah-masuk' : ''}" href="#${ruteTujuan}" aria-label="${esc(keterangan)}" title="${esc(keterangan)}">${ikon(masuk ? 'kisi' : 'kunci')}<span class="label-penuh">${label}</span><span class="label-ringkas" aria-hidden="true">${ringkas}</span></a>`;
 }
-/* Ikon footer rapat v2.2.3: judul kolom memakai ikon tautan, tiap
+/* Ikon footer rapat v2.3.0: judul kolom memakai ikon tautan, tiap
    tautan memakai chevron di kiri label (pengganti ikon tautan luar
    lama), kontak memakai ikon lokasi/telepon/surat sejajar teks. */
 const ikonKaki = (nama, kelas) =>
@@ -1273,7 +1364,7 @@ function kerangkaPublik(aktif, isi, opsi) {
       ${hd.menu.filter(m => m.tampil).map(m => { const k = RUTE_MENU_HEADER[m.id];
         return `<a href="#${k}" class="${aktif===k?'aktif':''}" ${aktif===k?'aria-current="page"':''}>${esc(m.label)}</a>`; }).join('')}
     </nav>
-    <div class="header-aksi">${tombolTema()}${tombolPetugasHeader()}</div>
+    <div class="header-aksi">${tombolAksesibilitas()}${tombolTema()}${tombolPetugasHeader()}</div>
   </div></header>
   <main class="layar${bleed ? ' layar-bleed' : ''}" id="isi" tabindex="-1">${bleed ? isi : `<div class="wrap">${isi}</div>`}</main>
   ${kakiPublik()}
@@ -1573,8 +1664,8 @@ async function layarBeranda(seq) {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.2.3">
-        <img src="./assets/hero-posbakum.webp?v=2.2.3" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.3.0">
+        <img src="./assets/hero-posbakum.webp?v=2.3.0" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -1724,20 +1815,22 @@ function layarJanji(seq) {
     <div class="janji-kisi">
     <form class="form-janji" id="form-janji" novalidate>
       <div class="panel-langkah" data-panel="1">
-        <fieldset class="blok-form" id="blok-cara" aria-describedby="galat-cara">
+        <fieldset class="blok-form kartu-langkah-janji" id="blok-cara" aria-describedby="galat-cara">
           <legend class="sr-saja">Pilih cara bertemu</legend>
           <h2 class="judul-blok" id="judul-langkah-1" tabindex="-1"><span class="langkah-nomor" aria-hidden="true">1</span> Pilih cara bertemu</h2>
           <div class="pilihan-cara">${caraAktif.map(kartuCara).join('')}</div>
           <div id="galat-cara"></div>
         </fieldset>
-        <fieldset class="blok-form" id="blok-tanggal" style="margin-top:20px" aria-describedby="bantuan-tanggal galat-tanggal">
-          <legend><span class="langkah-nomor" aria-hidden="true">2</span> Pilih hari</legend>
+        <fieldset class="blok-form kartu-langkah-janji" id="blok-tanggal" style="margin-top:20px" aria-describedby="bantuan-tanggal galat-tanggal">
+          <legend class="sr-saja">Pilih hari</legend>
+          <h2 class="judul-blok"><span class="langkah-nomor" aria-hidden="true">2</span> Pilih hari</h2>
           <p class="bantuan" id="bantuan-tanggal">Hari tutup ditandai kata “Tutup” dan tidak dapat dipilih. Pemesanan dibuka ${esc(set_('BATAS_HARI_PEMESANAN','14'))} hari ke depan.</p>
           <div class="tanggal-deret" id="deret-tanggal" role="group" aria-label="Pilih hari">${chipTanggalHtml(J.cara, '')}</div>
           <div id="galat-tanggal"></div>
         </fieldset>
-        <fieldset class="blok-form" id="blok-jam" style="margin-top:20px" aria-describedby="bantuan-jam galat-jam">
-          <legend><span class="langkah-nomor" aria-hidden="true">3</span> Pilih jam</legend>
+        <fieldset class="blok-form kartu-langkah-janji" id="blok-jam" style="margin-top:20px" aria-describedby="bantuan-jam galat-jam">
+          <legend class="sr-saja">Pilih jam</legend>
+          <h2 class="judul-blok"><span class="langkah-nomor" aria-hidden="true">3</span> Pilih jam</h2>
           <p class="bantuan" id="bantuan-jam">Jam yang tersedia, sudah penuh, dan tidak dibuka dibedakan dengan kata dan tanda, bukan warna saja. Jam belum terkunci sampai permohonan terkirim.</p>
           <div id="wadah-slot" aria-live="polite"><p class="catatan">Pilih hari terlebih dahulu untuk melihat jam yang tersedia.</p></div>
           <div id="galat-jam"></div>
@@ -2324,7 +2417,7 @@ async function layarLainnya(seq) {
 }
 
 /* ---------- Ruang staf ---------- */
-/* v2.2.3 shell Ruang Petugas: kepala sidebar seperti header depan
+/* v2.3.0 shell Ruang Petugas: kepala sidebar seperti header depan
    (logo + SI-PANKUM satu baris nowrap + subjudul ringkas + versi kecil
    di bawahnya, tanpa badge samping dan tanpa baris lembaga), sidebar
    272px desktop, 240px tablet, drawer HP; menu flex:1 overflow-y auto,
@@ -2339,7 +2432,7 @@ const MENU_STAF = [
   ['jadwal','Jadwal & Libur','jam','SEMUA','layanan'], ['template','Contoh Dokumen','dokumen','SEMUA','layanan'],
   ['kategori','Kategori','buku','ADMIN','kelola'], ['konten','Konten & FAQ','info','ADMIN','kelola'],
   ['profil','Profil & Struktur','orang','ADMIN','kelola'], ['crm','CRM Kontak','chat','SEMUA','kelola'],
-  ['statistik','Statistik','grafik','SEMUA','kelola'], ['notifikasi','Notifikasi WA','lonceng','ADMIN','kelola'],
+  ['statistik','Statistik','grafik','SEMUA','kelola'], ['statistik-pengunjung','Statistik Pengunjung','grafik','ADMIN','kelola'], ['notifikasi','Notifikasi WA','lonceng','ADMIN','kelola'],
   ['pengguna','Pengguna','kunci','ADMIN','kelola'],
   ['pengaturan','Pengaturan','atur','ADMIN','sistem'],
   ['kartu','Pengaturan Kartu Beranda','kisi','ADMIN','sistem'],
@@ -2374,7 +2467,7 @@ function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
       <div class="sisi-kop">${penanda('gelap')}<div class="sisi-kop-teks">
         <div class="nama">${esc(set_('NAMA_APLIKASI','SI-PANKUM'))}</div>
         <div class="unit">Ruang Petugas POSBAKUM</div>
-        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.2.3')}</div></div></div>
+        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.3.0')}</div></div></div>
       <nav class="sisi-nav" aria-label="Menu petugas">${menuHtml}</nav>
       <div class="sisi-bawah">
         <a class="profil-petugas${aktif==='akun'?' aktif':''}" href="#staf-akun" aria-label="Akun Saya: ${esc(nama)}" title="Akun Saya">
@@ -2394,7 +2487,7 @@ function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
             placeholder="Cari kode atau nama pemohon…" value="${esc(KEADAAN_STAF.cari)}">
           <button type="submit" class="btn btn-hijau btn-kecil">Cari</button>
         </form>
-        <div class="bilah-atas-kanan">${aksiHtml || ''}${lonceng}${tombolTema()}
+        <div class="bilah-atas-kanan">${aksiHtml || ''}${tombolAksesibilitas('tombol-akses-staf')}${lonceng}${tombolTema()}
           <span class="identitas-petugas" title="${esc(nama)} · ${esc(S.pengguna.peran || '')}">
             <span class="avatar-petugas kecil" aria-hidden="true">${esc(inisialNama(nama))}</span>
             <span class="identitas-teks"><b>${esc(nama)}</b><small>${esc(S.pengguna.peran || '')}</small></span></span>
@@ -2424,7 +2517,7 @@ function pasangKeluar() {
   const lonceng = $('#btn-lonceng-perhatian');
   if (lonceng) lonceng.onclick = e => {
     const panel = $('#perlu-perhatian');
-    if (panel) { e.preventDefault(); panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (panel) { e.preventDefault(); panel.scrollIntoView({ behavior: perilakuGulir(), block: 'start' });
       panel.focus({ preventScroll: true }); }
     else KEADAAN_STAF.gulirPerhatian = true; // digulir sesudah dashboard ter-render
   };
@@ -3619,7 +3712,11 @@ async function interaksiCrm(kontak) {
   };
 }
 function normalisasiAgregat(x) {
-  if (Array.isArray(x)) return x.map(r => [r.label || r.nama || r.kunci || r.Status || r.Cara || r.Kategori || '—', +(r.jumlah ?? r.total ?? r.Jumlah ?? 0)]);
+  /* Bentuk asli backend v1.8.0: halamanTerpopuler [{halaman,jumlah}]
+     dan perangkat [{perangkat,jumlah}]; field lama tetap ditoleransi. */
+  if (Array.isArray(x)) return x.map(r => { r = r || {};
+    return [r.halaman || r.perangkat || r.label || r.nama || r.kunci || r.Status || r.Cara || r.Kategori || '—',
+      +(r.jumlah ?? r.total ?? r.Jumlah ?? 0)]; });
   return Object.entries(x || {}).map(([k,v]) => [k, +(typeof v === 'object' ? (v.jumlah ?? v.total ?? 0) : v)]);
 }
 async function stafStatistik(seq) {
@@ -3668,6 +3765,124 @@ async function stafStatistik(seq) {
     } catch (err) { toast(err.message, true); }
   };
 }
+
+/* Statistik Pengunjung v2.3.0 khusus ADMIN: action
+   statistikPengunjung.data. Bentuk data dibaca toleran (nama field
+   alternatif diterima) agar selaras kontrak backend Bima; angka yang
+   tidak dikirim backend ditampilkan 0/kosong jujur, tidak dikarang.
+   Backend lama/error: pesan jelas + Coba lagi, halaman tidak runtuh. */
+const LABEL_HALAMAN_KUNJUNGAN = { beranda: 'Beranda', layanan: 'Layanan', janji: 'Buat Janji Temu',
+  status: 'Status Janji', template: 'Contoh Dokumen', dokumen: 'Contoh Dokumen', informasi: 'Informasi',
+  'struktur-organisasi': 'Struktur Organisasi', 'profil-petugas': 'Profil Petugas',
+  lainnya: 'Lainnya', login: 'Masuk Petugas' };
+function angkaStatistikPengunjung(d, kunciDaftar) {
+  for (const k of kunciDaftar) {
+    const v = d && d[k];
+    if (v != null && v !== '' && isFinite(+v)) return +v;
+  }
+  return 0;
+}
+function harianStatistikPengunjung(d) {
+  const mentah = (d && (d.harian || d.perHari || d.hari || d.grafikHarian)) || [];
+  const peta = new Map();
+  (Array.isArray(mentah) ? mentah : []).forEach(r => {
+    if (r == null) return;
+    if (typeof r === 'number') return;
+    const tgl = String(r.tanggal || r.Tanggal || r.hari || r.label || '').slice(0, 10);
+    const jumlah = +(r.total ?? r.jumlah ?? r.kunjungan ?? r.nilai ?? 0) || 0;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(tgl)) peta.set(tgl, jumlah);
+  });
+  /* Selalu 30 hari berurutan berakhir hari ini (WIB server): hari tanpa
+     data dari backend ditampilkan 0, bukan dihilangkan. */
+  const akhir = tanggalServerWIB();
+  return Array.from({ length: 30 }, (_, i) => {
+    const t = new Date(akhir.getFullYear(), akhir.getMonth(), akhir.getDate() - (29 - i));
+    const iso = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+    return { tanggal: iso, jumlah: peta.get(iso) || 0 };
+  });
+}
+async function stafStatistikPengunjung(seq) {
+  let d;
+  try {
+    d = await API.panggil('statistikPengunjung.data', {});
+    /* Prefetch latar dapat menelan galat menjadi null pada promise yang
+       sama; jawaban kosong bukan data sah, tampilkan pesan galat. */
+    if (!d || typeof d !== 'object')
+      throw Object.assign(new Error('Jawaban statistik pengunjung kosong.'), { code: 'SERVER' });
+  } catch (e) {
+    if (!ruteAktif(seq)) return;
+    $('#app').innerHTML = kerangkaStaf('statistik-pengunjung', 'Statistik Pengunjung',
+      'Kunjungan halaman publik, dicatat anonim per sesi.', `
+      <div class="isi-pad"><div class="galat-kotak" role="alert">
+        <b>Statistik pengunjung belum dapat dimuat.</b>
+        ${esc(pesanRamah(e, 'statistik pengunjung'))}
+        Bila backend belum diperbarui ke versi yang mendukung statistik pengunjung
+        (action statistikPengunjung.data), perbarui backend lalu coba lagi.
+        Halaman publik dan layanan janji tidak terpengaruh.
+        <div style="margin-top:12px"><button class="btn btn-garis btn-kecil" data-aksi="muat-ulang">${ikon('segar')}Coba Lagi</button></div>
+      </div></div>`);
+    pasangKeluar(); return;
+  }
+  d = d && typeof d === 'object' ? d : {};
+  const totalHariIni = angkaStatistikPengunjung(d, ['totalHariIni', 'hariIni', 'kunjunganHariIni']);
+  const total7 = angkaStatistikPengunjung(d, ['total7Hari', 'tujuhHari', 'totalTujuhHari', 'kunjungan7Hari']);
+  const total30 = angkaStatistikPengunjung(d, ['total30Hari', 'tigaPuluhHari', 'totalTigaPuluhHari', 'kunjungan30Hari']);
+  const harian = harianStatistikPengunjung(d);
+  const maksHarian = Math.max(1, ...harian.map(h => h.jumlah));
+  const tertinggi = harian.reduce((a, h) => h.jumlah > a.jumlah ? h : a, harian[0]);
+  const halaman = normalisasiAgregat(d.halamanTerpopuler || d.perHalaman || d.halaman || [])
+    .filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const perangkat = normalisasiAgregat(d.perangkat || d.perPerangkat || [])
+    .filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const kosong = !totalHariIni && !total7 && !total30 && !harian.some(h => h.jumlah > 0)
+    && !halaman.length && !perangkat.length;
+  const panelDaftar = (judul, rows, labeler) => {
+    const maks = Math.max(1, ...rows.map(r => r[1]));
+    return `<section class="kartu panel"><div class="panel-kepala"><h2>${esc(judul)}</h2></div><div class="panel-isi">
+      ${rows.length ? rows.map(([k, v]) => `<div class="bar-stat"><span>${esc(labeler ? labeler(k) : k)}</span><b>${v}</b>
+        <span class="rel"><i style="width:${Math.round(v / maks * 100)}%"></i></span></div>`).join('')
+        : '<p class="catatan">Belum ada data kunjungan pada bagian ini.</p>'}
+    </div></section>`;
+  };
+  if (!ruteAktif(seq)) return;
+  $('#app').innerHTML = kerangkaStaf('statistik-pengunjung', 'Statistik Pengunjung',
+    'Kunjungan halaman publik, dicatat anonim per sesi. Frontend hanya mengirim nama halaman, jenis perangkat, dan kode sesi acak — tanpa nama, nomor WhatsApp, atau alamat IP dari frontend.', `
+    <div class="isi-pad">
+      <div class="kpi kpi-pengunjung" style="margin-top:0">
+        <div class="kartu sorot"><div class="label">Kunjungan hari ini</div><div class="nilai">${totalHariIni}</div><div class="ket">Halaman publik, per sesi</div></div>
+        <div class="kartu"><div class="label">7 hari terakhir</div><div class="nilai">${total7}</div><div class="ket">Termasuk hari ini</div></div>
+        <div class="kartu"><div class="label">30 hari terakhir</div><div class="nilai">${total30}</div><div class="ket">Termasuk hari ini</div></div>
+      </div>
+      ${kosong ? `<div style="margin-top:16px">${kosongKotak('Belum ada kunjungan tercatat',
+        'Pencatatan mulai berjalan sesudah frontend v2.3.0 dan backend pendukung statistik pengunjung sama-sama aktif. Kunjungan halaman publik berikutnya akan tampil di sini.')}</div>` : ''}
+      <section class="kartu panel" style="margin-top:16px">
+        <div class="panel-kepala"><h2>Kunjungan harian — 30 hari terakhir</h2></div>
+        <div class="panel-isi">
+          <div class="grafik-kunjungan" role="img" aria-label="Grafik batang kunjungan harian 30 hari terakhir. Total ${total30} kunjungan. Hari tertinggi ${tglTampil(tertinggi.tanggal)} dengan ${tertinggi.jumlah} kunjungan. Data lengkap tersedia pada tabel di bawah grafik.">
+            ${harian.map(h => `<span class="batang-kunjungan${h.jumlah ? '' : ' nol'}" style="height:${h.jumlah ? Math.max(4, Math.round(h.jumlah / maksHarian * 100)) : 2}%" title="${esc(tglTampil(h.tanggal))}: ${h.jumlah} kunjungan" aria-hidden="true"></span>`).join('')}
+          </div>
+          <div class="grafik-kunjungan-label" aria-hidden="true">
+            <span>${esc(tglPendek(harian[0].tanggal))}</span><span>${esc(tglPendek(harian[14].tanggal))}</span><span>${esc(tglPendek(harian[29].tanggal))}</span>
+          </div>
+          <details class="rincian-libur rincian-tabel-kunjungan">
+            <summary>Lihat data harian dalam tabel</summary>
+            <div class="tabel-gulir"><table>
+              <caption class="sr-only">Kunjungan harian 30 hari terakhir</caption>
+              <thead><tr><th scope="col">Tanggal</th><th scope="col">Kunjungan</th></tr></thead>
+              <tbody>${harian.map(h => `<tr><td data-label="Tanggal">${esc(tglTampil(h.tanggal))}</td><td data-label="Kunjungan">${h.jumlah}</td></tr>`).join('')}</tbody>
+            </table></div>
+          </details>
+        </div>
+      </section>
+      <div class="stat-kisi">
+        ${panelDaftar('Halaman terpopuler', halaman, k => LABEL_HALAMAN_KUNJUNGAN[k] || k)}
+        ${panelDaftar('Perangkat pengunjung', perangkat)}
+      </div>
+      <p class="catatan" style="margin-top:14px">Satu sesi dihitung sekali per halaman publik. Halaman Ruang Petugas tidak dicatat.</p>
+    </div>`);
+  pasangKeluar();
+}
+
 async function stafNotifikasi(seq) {
   // Sejajar pada tik yang sama: 1 batch (backend baru) / sejajar (backend lama).
   const [hasilList, kesiapan] = await Promise.all([
@@ -4500,6 +4715,46 @@ function stafAkun(seq) {
   };
 }
 
+
+/* Pencatatan kunjungan v2.3.0 (kontrak backend Bima): action publik
+   kunjungan.catat dengan payload persis {halaman, perangkat, sesi}.
+   Sesi acak anonim di sessionStorage; sekali per halaman publik per
+   sesi; perangkat dari lebar layar (HP <=767px, Tablet 768-1024px,
+   Desktop >1024px). Tidak mengirim nama/WA/IP/user-agent. Dikirim di
+   latar saat idle, tidak memblokir render, gagal diam. Halaman Ruang
+   Petugas (staf-*) tidak pernah dicatat. */
+const HALAMAN_PUBLIK_KUNJUNGAN = ['beranda', 'layanan', 'janji', 'status', 'template',
+  'informasi', 'struktur-organisasi', 'profil-petugas', 'lainnya', 'login'];
+function sesiKunjungan() {
+  try {
+    let s = sessionStorage.getItem('sipankum_sesi_kunjungan');
+    if (!s) {
+      s = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+        : 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+      sessionStorage.setItem('sipankum_sesi_kunjungan', s);
+    }
+    return s;
+  } catch (e) { return ''; }
+}
+function perangkatKunjungan() {
+  const lebar = window.innerWidth || document.documentElement.clientWidth || 0;
+  return lebar <= 767 ? 'HP' : lebar <= 1024 ? 'Tablet' : 'Desktop';
+}
+function catatKunjunganPublik(nama) {
+  if (!HALAMAN_PUBLIK_KUNJUNGAN.includes(nama) || !API.siap()) return;
+  let tercatat = [];
+  try { tercatat = JSON.parse(sessionStorage.getItem('sipankum_kunjungan_tercatat') || '[]') || []; } catch (e) {}
+  if (!Array.isArray(tercatat) || tercatat.includes(nama)) return;
+  const sesi = sesiKunjungan();
+  if (!sesi) return;
+  /* Tandai sebelum kirim: gagal pun tidak diulang dalam sesi ini. */
+  try { sessionStorage.setItem('sipankum_kunjungan_tercatat', JSON.stringify([...tercatat, nama])); } catch (e) {}
+  const kirim = () => { API.panggil('kunjungan.catat',
+    { halaman: nama, perangkat: perangkatKunjungan(), sesi }).catch(() => {}); };
+  if (window.requestIdleCallback) requestIdleCallback(kirim, { timeout: 3000 });
+  else setTimeout(kirim, 1200);
+}
+
 /* ---------- Router instan Turbo2 + prefetch ---------- */
 /* Data tiap halaman dideklarasikan sekali, kunci sama persis dengan render:
    dipakai prefetch niat/idle DAN _sesudah sesudah tulis (1 panggilan). */
@@ -4514,6 +4769,7 @@ function dataHalaman(nama) {
     'staf-kategori': [['template.listStaf', {}]], 'staf-konten': [['konten.listStaf', {}]],
     'staf-profil': [['profil.listStaf', {}]],
     'staf-crm': [['crm.list', { q: (stafCrm._f || {}).q || '' }]],
+    'staf-statistik-pengunjung': [['statistikPengunjung.data', {}]],
     'staf-statistik': [['statistik.data', stafStatistik._f || { dari: new Date(Date.now() - 29*864e5).toISOString().slice(0,10), sampai: new Date().toISOString().slice(0,10) }]],
     'staf-notifikasi': [['notif.list', {}], ['notif.status', {}]], 'staf-pengguna': [['pengguna.list', {}]],
     'staf-pengaturan': [['pengaturan.get', {}], ['notif.matriks', {}], ['notif.status', {}]],
@@ -4558,7 +4814,7 @@ const RUTE = { 'beranda':layarBeranda, 'layanan':layarLayanan, 'janji':layarJanj
   'profil-petugas':layarProfilPetugas, 'lainnya':layarLainnya, 'login':layarLogin,
   'staf-dashboard':stafDashboard, 'staf-janji':stafJanji, 'staf-jadwal':stafJadwal,
   'staf-template':stafTemplate, 'staf-kategori':stafKategori, 'staf-konten':stafKonten,
-  'staf-profil':stafProfil, 'staf-crm':stafCrm, 'staf-statistik':stafStatistik,
+  'staf-profil':stafProfil, 'staf-crm':stafCrm, 'staf-statistik':stafStatistik, 'staf-statistik-pengunjung':stafStatistikPengunjung,
   'staf-notifikasi':stafNotifikasi, 'staf-pengguna':stafPengguna, 'staf-pengaturan':stafPengaturan,
   'staf-kartu':stafKartuBeranda, 'staf-header':stafPengaturanHeader, 'staf-footer':stafPengaturanFooter,
   'staf-migrasi':stafMigrasi, 'staf-audit':stafAudit, 'staf-akun':stafAkun };
@@ -4568,8 +4824,9 @@ const JUDUL_TAB = { beranda:'SIPANKUM — Pos Bantuan Hukum PTUN Palembang', lay
   'profil-petugas':'Profil Petugas — SIPANKUM', lainnya:'Menu Lainnya — SIPANKUM', login:'Masuk Petugas — SIPANKUM',
   'staf-kartu':'Pengaturan Kartu Beranda — Ruang Petugas SIPANKUM',
   'staf-header':'Pengaturan Header — Ruang Petugas SIPANKUM',
+  'staf-statistik-pengunjung':'Statistik Pengunjung — Ruang Petugas SIPANKUM',
   'staf-footer':'Pengaturan Footer — Ruang Petugas SIPANKUM' };
-const HANYA_ADMIN = ['staf-kategori','staf-konten','staf-profil','staf-notifikasi','staf-pengguna','staf-pengaturan','staf-kartu','staf-header','staf-footer','staf-migrasi','staf-audit'];
+const HANYA_ADMIN = ['staf-kategori','staf-konten','staf-profil','staf-notifikasi','staf-pengguna','staf-pengaturan','staf-kartu','staf-header','staf-footer','staf-migrasi','staf-audit','staf-statistik-pengunjung'];
 const namaRute = () => (location.hash || '#beranda').slice(1).split(/[?/]/)[0] || 'beranda';
 let seqRute = 0, fokusJudulBerikut = false;
 /* Router konkuren anti-balapan (Turbo2 §4.5): klik menu langsung merespons —
@@ -4612,6 +4869,7 @@ async function ruteSekali(opsi) {
   try {
     await RUTE[nama](seq);
     if (seq !== seqRute) return;
+    catatKunjunganPublik(nama); // latar/idle, sekali per halaman per sesi
     selesaiRender(nama, seq, opsi);
   } catch (e) {
     if (seq !== seqRute || opsi.diam) return; // segarkan diam gagal: isi lama tetap tampil
@@ -4626,6 +4884,10 @@ async function ruteSekali(opsi) {
 }
 function selesaiRender(nama, seq, opsi) {
   pasangTombolSimpan('btn-pasang');
+  if (!opsi || !opsi.diam) { // umumkan halaman baru ke pembaca layar
+    const pengumuman = document.getElementById('pengumuman-rute');
+    if (pengumuman) pengumuman.textContent = document.title.replace(/ — SIPANKUM.*$/, '');
+  }
   if (opsi && opsi.diam) { // gulir tetap, fokus tidak dicuri
     if (opsi.gulir != null) window.scrollTo(0, opsi.gulir);
     return;
@@ -4688,7 +4950,7 @@ document.addEventListener('click', e => {
   const TUJUAN_GULIR = { jam:'judul-jam-layanan', 'tentang-informasi':'judul-tentang-informasi' };
   const idTujuan = TUJUAN_GULIR[a.dataset.gulir] || 'judul-tentang-informasi';
   const gulir = () => { const el = document.getElementById(idTujuan);
-    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return true; } return false; };
+    if (el) { el.scrollIntoView({ behavior: perilakuGulir(), block: 'start' }); return true; } return false; };
   if (gulir()) return;
   location.hash = a.dataset.gulir === 'jam' ? '#beranda' : '#informasi';
   let coba = 0;

@@ -1,4 +1,6 @@
-/* API SIPANKUM Modern v2.2.3 — GAS Scale Turbo 2 sisi klien (§4.1–4.4 skill).
+/* API SIPANKUM Modern v2.3.0 — statistik pengunjung (kunjungan.catat
+   tulis ringan tanpa membatalkan cache; statistikPengunjung.data baca
+   ter-cache SWR khusus ADMIN). Sebelumnya GAS Scale Turbo 2 sisi klien (§4.1–4.4 skill).
    - POST text/plain {action, token, payload}: simple request, tanpa preflight CORS GAS.
    - Cache SWR memori 30 detik untuk aksi baca: menu yang pernah dibuka dirender
      seketika dengan 0 panggilan yang ditunggu; data basi disegarkan di latar dan
@@ -28,14 +30,14 @@ const API = (() => {
   const BACA = {};
   ('publik.boot publik.konten publik.templateList janji.slot auth.boot dash.data janji.list ' +
    'jadwal.list template.listStaf konten.listStaf profil.listStaf pengaturan.get pengguna.list ' +
-   'statistik.data notif.list notif.matriks notif.status crm.list crm.interaksiList audit.list footer.get')
+   'statistik.data statistikPengunjung.data notif.list notif.matriks notif.status crm.list crm.interaksiList audit.list footer.get')
     .split(' ').forEach(a => { BACA[a] = 1; });
   // Baca sensitif: langsung ke server, tidak di-cache, tidak digabung batch.
   const BACA_SENSITIF = { 'janji.status': 1, 'janji.detail': 1, 'laporan.janjiCsv': 1 };
   // Aksi yang tidak boleh tampil basi: lewat TTL ini wajib menunggu data baru.
   const TTL_SEGAR = { 'janji.slot': 5000 };
   // Tulis ringan statistik: tidak mengubah data layar, jangan membatalkan cache.
-  const TULIS_RINGAN = { 'publik.konsultasiKlik': 1, 'publik.templateUnduh': 1, 'auth.logout': 1 };
+  const TULIS_RINGAN = { 'publik.konsultasiKlik': 1, 'publik.templateUnduh': 1, 'kunjungan.catat': 1, 'auth.logout': 1 };
   const cache = new Map();     // kunci -> {d, t, h, basi, tulis}
   const inflight = new Map();  // kunci -> Promise
   let antre = null, epoch = 0, msTerakhir = null, versiServer = '', cachedTerakhir = false;
@@ -191,7 +193,7 @@ const API = (() => {
     while (q && q.length) {
       const paket = q.splice(0, 10);
       if (paket.length === 1 || batchTidakDidukung) {
-        paket.forEach(j => kirimMentah(j.a, j.p, true).then(r => j.ok(lemparBilaGalat(r, j.a)), j.gagal));
+        paket.forEach(j => kirimMentah(j.a, j.p, true).then(r => { try { j.ok(lemparBilaGalat(r, j.a)); } catch (e) { j.gagal(e); } }, j.gagal));
         continue;
       }
       try {
@@ -205,7 +207,7 @@ const API = (() => {
         if (e.code === 'JARINGAN' || e.code === 'AUTH_REQUIRED' || e.code === 'FORBIDDEN')
           paket.forEach(j => j.gagal(e));
         else { batchTidakDidukung = true;
-          paket.forEach(j => kirimMentah(j.a, j.p, true).then(r => j.ok(lemparBilaGalat(r, j.a)), j.gagal)); }
+          paket.forEach(j => kirimMentah(j.a, j.p, true).then(r => { try { j.ok(lemparBilaGalat(r, j.a)); } catch (e) { j.gagal(e); } }, j.gagal)); }
       }
     }
   }
