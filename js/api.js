@@ -1,4 +1,4 @@
-/* API SIPANKUM Modern v2.3.3 — perbaikan janji prefetch/cache:
+/* API SIPANKUM Modern v2.3.4 — perbaikan janji prefetch/cache:
    galat prefetch latar tidak lagi berubah menjadi null pada promise
    bersama yang kemudian dipakai klik menu (penyebab menu Statistik
    Pengunjung ADMIN jatuh ke layar generik), jawaban null tidak
