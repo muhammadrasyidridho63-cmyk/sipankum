@@ -1,4 +1,10 @@
-/* API SIPANKUM Modern v2.3.2 — panel Statistik Situs publik
+/* API SIPANKUM Modern v2.3.3 — perbaikan janji prefetch/cache:
+   galat prefetch latar tidak lagi berubah menjadi null pada promise
+   bersama yang kemudian dipakai klik menu (penyebab menu Statistik
+   Pengunjung ADMIN jatuh ke layar generik), jawaban null tidak
+   di-cache/dipulihkan dari cache sesi, dan item batch yang hilang
+   menjadi galat per action. Coba Lagi di app.js memakai opsi segar
+   untuk melewati cache. Sebelumnya panel Statistik Situs publik
    (statistikSitus.data baca ter-cache SWR memori 30 detik, dimuat app.js
    saat idle sesudah render utama; tidak persisten di localStorage agar
    angka total tidak basi antar-kunjungan) + statistik pengunjung
@@ -86,7 +92,7 @@ const API = (() => {
       if (!uid() || !token()) return;
       try {
         const entri = [...cache.entries()]
-          .filter(([k, e]) => !PUBLIK_PERSISTEN[k.split('|')[0]] && k.split('|')[0] !== 'janji.slot' && !e.tulis)
+          .filter(([k, e]) => e.d != null && !PUBLIK_PERSISTEN[k.split('|')[0]] && k.split('|')[0] !== 'janji.slot' && !e.tulis)
           .sort((a, b) => b[1].t - a[1].t).slice(0, 30);
         const o = {}; let total = 0;
         for (const [k, e] of entri) {
@@ -102,7 +108,7 @@ const API = (() => {
     if (!uid() || !token()) return false;
     try {
       const o = JSON.parse(sessionStorage.getItem('sipankum_swr_' + uid()) || '{}');
-      Object.keys(o).forEach(k => { if (o[k] && o[k].d !== undefined)
+      Object.keys(o).forEach(k => { if (o[k] && o[k].d !== undefined && o[k].d !== null)
         cache.set(k, { d: o[k].d, t: o[k].t || 0, h: hashData(o[k].d), basi: true }); });
       return Object.keys(o).length > 0;
     } catch (e) { return false; }
@@ -130,6 +136,7 @@ const API = (() => {
     } catch (e) {}
   });
   function simpan(a, p, d) {
+    if (d == null) return; // jawaban kosong bukan data: jangan di-cache
     cache.set(kunci(a, p), { d, t: Date.now(), h: hashData(d) });
     if (PUBLIK_PERSISTEN[a] && !Object.keys(p || {}).length) {
       try { localStorage.setItem('sipankum_cache_' + a, JSON.stringify({ waktu: Date.now(), data: d })); } catch (e) {}
@@ -204,7 +211,12 @@ const API = (() => {
         const res = await kirimMentah('batch', { calls: paket.map(j => ({ action: j.a, payload: j.p })) }, true);
         const hasil = lemparBilaGalat(res, 'batch');
         if (!Array.isArray(hasil)) throw Object.assign(new Error('Batch tidak didukung server.'), { code: 'BATCH_TIDAK_DIDUKUNG' });
-        paket.forEach((j, i) => { try { j.ok(lemparBilaGalat(hasil[i] || {}, j.a)); } catch (e) { j.gagal(e); } });
+        paket.forEach((j, i) => { try {
+          if (!hasil[i]) throw Object.assign(
+            new Error('Jawaban batch server tidak lengkap untuk action ' + j.a + '.'),
+            { code: 'SERVER' });
+          j.ok(lemparBilaGalat(hasil[i], j.a));
+        } catch (e) { j.gagal(e); } });
       } catch (e) {
         // Cadangan server tanpa batch: ingat, lalu jalankan satu-satu sejajar.
         // Galat sesi/jaringan tidak diulang membabi buta.
@@ -217,7 +229,14 @@ const API = (() => {
   }
   function jaringanBaca(a, p, latar) {
     const k = kunci(a, p), ep = epoch;
-    if (inflight.has(k)) return inflight.get(k);
+    /* Promise in-flight dipakai bersama prefetch latar dan klik menu:
+       ia harus menolak dengan galat aslinya, bukan berubah null,
+       agar klik sesudah prefetch gagal tidak menerima data kosong.
+       Pemanggil latar saja yang menelan galatnya sendiri. */
+    if (inflight.has(k)) {
+      const bersama = inflight.get(k);
+      return latar ? bersama.catch(() => null) : bersama;
+    }
     const pr = antreBaca(a, p).then(d => {
       inflight.delete(k);
       if (ep !== epoch) return d; // hasil dari sebelum tulis: jangan simpan (basi berbahaya)
@@ -228,12 +247,17 @@ const API = (() => {
           { detail: { action: a, payload: p || {} } })); } catch (e) {}
       }
       return d;
-    }, e => { inflight.delete(k); if (latar) return null; throw e; });
+    }, e => { inflight.delete(k); throw e; });
+    pr.catch(() => {}); // latar tanpa pemanggil depan: bukan unhandled
     inflight.set(k, pr);
-    return pr;
+    return latar ? pr.catch(() => null) : pr;
   }
   function ambilBaca(a, p, o) {
     const e = cache.get(kunci(a, p));
+    if (e && e.d == null) { // sisa cache gagal versi lama: buang, ambil baru
+      cache.delete(kunci(a, p));
+      return jaringanBaca(a, p, false);
+    }
     const ttl = TTL_SEGAR[a] != null ? TTL_SEGAR[a] : (o.ttl == null ? SEGAR : o.ttl);
     if (e && !o.segar && !e.tulis) {
       if (e.basi || Date.now() - e.t >= ttl) {
@@ -300,7 +324,7 @@ const API = (() => {
     const f = () => (daftar || []).forEach(([a, p]) => {
       if (!BACA[a]) return;
       const k = kunci(a, p || {}), e = cache.get(k);
-      const perlu = !e || e.tulis || e.basi || Date.now() - e.t >= SEGAR;
+      const perlu = !e || e.d == null || e.tulis || e.basi || Date.now() - e.t >= SEGAR;
       if (perlu && !inflight.has(k)) jaringanBaca(a, p || {}, true);
     });
     if (segera) f();
