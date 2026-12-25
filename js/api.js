@@ -1,10 +1,10 @@
-/* API SIPANKUM Modern v2.3.4 — perbaikan janji prefetch/cache:
+/* API SIPANKUM Modern v2.3.5 — perbaikan janji prefetch/cache:
    galat prefetch latar tidak lagi berubah menjadi null pada promise
    bersama yang kemudian dipakai klik menu (penyebab menu Statistik
    Pengunjung ADMIN jatuh ke layar generik), jawaban null tidak
    di-cache/dipulihkan dari cache sesi, dan item batch yang hilang
    menjadi galat per action. Coba Lagi di app.js memakai opsi segar
-   untuk melewati cache. Sebelumnya panel Statistik Situs publik
+   untuk melewati cache. Sebelumnya panel Statistik Pengunjung publik
    (statistikSitus.data baca ter-cache SWR memori 30 detik, dimuat app.js
    saat idle sesudah render utama; tidak persisten di localStorage agar
    angka total tidak basi antar-kunjungan) + statistik pengunjung

@@ -1,5 +1,8 @@
-/* SIPANKUM Modern v2.3.4 — footer publik tiga kolom sejajar presisi:
-   merek/kontak, Tautan Resmi, Statistik Situs satu baris desktop
+/* SIPANKUM Modern v2.3.5 — footer publik tiga kolom sejajar presisi, panel
+   Statistik Pengunjung penuh tanpa ruang kosong (judul persis
+   "Statistik Pengunjung"; keterangan sejajar Total Pengunjung di
+   bawah judul, kisi angka 2x2 meregang mengisi tinggi kolom):
+   merek/kontak, Tautan Resmi, Statistik Pengunjung satu baris desktop
    (menumpuk rapi di tablet/HP; panel tetap tampil bila kolom Tautan
    Resmi disembunyikan/kosong maupun footer disembunyikan, tidak dobel;
    pratinjau Pengaturan Footer hanya penanda posisi, tanpa data
@@ -19,7 +22,7 @@
    terpenuhi. Sentuh HP dan keyboard tetap native (syncTouch dan
    smoothKeyboard mati), hash tetap milik router (anchors mati),
    area gulir dalam/modal/tabel tidak dihaluskan. Backend tetap
-   v1.8.1. Sebelumnya panel Statistik Situs di atas footer publik
+   v1.8.1. Sebelumnya panel Statistik Pengunjung di atas footer publik
    (digit kotak Total Pengunjung + Pengunjung Hari Ini/7 Hari Terakhir/
    Bulan Ini/Tahun Ini dari action publik statistikSitus.data backend
    v1.8.1, dimuat idle sesudah render, gagal tampil tanda — tanpa angka
@@ -80,7 +83,7 @@ const ikon = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg
 const S = { boot: null, pengguna: null, badge: {}, promptPasang: null };
 const set_ = (k, cadangan) => { const v = S.boot && S.boot.settings ? S.boot.settings[k] : ''; return (v == null || String(v).trim() === '') ? (cadangan || '') : String(v); };
 const aktifNilai = v => /^(1|ya|true|aktif|on)$/i.test(String(v == null ? '' : v).trim());
-/* Tema terang/gelap v2.3.4: pilihan pengguna disimpan di perangkat
+/* Tema terang/gelap v2.3.5: pilihan pengguna disimpan di perangkat
    (localStorage 'sipankum-tema'); bila belum pernah memilih, mengikuti
    preferensi sistem dan ikut berubah bila sistem berubah. Tema awal
    sudah diterapkan skrip kecil di index.html sebelum CSS dimuat,
@@ -107,7 +110,7 @@ function segarkanTombolTema() {
   });
   $$('img[data-logo-tema]').forEach(img => {
     img.src = './assets/' + (gelap
-      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.3.4';
+      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.3.5';
   });
 }
 function terapkanTema(tema, simpan) {
@@ -130,7 +133,7 @@ if (window.matchMedia) {
   else if (mqTema.addListener) mqTema.addListener(dengarTema);
 }
 
-/* Aksesibilitas v2.3.4: ukuran teks (normal/besar/sangat besar), kontras
+/* Aksesibilitas v2.3.5: ukuran teks (normal/besar/sangat besar), kontras
    tinggi, kurangi gerakan, garis bawah tautan, Baca Audio, atur ulang. Pilihan
    tersimpan di perangkat (localStorage 'sipankum-aksesibilitas') dan
    diterapkan sejak awal oleh skrip kecil di index.html sebelum CSS
@@ -139,7 +142,7 @@ if (window.matchMedia) {
    sesuai kebutuhannya; tidak mengklaim kepatuhan standar resmi. */
 const KUNCI_AKSES = 'sipankum-aksesibilitas';
 const AKSES_BAWAAN = { teks: 'normal', kontras: false, gerak: false, tautan: false, audio: false };
-/* Keadaan gulir halus Lenis v2.3.4 (kontroler lengkap sesudah
+/* Keadaan gulir halus Lenis v2.3.5 (kontroler lengkap sesudah
    perilakuGulir di bawah). Dideklarasikan di sini agar panggilan awal
    terapkanAksesibilitas aman: sebelum render publik pertama selesai
    (gulirHalusSiapRender false) Lenis tidak pernah dimuat. */
@@ -170,7 +173,7 @@ function terapkanAksesibilitas(a, simpan) {
      perubahan berlaku tepat saat panel ditutup). */
   segarkanGulirHalus();
 }
-/* Baca Audio v2.3.4 (menu Aksesibilitas): hanya bekerja sesudah pengguna
+/* Baca Audio v2.3.5 (menu Aksesibilitas): hanya bekerja sesudah pengguna
    mengaktifkan saklarnya (tersimpan di perangkat seperti pilihan
    aksesibilitas lain); tidak pernah membaca otomatis sebelum aktif.
    Teks yang ditunjuk kursor dibaca sesudah jeda 550 ms (batal bila
@@ -406,7 +409,7 @@ terapkanAksesibilitas(aksesTersimpan(), false);
 const gerakDikurangi = () => document.documentElement.dataset.kurangiGerak === '1'
   || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const perilakuGulir = () => gerakDikurangi() ? 'auto' : 'smooth';
-/* ---------- Gulir halus Lenis v2.3.4, hanya halaman publik ----------
+/* ---------- Gulir halus Lenis v2.3.5, hanya halaman publik ----------
    Lenis 1.3.32 (MIT © darkroom.engineering) di-self-host di
    js/vendor/lenis-1.3.32.min.js + LICENSE-lenis.txt, dimuat malas
    saat browser idle sesudah render publik pertama (tidak masuk
@@ -478,7 +481,7 @@ function muatLenisLaluHidupkan() {
        jangan unduh vendor; segarkan berikutnya mencoba lagi. */
     if (!syaratGulirHalus()) { lenisMemuat = false; return; }
     const s = document.createElement('script');
-    s.src = './js/vendor/lenis-' + VERSI_LENIS + '.min.js?v=2.3.4';
+    s.src = './js/vendor/lenis-' + VERSI_LENIS + '.min.js?v=2.3.5';
     s.async = true;
     s.onload = () => { lenisMemuat = false; buatGulirHalus(); };
     s.onerror = () => { lenisMemuat = false; lenisGagal = true; };
@@ -1649,7 +1652,7 @@ function penandaDari(huruf, logoUrl, varian) {
   const ikutTema = varian !== 'gelap' && varian !== 'terang';
   const gelap = varian === 'gelap' || (ikutTema && temaAktif() === 'gelap');
   const berkas = gelap ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg';
-  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.3.4" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
+  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.3.5" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
 }
 function penanda(varian) {
   return penandaDari(headerAktif().logo, set_('LOGO_URL'), varian);
@@ -1670,7 +1673,7 @@ function tombolPetugasHeader() {
     : 'Masuk sebagai petugas POSBAKUM';
   return `<a class="tombol-petugas-header${masuk ? ' sudah-masuk' : ''}" href="#${ruteTujuan}" aria-label="${esc(keterangan)}" title="${esc(keterangan)}">${ikon(masuk ? 'kisi' : 'kunci')}<span class="label-penuh">${label}</span><span class="label-ringkas" aria-hidden="true">${ringkas}</span></a>`;
 }
-/* Ikon footer rapat v2.3.4: judul kolom memakai ikon tautan, tiap
+/* Ikon footer rapat v2.3.5: judul kolom memakai ikon tautan, tiap
    tautan memakai chevron di kiri label (pengganti ikon tautan luar
    lama), kontak memakai ikon lokasi/telepon/surat sejajar teks. */
 const ikonKaki = (nama, kelas) =>
@@ -1686,9 +1689,9 @@ function tautanCepatFooterHtml(daftar) {
   }).join('');
 }
 /* Render footer dari objek pengaturan (publik maupun pratinjau admin,
-   persis sama). v2.3.4: baris utama footer tiga kolom satu baris di
+   persis sama). v2.3.5: baris utama footer tiga kolom satu baris di
    desktop — kiri merek/kontak, tengah Tautan Resmi, kanan panel
-   Statistik Situs (publik) / penanda posisinya (pratinjau) — dengan
+   Statistik Pengunjung (publik) / penanda posisinya (pratinjau) — dengan
    tepi atas judul/teks segaris dan tepi bawah sama tinggi. Bagian
    Layanan, Bantuan, dan Akses yang masih ditampilkan admin tetap
    tampil utuh sebagai baris tambahan ringkas di bawah baris utama,
@@ -1705,7 +1708,7 @@ function tautanCepatFooterHtml(daftar) {
 function kakiPublikDari(f, opsi) {
   f = f || FOOTER_BAWAAN; opsi = opsi || {};
   /* Footer disembunyikan admin: kolom/hak cipta hilang, tetapi panel
-     Statistik Situs publik tetap tampil sebagai penutup halaman
+     Statistik Pengunjung publik tetap tampil sebagai penutup halaman
      (satu-satunya panel, tidak dobel). Pratinjau tetap kosong agar
      admin melihat keadaan footer tersembunyi apa adanya. */
   if (f.tampil === false) return opsi.statistik ? panelStatistikSitusHtml(true) : '';
@@ -1762,7 +1765,7 @@ function kakiPublikDari(f, opsi) {
         : `<span class="kaki-tautan-tidak-valid" title="Tautan luar belum valid">${chevronKaki()}<span>${esc(String(t.label).trim())}</span></span>`;
     }).join('');
   /* Kolom Tautan Resmi adalah kolom tengah baris utama tiga kolom,
-     di antara merek/kontak dan panel Statistik Situs. */
+     di antara merek/kontak dan panel Statistik Pengunjung. */
   const kolomTautanResmi = luar.tampil !== false && luarHtml
     ? `<nav class="kaki-tautan-resmi" aria-label="Tautan resmi di kaki halaman">${judulKaki(luar.judul || FOOTER_BAWAAN.luar.judul)}
       ${luarHtml}</nav>` : '';
@@ -1791,8 +1794,8 @@ function kakiPublikDari(f, opsi) {
     ? panelStatistikSitusHtml(false, true)
     : opsi.pratinjau
       ? `<div class="statistik-pratinjau" role="note">
-          <p class="kaki-judul statistik-pratinjau-judul">${ikonKaki('grafik', 'kaki-ikon-judul')}<span>Statistik Situs</span></p>
-          <p>Panel Statistik Situs tampil pada posisi ini di halaman publik, sejajar satu baris dengan merek/kontak dan kolom Tautan Resmi. Angka pengunjung tidak dimuat dalam pratinjau.</p>
+          <p class="kaki-judul statistik-pratinjau-judul">${ikonKaki('grafik', 'kaki-ikon-judul')}<span>Statistik Pengunjung</span></p>
+          <p>Panel Statistik Pengunjung tampil pada posisi ini di halaman publik, sejajar satu baris dengan merek/kontak dan kolom Tautan Resmi. Angka pengunjung tidak dimuat dalam pratinjau.</p>
         </div>`
       : '';
   const utama = [merekHtml, kolomTautanResmi, panelAtauPenanda].filter(Boolean);
@@ -1807,8 +1810,8 @@ function kakiPublikDari(f, opsi) {
   return `<footer class="kaki-publik">${barisUtama}${barisTambahan}${barisBawah}</footer>`;
 }
 function kakiPublik() { return kakiPublikDari(footerAktif(), { statistik: true }); }
-/* Panel Statistik Situs v2.3.4: kolom kanan baris utama footer
-   tiga kolom (merek/kontak, Tautan Resmi, Statistik Situs), pada
+/* Panel Statistik Pengunjung v2.3.5: kolom kanan baris utama footer
+   tiga kolom (merek/kontak, Tautan Resmi, Statistik Pengunjung), pada
    semua halaman publik (kerangkaPublik). Bila kolom Tautan Resmi
    disembunyikan/kosong panel tetap rapi di baris utama; bila footer
    disembunyikan panel menjadi penutup halaman; keduanya satu panel,
@@ -1865,7 +1868,7 @@ function isiPanelStatistikSitus(d, keadaan, diFooter) {
     ['Tahun Ini', nilai(['tahunIni', 'totalTahunIni'])]];
   return `<div class="${diFooter ? '' : 'wrap '}statistik-situs-in">
     <div class="statistik-situs-kepala">
-      <h2 id="judul-statistik-situs" class="kaki-judul statistik-situs-judul">${ikonKaki('grafik', 'kaki-ikon-judul')}<span>Statistik Situs</span></h2>
+      <h2 id="judul-statistik-situs" class="kaki-judul statistik-situs-judul">${ikonKaki('grafik', 'kaki-ikon-judul')}<span>Statistik Pengunjung</span></h2>
       <p class="statistik-situs-ket" data-statistik-ket>${esc(ket)}</p>
       <div class="statistik-situs-total">
         <span class="statistik-situs-label">Total Pengunjung</span>
@@ -2236,8 +2239,8 @@ async function layarBeranda(seq) {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.3.4">
-        <img src="./assets/hero-posbakum.webp?v=2.3.4" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.3.5">
+        <img src="./assets/hero-posbakum.webp?v=2.3.5" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -2989,7 +2992,7 @@ async function layarLainnya(seq) {
 }
 
 /* ---------- Ruang staf ---------- */
-/* v2.3.4 shell Ruang Petugas: kepala sidebar seperti header depan
+/* v2.3.5 shell Ruang Petugas: kepala sidebar seperti header depan
    (logo + SI-PANKUM satu baris nowrap + subjudul ringkas + versi kecil
    di bawahnya, tanpa badge samping dan tanpa baris lembaga), sidebar
    272px desktop, 240px tablet, drawer HP; menu flex:1 overflow-y auto,
@@ -3039,7 +3042,7 @@ function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
       <div class="sisi-kop">${penanda('gelap')}<div class="sisi-kop-teks">
         <div class="nama">${esc(set_('NAMA_APLIKASI','SI-PANKUM'))}</div>
         <div class="unit">Ruang Petugas POSBAKUM</div>
-        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.3.4')}</div></div></div>
+        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.3.5')}</div></div></div>
       <nav class="sisi-nav" aria-label="Menu petugas">${menuHtml}</nav>
       <div class="sisi-bawah">
         <a class="profil-petugas${aktif==='akun'?' aktif':''}" href="#staf-akun" aria-label="Akun Saya: ${esc(nama)}" title="Akun Saya">
@@ -4373,10 +4376,10 @@ async function stafStatistik(seq) {
   };
 }
 
-/* Statistik Pengunjung v2.3.4 khusus ADMIN: action
+/* Statistik Pengunjung v2.3.5 khusus ADMIN: action
    statistikPengunjung.data. Field kanonis backend dibaca lebih dulu
    (hariIni/tujuhHari/tigaPuluhHari/bulanIni/tahunIni/total, sama
-   persis dengan panel Statistik Situs publik agar angkanya konsisten;
+   persis dengan panel Statistik Pengunjung publik agar angkanya konsisten;
    nama alternatif lama hanya cadangan). Backend lama v1.8.0 belum
    mengirim bulanIni/tahunIni/total/mulaiDicatat: data yang ada
    (hari ini/7/30 hari/grafik/halaman/perangkat) tetap tampil dan
@@ -4498,7 +4501,7 @@ async function stafStatistikPengunjung(seq) {
   const total7 = angkaStatistikPengunjung(d, ['tujuhHari', 'total7Hari', 'totalTujuhHari', 'kunjungan7Hari']);
   const total30 = angkaStatistikPengunjung(d, ['tigaPuluhHari', 'total30Hari', 'totalTigaPuluhHari', 'kunjungan30Hari']);
   /* Bulan/Tahun/Total v1.8.1 melengkapi hari ini + 7 hari yang sudah ada;
-     kelimanya dari agregat backend yang sama dengan panel Statistik Situs
+     kelimanya dari agregat backend yang sama dengan panel Statistik Pengunjung
      publik. Backend lama yang belum mengirim field baru tampil — jujur,
      bukan 0 karangan. */
   const bulanIni = angkaStatistikOpsional(d, ['bulanIni', 'totalBulanIni', 'kunjunganBulanIni']);
@@ -4517,7 +4520,7 @@ async function stafStatistikPengunjung(seq) {
         Bulan Ini, Tahun Ini, dan Total Pengunjung memerlukan backend
         <b>v1.8.1 atau lebih baru</b>; sesudah backend diperbarui dan Web App
         di-deploy ulang, angka itu tampil di sini dan sama dengan panel
-        Statistik Situs di halaman publik.
+        Statistik Pengunjung di halaman publik.
       </div>` : '';
   const harian = harianStatistikPengunjung(d);
   const maksHarian = Math.max(1, ...harian.map(h => h.jumlah));
@@ -4552,8 +4555,8 @@ async function stafStatistikPengunjung(seq) {
         <div class="kartu sorot" data-baca-teks="1"><div class="label">Total Pengunjung</div><div class="nilai">${tampilOpsional(totalPengunjung)}</div><div class="ket">${totalPengunjung == null ? 'Perlu backend v1.8.1' : 'Seluruh kunjungan tercatat'}</div></div>
       </div>
       <p class="catatan" style="margin-top:12px" data-mulai-dicatat>${esc(keteranganMulaiDicatat(d.mulaiDicatat))} ${backendLama
-        ? 'Angka Kunjungan hari ini dan 7 hari terakhir sama dengan panel Statistik Situs di halaman publik; Bulan Ini, Tahun Ini, dan Total Pengunjung menyusul sesudah backend v1.8.1 atau lebih baru aktif.'
-        : 'Angka Kunjungan hari ini, 7 hari terakhir, Bulan Ini, Tahun Ini, dan Total Pengunjung sama dengan panel Statistik Situs di halaman publik.'}</p>
+        ? 'Angka Kunjungan hari ini dan 7 hari terakhir sama dengan panel Statistik Pengunjung di halaman publik; Bulan Ini, Tahun Ini, dan Total Pengunjung menyusul sesudah backend v1.8.1 atau lebih baru aktif.'
+        : 'Angka Kunjungan hari ini, 7 hari terakhir, Bulan Ini, Tahun Ini, dan Total Pengunjung sama dengan panel Statistik Pengunjung di halaman publik.'}</p>
       ${kosong ? `<div style="margin-top:16px">${kosongKotak('Belum ada kunjungan tercatat',
         'Pencatatan mulai berjalan sesudah frontend dan backend pendukung statistik pengunjung sama-sama aktif. Kunjungan halaman publik berikutnya akan tampil di sini.')}</div>` : ''}
       <section class="kartu panel" style="margin-top:16px">
@@ -5229,7 +5232,7 @@ async function stafPengaturanFooter(seq) {
     const html = kakiPublikDari(bacaFormFooter(), { pratinjau: true });
     $('#pratinjau-footer').innerHTML = html
       ? `<div class="pratinjau-footer">${html}</div>`
-      : '<p class="catatan">Footer disembunyikan, jadi kolom dan hak cipta footer publik tidak tampil. Panel Statistik Situs tetap tampil sebagai penutup halaman publik.</p>';
+      : '<p class="catatan">Footer disembunyikan, jadi kolom dan hak cipta footer publik tidak tampil. Panel Statistik Pengunjung tetap tampil sebagai penutup halaman publik.</p>';
   };
   gambarBarisCepat('layanan', daftarLayanan);
   gambarBarisCepat('bantuan', daftarBantuan);
@@ -5423,7 +5426,7 @@ function stafAkun(seq) {
 }
 
 
-/* Pencatatan kunjungan v2.3.4 (kontrak backend Bima): action publik
+/* Pencatatan kunjungan v2.3.5 (kontrak backend Bima): action publik
    kunjungan.catat dengan payload persis {halaman, perangkat, sesi}.
    Sesi acak anonim di sessionStorage; sekali per halaman publik per
    sesi; perangkat dari lebar layar (HP <=767px, Tablet 768-1024px,
