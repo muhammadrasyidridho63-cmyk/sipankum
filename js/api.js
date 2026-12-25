@@ -1,6 +1,10 @@
-/* API SIPANKUM Modern v2.3.0 — statistik pengunjung (kunjungan.catat
-   tulis ringan tanpa membatalkan cache; statistikPengunjung.data baca
-   ter-cache SWR khusus ADMIN). Sebelumnya GAS Scale Turbo 2 sisi klien (§4.1–4.4 skill).
+/* API SIPANKUM Modern v2.3.1 — panel Statistik Situs publik
+   (statistikSitus.data baca ter-cache SWR memori 30 detik, dimuat app.js
+   saat idle sesudah render utama; tidak persisten di localStorage agar
+   angka total tidak basi antar-kunjungan) + statistik pengunjung
+   (kunjungan.catat tulis ringan tanpa membatalkan cache;
+   statistikPengunjung.data baca ter-cache SWR khusus ADMIN, kini juga
+   memuat bulanIni/tahunIni/total/mulaiDicatat dari backend v1.8.1). Sebelumnya GAS Scale Turbo 2 sisi klien (§4.1–4.4 skill).
    - POST text/plain {action, token, payload}: simple request, tanpa preflight CORS GAS.
    - Cache SWR memori 30 detik untuk aksi baca: menu yang pernah dibuka dirender
      seketika dengan 0 panggilan yang ditunggu; data basi disegarkan di latar dan
@@ -30,7 +34,7 @@ const API = (() => {
   const BACA = {};
   ('publik.boot publik.konten publik.templateList janji.slot auth.boot dash.data janji.list ' +
    'jadwal.list template.listStaf konten.listStaf profil.listStaf pengaturan.get pengguna.list ' +
-   'statistik.data statistikPengunjung.data notif.list notif.matriks notif.status crm.list crm.interaksiList audit.list footer.get')
+   'statistik.data statistikPengunjung.data statistikSitus.data notif.list notif.matriks notif.status crm.list crm.interaksiList audit.list footer.get')
     .split(' ').forEach(a => { BACA[a] = 1; });
   // Baca sensitif: langsung ke server, tidak di-cache, tidak digabung batch.
   const BACA_SENSITIF = { 'janji.status': 1, 'janji.detail': 1, 'laporan.janjiCsv': 1 };

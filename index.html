@@ -19,19 +19,20 @@ try{var a=JSON.parse(localStorage.getItem('sipankum-aksesibilitas')||'{}')||{};
 d.dataset.ukuranTeks=(a.teks==='besar'||a.teks==='sangat-besar')?a.teks:'normal';
 if(a.kontras)d.dataset.kontrasTinggi='1';
 if(a.gerak)d.dataset.kurangiGerak='1';
-if(a.tautan)d.dataset.garisTautan='1';}catch(e){d.dataset.ukuranTeks='normal'}})();</script>
-<link rel="preload" as="image" href="./assets/hero-posbakum.webp?v=2.3.0" media="(min-width: 901px)" fetchpriority="high">
-<link rel="preload" as="image" href="./assets/hero-posbakum-mobile.webp?v=2.3.0" media="(max-width: 900px)" fetchpriority="high">
+if(a.tautan)d.dataset.garisTautan='1';
+if(a.audio)d.dataset.bacaAudio='1';}catch(e){d.dataset.ukuranTeks='normal'}})();</script>
+<link rel="preload" as="image" href="./assets/hero-posbakum.webp?v=2.3.1" media="(min-width: 901px)" fetchpriority="high">
+<link rel="preload" as="image" href="./assets/hero-posbakum-mobile.webp?v=2.3.1" media="(max-width: 900px)" fetchpriority="high">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="icon" href="./favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
-<link rel="stylesheet" href="./css/app.css?v=2.3.0">
-<script defer src="./js/config.js?v=2.3.0"></script>
-<script defer src="./js/api.js?v=2.3.0"></script>
-<script defer src="./js/app.js?v=2.3.0"></script>
+<link rel="stylesheet" href="./css/app.css?v=2.3.1">
+<script defer src="./js/config.js?v=2.3.1"></script>
+<script defer src="./js/api.js?v=2.3.1"></script>
+<script defer src="./js/app.js?v=2.3.1"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -63,7 +64,7 @@ if(a.tautan)d.dataset.garisTautan='1';}catch(e){d.dataset.ukuranTeks='normal'}})
 <symbol id="i-tautan" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 5.9"/><path d="M14 10a5 5 0 0 0-7.1 0L4.5 12.4a5 5 0 0 0 7.1 7.1L13 18.1"/></symbol>
 <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 <symbol id="i-luar" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
-<symbol id="i-aksesibilitas" viewBox="0 0 24 24"><circle cx="12" cy="4.6" r="2.1"/><path d="M4.5 9.2c2.5.7 5 1 7.5 1s5-.3 7.5-1M12 10.2v4.3M12 14.5 9.2 20M12 14.5l2.8 5.5"/></symbol></defs></svg>
+<symbol id="i-aksesibilitas" viewBox="0 0 24 24"><circle cx="12" cy="4.6" r="2.1"/><path d="M4.5 9.2c2.5.7 5 1 7.5 1s5-.3 7.5-1M12 10.2v4.3M12 14.5 9.2 20M12 14.5l2.8 5.5"/></symbol><symbol id="i-berhenti" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol></defs></svg>
 <div id="app"><div class="memuat"><div class="spin"></div>Memuat…</div></div>
 <div id="lapis-modal"></div>
 <div id="lapis-toast" role="status" aria-live="polite"></div>

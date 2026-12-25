@@ -1,6 +1,9 @@
-/* SIPANKUM Modern v2.3.0 — card langkah formulir janji seragam,
+/* SIPANKUM Modern v2.3.1 — panel Statistik Situs hijau-emas di atas
+   footer publik (digit kotak Total Pengunjung) + Baca Audio menu
+   Aksesibilitas (sorotan teks dibaca, tombol Berhenti Membaca melayang);
+   blok v2.3.1 di akhir berkas. Sebelumnya card langkah formulir janji seragam,
    aksesibilitas (ukuran teks/kontras/gerak/garis tautan), statistik
-   pengunjung; blok v2.3.0 di akhir berkas. Sebelumnya halaman Layanan tanpa card pertemuan tambahan
+   pengunjung; blok v2.3.1 di akhir berkas. Sebelumnya halaman Layanan tanpa card pertemuan tambahan
    (gaya card terhapus dibersihkan; tiga card layanan tetap sejajar);
    sebelumnya footer publik rapat ala referensi PTUN
    (blok akhir berkas: judul berikon tautan + garis tipis, tautan
@@ -1645,7 +1648,7 @@ body[data-rute="beranda"] .strip-layanan.strip-jumlah-4{grid-template-columns:re
    tinggi yang sama. Tombol utama Buat janji tetap hijau agar aksi utama
    mudah dikenali; Status Janji tetap tombol sekunder di sampingnya. */
 .strip-layanan,.layanan-tiga{align-items:stretch}
-/* v2.3.0: latar/border/bayangan krem HANYA tema terang (scope
+/* v2.3.1: latar/border/bayangan krem HANYA tema terang (scope
    html:not gelap), agar aturan gelap di bawah tidak lagi kalah
    perang !important (card WA/Dokumen krem dengan
    teks putih pada tema gelap). Nilai terang persis sama seperti
@@ -1823,7 +1826,7 @@ html:not([data-tema="gelap"]) .kartu-layanan.kartu-belum .ikon-lengkung{
 .hero-posbakum .pengantar{max-width:min(52ch,100%);overflow-wrap:break-word}
 @media(max-width:560px){.hero-posbakum h1{font-size:clamp(32px,10vw,40px);line-height:1.08}.hero-posbakum .pengantar{font-size:16px;line-height:1.58}}
 
-/* v2.3.0 Turbo: bilah progres klik menu — umpan balik seketika selagi
+/* v2.3.1 Turbo: bilah progres klik menu — umpan balik seketika selagi
    data menu baru diambil; hilang begitu render selesai. */
 body[data-memuat="1"]::after{content:"";position:fixed;inset:0 auto auto 0;height:3px;width:40%;
   background:linear-gradient(90deg,var(--utama,#0b3d2a),#c9a227);z-index:9999;pointer-events:none;
@@ -1831,13 +1834,13 @@ body[data-memuat="1"]::after{content:"";position:fixed;inset:0 auto auto 0;heigh
 @keyframes bilah-memuat{from{transform:translateX(-60%)}to{transform:translateX(220%)}}
 @media (prefers-reduced-motion:reduce){body[data-memuat="1"]::after{animation:none;width:100%}}
 
-/* v2.3.0 logo SI-PANKUM: simbol transparan tanpa kotak huruf S;
+/* v2.3.1 logo SI-PANKUM: simbol transparan tanpa kotak huruf S;
    wadah lama (header/footer/login/bilah/pratinjau) menentukan ukuran. */
 .penanda.penanda-logo{border:0;background:transparent;box-shadow:none;overflow:visible}
 .penanda.penanda-logo img{width:100%;height:100%;object-fit:contain;background:transparent}
 .merek .penanda.penanda-logo,.pratinjau-header .penanda.penanda-logo{background:transparent}
 
-/* ================= tema terang/gelap v2.3.0 =================
+/* ================= tema terang/gelap v2.3.1 =================
    Tombol tema di kanan atas header, dekat Masuk Petugas. Tema terang
    persis tampilan hijau-emas sebelumnya; tema gelap memakai latar
    hijau sangat tua, card gelap, teks terang, aksen emas. Pilihan
@@ -1873,7 +1876,7 @@ body[data-memuat="1"]::after{content:"";position:fixed;inset:0 auto auto 0;heigh
   body,.kop,.kartu,.modal,.nav-bawah,.dash-kepala,
   .field input,.field select,.field textarea,.kotak-cari input{
     transition:background-color .25s ease,color .25s ease,border-color .25s ease}
-  /* v2.3.0: transisi card digabung agar hover (transform/bayangan)
+  /* v2.3.1: transisi card digabung agar hover (transform/bayangan)
      tidak hilang tertimpa transisi ganti tema. */
   .sel-strip,.kartu-layanan{
     transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease,background-color .25s ease,color .25s ease}
@@ -2081,7 +2084,7 @@ html[data-tema="gelap"] .sisi{background:linear-gradient(180deg,#052015,#03170f)
 /* Footer tetap hijau tua, diperdalam pada tema gelap */
 html[data-tema="gelap"] .kaki-publik{background:linear-gradient(180deg,#052015,#03170f)}
 
-/* ================= perbaikan v2.3.0 (audit Laras) =================
+/* ================= perbaikan v2.3.1 (audit Laras) =================
    1) Card layanan satu set di kedua tema: latar krem terang hanya
       untuk tema terang; tema gelap selalu card hijau tua dengan teks
       terang terbaca (beranda 4 card, Layanan 3 card, aktif maupun
@@ -2182,7 +2185,7 @@ html[data-tema="gelap"] .tombol-tema{
   html[data-tema="gelap"] .kartu-layanan:hover{transform:none}
 }
 
-/* ================= tipografi footer v2.3.0 (penilaian Laras) =================
+/* ================= tipografi footer v2.3.1 (penilaian Laras) =================
    Font sistem dipertahankan tanpa unduhan baru: brand SI-PANKUM saja
    memakai serif, semua teks footer lain sans sistem. Perbaikan pada
    skala/ritme: hierarki ukuran-jarak jelas, baseline brand sejajar
@@ -2286,7 +2289,7 @@ html[data-tema="gelap"] .tombol-tema{
   body[data-rute="janji"] .kaki-publik{padding-bottom:0}
 }
 
-/* ================= dashboard Ruang Petugas v2.3.0 (Laras) =================
+/* ================= dashboard Ruang Petugas v2.3.1 (Laras) =================
    Shell sidebar+topbar semua rute staf. Sidebar 264px desktop, 224px
    tablet, drawer HP. Token hijau-emas yang ada; tema gelap memakai
    token gelap yang ada. Panel radius 20px, bayangan lembut, target
@@ -2480,7 +2483,7 @@ html[data-tema="gelap"] .kal-sel.hari-ini{background:#143d27;color:#8fe6b8}
   a.kpi-kartu{transition:border-color .2s ease,box-shadow .2s ease}
 }
 
-/* ================= sidebar Ruang Petugas rapi v2.3.0 =================
+/* ================= sidebar Ruang Petugas rapi v2.3.1 =================
    Kepala sidebar seperti header depan: logo simbol + SI-PANKUM satu
    baris utuh (nowrap, tidak pecah kata) + subjudul ringkas
    "Ruang Petugas POSBAKUM" + versi kecil di bawahnya. Badge versi
@@ -2554,7 +2557,7 @@ html[data-tema="gelap"] .sisi-versi{color:#9db8a8}
   .sisi-kop .unit{font-size:11.5px}
 }
 
-/* ================= footer rapat v2.3.0 (spesifikasi Laras) =================
+/* ================= footer rapat v2.3.1 (spesifikasi Laras) =================
    Ala referensi footer PTUN yang rapat: spasi vertikal dipadatkan
    berirama tanpa sesak. Judul semua kolom berikon tautan + garis
    bawah tipis, tautan berikon chevron di kiri (pengganti ikon tautan
@@ -2632,7 +2635,7 @@ html[data-tema="gelap"] .kaki-judul{border-bottom-color:rgba(227,179,65,.45)}
   .kaki-petugas:hover .kaki-ikon-chevron{transform:translateX(2px)}
 }
 
-/* ================= v2.3.0: card langkah janji + aksesibilitas +
+/* ================= v2.3.1: card langkah janji + aksesibilitas +
    statistik pengunjung (blok akhir agar menang cascade) ================= */
 
 /* --- A. Langkah 1/2/3 formulir janji: judul + isi di dalam card yang
@@ -2821,3 +2824,96 @@ h1:focus,h2:focus,main:focus{outline:none;box-shadow:none}
   .tombol-akses .label-penuh{display:inline}
   .tombol-akses .label-ringkas{display:none}
 }
+
+/* ================= v2.3.1: Statistik Situs + Baca Audio =================
+   Panel strip hijau tua + emas tepat di atas footer publik, sama di
+   tema terang/gelap seperti footer; kolom tautan/kontak footer tidak
+   berubah. Blok akhir berkas agar menang cascade. */
+.statistik-situs{background:linear-gradient(180deg,#0a3524,var(--kop));
+  color:#e6f0e8;border-top:2px solid var(--emas)}
+html[data-tema="gelap"] .statistik-situs{
+  background:linear-gradient(180deg,#052015,#03170f)}
+.statistik-situs + .kaki-publik{border-top:1px solid rgba(227,179,65,.28)}
+.statistik-situs-in{display:grid;align-items:center;
+  grid-template-columns:minmax(300px,380px) minmax(0,1fr);
+  gap:28px 44px;padding-top:34px;padding-bottom:34px}
+.statistik-situs-judul{border-bottom:0;margin:0 0 6px;padding-bottom:0;
+  font-size:calc(15px * var(--skala-teks));color:#fff}
+.statistik-situs-ket{color:#c3d2c8;max-width:44ch;
+  font-size:calc(13.5px * var(--skala-teks));line-height:1.55}
+.statistik-situs-label{display:block;margin-top:16px;
+  font-size:calc(13px * var(--skala-teks));font-weight:800;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--emas-terang)}
+.digit-total-wrap{margin:0}
+.digit-total{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.digit-kotak{display:grid;place-items:center;width:38px;height:50px;
+  border:1.5px solid rgba(227,179,65,.75);border-radius:10px;
+  background:linear-gradient(180deg,#0d4530,#06231a);
+  color:var(--emas-terang);font-weight:800;
+  font-size:calc(27px * var(--skala-teks));line-height:1;
+  font-variant-numeric:tabular-nums;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 10px rgba(0,0,0,.22)}
+.statistik-situs-kisi{display:grid;margin:0;gap:14px;
+  grid-template-columns:repeat(4,minmax(0,1fr))}
+.statistik-situs-kisi>div{min-width:0;padding:16px 14px;border-radius:16px;
+  border:1px solid rgba(227,179,65,.35);background:rgba(255,255,255,.045)}
+.statistik-situs-kisi dt{color:#cfe0d3;font-weight:800;line-height:1.4;
+  font-size:calc(12.5px * var(--skala-teks));letter-spacing:.08em;
+  text-transform:uppercase;overflow-wrap:anywhere}
+.statistik-situs-kisi dd{margin:6px 0 0;color:#fff;font-weight:800;
+  font-size:calc(30px * var(--skala-teks));line-height:1.1;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media (max-width:1020px){
+  .statistik-situs-in{grid-template-columns:minmax(0,1fr);gap:22px}
+}
+@media (max-width:640px){
+  .statistik-situs-in{padding-top:28px;padding-bottom:26px}
+  .statistik-situs-kisi{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .statistik-situs-kisi dd{font-size:calc(26px * var(--skala-teks))}
+  .digit-kotak{width:32px;height:44px;
+    font-size:calc(23px * var(--skala-teks))}
+  /* Footer disembunyikan admin: panel jadi penutup, beri ruang nav ponsel. */
+  .statistik-situs-terakhir{padding-bottom:104px}
+  body[data-rute="janji"] .statistik-situs-terakhir{padding-bottom:0}
+}
+@media (max-width:380px){
+  .digit-total{gap:4px}
+  .digit-kotak{width:28px;height:40px;border-radius:8px;
+    font-size:calc(20px * var(--skala-teks))}
+}
+html[data-kontras-tinggi="1"] .statistik-situs-ket{color:#e6f0e8}
+html[data-kontras-tinggi="1"] .statistik-situs-kisi>div{
+  border:2px solid rgba(255,217,122,.8)}
+html[data-kontras-tinggi="1"] .statistik-situs-kisi dt{color:#ffffff}
+html[data-kontras-tinggi="1"] .digit-kotak{border:2.5px solid #ffd97a;
+  background:#000000;color:#ffd97a}
+
+/* KPI Statistik Pengunjung ADMIN kini enam kartu (tambah Bulan Ini,
+   Tahun Ini, Total Pengunjung): desktop 3x2, HP 2 kolom. */
+@media (max-width:640px){
+  .kpi-pengunjung{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi-pengunjung .kartu{padding:16px 14px}
+}
+
+/* --- Baca Audio --- */
+.sedang-dibaca{outline:3px solid var(--emas);outline-offset:3px;
+  background-color:rgba(227,179,65,.28)!important;border-radius:6px}
+html[data-kontras-tinggi="1"] .sedang-dibaca{outline-width:4px;
+  background-color:rgba(255,217,122,.45)!important}
+.tombol-berhenti-baca{position:fixed;right:20px;bottom:24px;z-index:140;
+  display:inline-flex;align-items:center;gap:9px;min-height:54px;
+  padding:13px 20px;border:2px solid var(--emas);border-radius:999px;
+  background:var(--kop);color:#fff;font-weight:800;
+  font-size:calc(16px * var(--skala-teks));line-height:1.2;
+  box-shadow:0 12px 30px rgba(4,31,22,.35)}
+.tombol-berhenti-baca .ic{width:18px;height:18px;flex:none;
+  fill:var(--emas-terang);stroke:none}
+.tombol-berhenti-baca:focus-visible{outline-color:var(--emas)}
+@media (max-width:640px){
+  /* Di atas nav ponsel agar mudah ditemukan dan tidak tertutup. */
+  .tombol-berhenti-baca{right:14px;bottom:104px}
+}
+#akses-suara-ket{margin:2px 0 0}
+#akses-berhenti{justify-self:start}
+#akses-berhenti .ic{width:16px;height:16px;fill:currentColor;stroke:none}
+#akses-berhenti[disabled]{opacity:.55;cursor:not-allowed}
