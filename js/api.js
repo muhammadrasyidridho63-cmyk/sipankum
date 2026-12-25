@@ -1,4 +1,7 @@
-/* API SIPANKUM Modern v2.3.5 — perbaikan janji prefetch/cache:
+/* API SIPANKUM Modern v2.3.6 — publik.konsultasiKlik kini dapat membawa
+   payload {perangkatId} UUID acak persisten dari app.js (tetap tulis
+   ringan, tidak membatalkan cache); kontrak lain tidak berubah.
+   Sebelumnya perbaikan janji prefetch/cache:
    galat prefetch latar tidak lagi berubah menjadi null pada promise
    bersama yang kemudian dipakai klik menu (penyebab menu Statistik
    Pengunjung ADMIN jatuh ke layar generik), jawaban null tidak
@@ -15,7 +18,8 @@
    - Cache SWR memori 30 detik untuk aksi baca: menu yang pernah dibuka dirender
      seketika dengan 0 panggilan yang ditunggu; data basi disegarkan di latar dan
      disiarkan lewat event 'sipankum:data-segar' bila berubah (segarkan diam).
-   - localStorage HANYA data publik aman (publik.boot/konten/templateList).
+   - localStorage HANYA data publik aman (publik.boot/konten/templateList)
+     + perangkatId konsultasi WA acak anonim dari app.js (bukan data staf).
      Data staf hanya memori + sessionStorage PER PENGGUNA (F5 tampil seketika,
      lalu revalidasi diam); dibersihkan saat logout/ganti pengguna/sesi habis.
      Status janji, detail pemohon, dan CSV tidak di-cache sama sekali.

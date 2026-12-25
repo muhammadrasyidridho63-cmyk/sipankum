@@ -1,4 +1,17 @@
-/* SIPANKUM Modern v2.3.5 — footer publik tiga kolom sejajar presisi, panel
+/* SIPANKUM Modern v2.3.6 — Statistik & Laporan enam kartu KPI: Total
+   permohonan janji, Orang unik janji (satu nomor WhatsApp dihitung
+   satu, nomor tidak ditampilkan), Klik konsultasi WhatsApp, Perangkat
+   unik konsultasi WA (satu perangkat dihitung satu, bukan orang unik
+   mutlak; mulai dicatat sejak fitur aktif, tanggal backend
+   v1.8.3 konsultasiUnikMulaiDicatat ditampilkan bila ada), Contoh
+   dokumen terunduh, Rata-rata konfirmasi + panel per status/cara/
+   kategori tetap. Backend lama tanpa janjiOrangUnik/
+   konsultasiPerangkatUnik tampil tanda — + catatan perlu backend
+   v1.8.3/terbaru, bukan angka karangan/error generik. Klik konsultasi
+   WA mengirim perangkatId UUID acak persisten localStorage (bukan
+   sidik jari; tanpa localStorage klik tetap tercatat tanpa ID, tautan
+   WA tidak dihalangi). Statistik Pengunjung publik dan RBAC tidak
+   berubah. Sebelumnya footer publik tiga kolom sejajar presisi, panel
    Statistik Pengunjung penuh tanpa ruang kosong (judul persis
    "Statistik Pengunjung"; keterangan sejajar Total Pengunjung di
    bawah judul, kisi angka 2x2 meregang mengisi tinggi kolom):
@@ -83,7 +96,7 @@ const ikon = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg
 const S = { boot: null, pengguna: null, badge: {}, promptPasang: null };
 const set_ = (k, cadangan) => { const v = S.boot && S.boot.settings ? S.boot.settings[k] : ''; return (v == null || String(v).trim() === '') ? (cadangan || '') : String(v); };
 const aktifNilai = v => /^(1|ya|true|aktif|on)$/i.test(String(v == null ? '' : v).trim());
-/* Tema terang/gelap v2.3.5: pilihan pengguna disimpan di perangkat
+/* Tema terang/gelap v2.3.6: pilihan pengguna disimpan di perangkat
    (localStorage 'sipankum-tema'); bila belum pernah memilih, mengikuti
    preferensi sistem dan ikut berubah bila sistem berubah. Tema awal
    sudah diterapkan skrip kecil di index.html sebelum CSS dimuat,
@@ -110,7 +123,7 @@ function segarkanTombolTema() {
   });
   $$('img[data-logo-tema]').forEach(img => {
     img.src = './assets/' + (gelap
-      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.3.5';
+      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.3.6';
   });
 }
 function terapkanTema(tema, simpan) {
@@ -133,7 +146,7 @@ if (window.matchMedia) {
   else if (mqTema.addListener) mqTema.addListener(dengarTema);
 }
 
-/* Aksesibilitas v2.3.5: ukuran teks (normal/besar/sangat besar), kontras
+/* Aksesibilitas v2.3.6: ukuran teks (normal/besar/sangat besar), kontras
    tinggi, kurangi gerakan, garis bawah tautan, Baca Audio, atur ulang. Pilihan
    tersimpan di perangkat (localStorage 'sipankum-aksesibilitas') dan
    diterapkan sejak awal oleh skrip kecil di index.html sebelum CSS
@@ -142,7 +155,7 @@ if (window.matchMedia) {
    sesuai kebutuhannya; tidak mengklaim kepatuhan standar resmi. */
 const KUNCI_AKSES = 'sipankum-aksesibilitas';
 const AKSES_BAWAAN = { teks: 'normal', kontras: false, gerak: false, tautan: false, audio: false };
-/* Keadaan gulir halus Lenis v2.3.5 (kontroler lengkap sesudah
+/* Keadaan gulir halus Lenis v2.3.6 (kontroler lengkap sesudah
    perilakuGulir di bawah). Dideklarasikan di sini agar panggilan awal
    terapkanAksesibilitas aman: sebelum render publik pertama selesai
    (gulirHalusSiapRender false) Lenis tidak pernah dimuat. */
@@ -173,7 +186,7 @@ function terapkanAksesibilitas(a, simpan) {
      perubahan berlaku tepat saat panel ditutup). */
   segarkanGulirHalus();
 }
-/* Baca Audio v2.3.5 (menu Aksesibilitas): hanya bekerja sesudah pengguna
+/* Baca Audio v2.3.6 (menu Aksesibilitas): hanya bekerja sesudah pengguna
    mengaktifkan saklarnya (tersimpan di perangkat seperti pilihan
    aksesibilitas lain); tidak pernah membaca otomatis sebelum aktif.
    Teks yang ditunjuk kursor dibaca sesudah jeda 550 ms (batal bila
@@ -409,7 +422,7 @@ terapkanAksesibilitas(aksesTersimpan(), false);
 const gerakDikurangi = () => document.documentElement.dataset.kurangiGerak === '1'
   || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const perilakuGulir = () => gerakDikurangi() ? 'auto' : 'smooth';
-/* ---------- Gulir halus Lenis v2.3.5, hanya halaman publik ----------
+/* ---------- Gulir halus Lenis v2.3.6, hanya halaman publik ----------
    Lenis 1.3.32 (MIT © darkroom.engineering) di-self-host di
    js/vendor/lenis-1.3.32.min.js + LICENSE-lenis.txt, dimuat malas
    saat browser idle sesudah render publik pertama (tidak masuk
@@ -481,7 +494,7 @@ function muatLenisLaluHidupkan() {
        jangan unduh vendor; segarkan berikutnya mencoba lagi. */
     if (!syaratGulirHalus()) { lenisMemuat = false; return; }
     const s = document.createElement('script');
-    s.src = './js/vendor/lenis-' + VERSI_LENIS + '.min.js?v=2.3.5';
+    s.src = './js/vendor/lenis-' + VERSI_LENIS + '.min.js?v=2.3.6';
     s.async = true;
     s.onload = () => { lenisMemuat = false; buatGulirHalus(); };
     s.onerror = () => { lenisMemuat = false; lenisGagal = true; };
@@ -1652,7 +1665,7 @@ function penandaDari(huruf, logoUrl, varian) {
   const ikutTema = varian !== 'gelap' && varian !== 'terang';
   const gelap = varian === 'gelap' || (ikutTema && temaAktif() === 'gelap');
   const berkas = gelap ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg';
-  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.3.5" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
+  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.3.6" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
 }
 function penanda(varian) {
   return penandaDari(headerAktif().logo, set_('LOGO_URL'), varian);
@@ -1673,7 +1686,7 @@ function tombolPetugasHeader() {
     : 'Masuk sebagai petugas POSBAKUM';
   return `<a class="tombol-petugas-header${masuk ? ' sudah-masuk' : ''}" href="#${ruteTujuan}" aria-label="${esc(keterangan)}" title="${esc(keterangan)}">${ikon(masuk ? 'kisi' : 'kunci')}<span class="label-penuh">${label}</span><span class="label-ringkas" aria-hidden="true">${ringkas}</span></a>`;
 }
-/* Ikon footer rapat v2.3.5: judul kolom memakai ikon tautan, tiap
+/* Ikon footer rapat v2.3.6: judul kolom memakai ikon tautan, tiap
    tautan memakai chevron di kiri label (pengganti ikon tautan luar
    lama), kontak memakai ikon lokasi/telepon/surat sejajar teks. */
 const ikonKaki = (nama, kelas) =>
@@ -1689,7 +1702,7 @@ function tautanCepatFooterHtml(daftar) {
   }).join('');
 }
 /* Render footer dari objek pengaturan (publik maupun pratinjau admin,
-   persis sama). v2.3.5: baris utama footer tiga kolom satu baris di
+   persis sama). v2.3.6: baris utama footer tiga kolom satu baris di
    desktop — kiri merek/kontak, tengah Tautan Resmi, kanan panel
    Statistik Pengunjung (publik) / penanda posisinya (pratinjau) — dengan
    tepi atas judul/teks segaris dan tepi bawah sama tinggi. Bagian
@@ -1810,7 +1823,7 @@ function kakiPublikDari(f, opsi) {
   return `<footer class="kaki-publik">${barisUtama}${barisTambahan}${barisBawah}</footer>`;
 }
 function kakiPublik() { return kakiPublikDari(footerAktif(), { statistik: true }); }
-/* Panel Statistik Pengunjung v2.3.5: kolom kanan baris utama footer
+/* Panel Statistik Pengunjung v2.3.6: kolom kanan baris utama footer
    tiga kolom (merek/kontak, Tautan Resmi, Statistik Pengunjung), pada
    semua halaman publik (kerangkaPublik). Bila kolom Tautan Resmi
    disembunyikan/kosong panel tetap rapi di baris utama; bila footer
@@ -1956,8 +1969,45 @@ function tautanWA() {
   const pesan = set_('WA_PESAN_PEMBUKA','Selamat pagi, saya ingin bertanya tentang layanan POSBAKUM.');
   return 'https://wa.me/' + n + '?text=' + encodeURIComponent(pesan);
 }
+/* Perangkat unik konsultasi WA v2.3.6 (kontrak backend v1.8.3):
+   klik konsultasi mengirim perangkatId acak persisten per perangkat
+   (UUID acak di localStorage 'sipankum-perangkat-konsultasi'), BUKAN
+   sidik jari perangkat dan tanpa nama/nomor WhatsApp, agar backend
+   dapat menghitung perangkat unik tanpa mengklaim orang unik mutlak.
+   Bila localStorage tidak tersedia/ditolak, klik tetap tercatat tanpa
+   ID. Pencatatan di latar dan tidak pernah menghalangi tautan WA. */
+const KUNCI_PERANGKAT_KONSULTASI = 'sipankum-perangkat-konsultasi';
+/* Kontrak backend v1.8.3: perangkatId string 8-128 karakter
+   [A-Za-z0-9._~-]; ID invalid ditolak VALIDATION dan klik tidak
+   terhitung sama sekali. Karena itu frontend HANYA mengirim UUID
+   valid: ID tersimpan yang rusak/bukan UUID dibuat ulang, dan bila
+   penyimpanan ditolak klik dikirim tanpa ID agar tetap tercatat. */
+const UUID_PERANGKAT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function perangkatIdKonsultasi() {
+  try {
+    const lama = localStorage.getItem(KUNCI_PERANGKAT_KONSULTASI);
+    if (lama && UUID_PERANGKAT.test(lama)) return lama;
+    let id = '';
+    if (window.crypto && crypto.randomUUID) id = crypto.randomUUID();
+    else {
+      const b = new Uint8Array(16);
+      if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(b);
+      else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+      b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+      const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+      id = h.slice(0,8) + '-' + h.slice(8,12) + '-' + h.slice(12,16)
+        + '-' + h.slice(16,20) + '-' + h.slice(20);
+    }
+    if (!UUID_PERANGKAT.test(id)) return '';
+    localStorage.setItem(KUNCI_PERANGKAT_KONSULTASI, id);
+    return id;
+  } catch (e) { return ''; }
+}
 document.addEventListener('click', e => {
-  if (e.target.closest('[data-konsultasi]')) API.panggil('publik.konsultasiKlik', {}).catch(() => {});
+  if (!e.target.closest('[data-konsultasi]')) return;
+  const perangkatId = perangkatIdKonsultasi();
+  API.panggil('publik.konsultasiKlik',
+    perangkatId ? { perangkatId } : {}).catch(() => {});
 });
 const ALUR_BAWAAN = [
   ['Buat janji temu','Pilih hari dan jam yang tersedia, lalu simpan kode permohonan Anda.'],
@@ -2239,8 +2289,8 @@ async function layarBeranda(seq) {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.3.5">
-        <img src="./assets/hero-posbakum.webp?v=2.3.5" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.3.6">
+        <img src="./assets/hero-posbakum.webp?v=2.3.6" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -2992,7 +3042,7 @@ async function layarLainnya(seq) {
 }
 
 /* ---------- Ruang staf ---------- */
-/* v2.3.5 shell Ruang Petugas: kepala sidebar seperti header depan
+/* v2.3.6 shell Ruang Petugas: kepala sidebar seperti header depan
    (logo + SI-PANKUM satu baris nowrap + subjudul ringkas + versi kecil
    di bawahnya, tanpa badge samping dan tanpa baris lembaga), sidebar
    272px desktop, 240px tablet, drawer HP; menu flex:1 overflow-y auto,
@@ -3042,7 +3092,7 @@ function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
       <div class="sisi-kop">${penanda('gelap')}<div class="sisi-kop-teks">
         <div class="nama">${esc(set_('NAMA_APLIKASI','SI-PANKUM'))}</div>
         <div class="unit">Ruang Petugas POSBAKUM</div>
-        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.3.5')}</div></div></div>
+        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.3.6')}</div></div></div>
       <nav class="sisi-nav" aria-label="Menu petugas">${menuHtml}</nav>
       <div class="sisi-bawah">
         <a class="profil-petugas${aktif==='akun'?' aktif':''}" href="#staf-akun" aria-label="Akun Saya: ${esc(nama)}" title="Akun Saya">
@@ -4321,7 +4371,7 @@ async function stafStatistik(seq) {
       <div class="isi-pad"><div class="galat-kotak" role="alert" data-galat-statistik>
         <b>Statistik operasional belum dapat dimuat.</b>
         ${esc(pesanRamah(e, 'statistik operasional'))}
-        Bila backend belum diperbarui ke versi terbaru (v1.8.1 atau lebih baru),
+        Bila backend belum diperbarui ke versi terbaru (v1.8.3 atau lebih baru),
         perbarui backend, deploy ulang Web App, lalu coba lagi.${server
           ? ' Server yang terdeteksi: v' + esc(server) + '.' : ''}
         <div style="margin-top:12px"><button class="btn btn-garis btn-kecil" data-aksi="coba-lagi-statistik">${ikon('segar')}Coba Lagi</button></div>
@@ -4340,6 +4390,26 @@ async function stafStatistik(seq) {
         <span class="rel"><i style="width:${Math.round(v/maks*100)}%"></i></span></div>`).join('') : '<p class="catatan">Belum ada data pada periode ini.</p>'}
     </div></section>`;
   };
+  /* Orang unik janji + perangkat unik konsultasi WA v2.3.6 (kontrak
+     backend v1.8.3): statistik.data menambah janjiOrangUnik,
+     konsultasiPerangkatUnik, konsultasiUnikMulaiDicatat (ISO/null).
+     Backend lama yang belum mengirim field baru tampil tanda — dengan
+     keterangan perlu backend v1.8.3/terbaru, bukan angka karangan dan
+     bukan layar error; angka lama periode ini tetap tampil. Label
+     jujur: orang unik janji = satu nomor WhatsApp dihitung satu
+     (nomor tidak ditampilkan); perangkat unik konsultasi WA = satu
+     perangkat dihitung satu, bukan orang unik mutlak, dan hitungannya
+     mulai sejak fitur aktif (tanggal ditampilkan bila dikirim). */
+  const orangUnikJanji = angkaStatistikOpsional(d, ['janjiOrangUnik']);
+  const perangkatUnikWa = angkaStatistikOpsional(d, ['konsultasiPerangkatUnik']);
+  const mulaiUnikWa = tanggalMulaiDicatat(d.konsultasiUnikMulaiDicatat);
+  const ketPerangkatUnikWa = 'Satu perangkat dihitung satu, bukan orang unik mutlak. '
+    + (mulaiUnikWa
+      ? 'Hitungan perangkat unik mulai dicatat sejak ' + mulaiUnikWa + '.'
+      : perangkatUnikWa != null
+        ? 'Hitungan perangkat unik mulai dicatat sejak fitur ini aktif.'
+        : 'Hitungan perangkat unik mulai dicatat sejak fitur ini aktif di backend terbaru.');
+  const adaAngkaUnikBelumDikirim = orangUnikJanji == null || perangkatUnikWa == null;
   if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('statistik','Statistik & Laporan','Agregat operasional. Ekspor CSV berisi data pemohon hanya admin dan teraudit.', `
     <div class="isi-pad">
       <form class="kartu" id="form-stat" style="padding:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:end">
@@ -4350,12 +4420,15 @@ async function stafStatistik(seq) {
           ${Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></div>
           <button type="button" class="btn btn-garis" id="btn-csv">${ikon('unduh')}Ekspor CSV janji</button>` : ''}
       </form>
-      <div class="kpi" style="margin:16px 0 0">
-        <div class="kartu sorot"><div class="label">Total permohonan</div><div class="nilai">${esc(d.total ?? 0)}</div><div class="ket">${tglTampil(d.dari)} – ${tglTampil(d.sampai)}</div></div>
-        <div class="kartu"><div class="label">Contoh dokumen terunduh</div><div class="nilai">${esc(d.templateUnduh ?? 0)}</div><div class="ket">Agregat, tanpa identitas</div></div>
-        <div class="kartu"><div class="label">Klik konsultasi</div><div class="nilai">${esc(d.konsultasiKlik ?? 0)}</div><div class="ket">Agregat, tanpa identitas</div></div>
-        <div class="kartu"><div class="label">Rata-rata konfirmasi</div><div class="nilai">${d.rataJamKonfirmasi == null ? '—' : esc(String(d.rataJamKonfirmasi).replace('.',',')) + ' j'}</div><div class="ket">Dari permohonan sampai konfirmasi</div></div>
+      <div class="kpi kpi-statistik" style="margin:16px 0 0">
+        <div class="kartu sorot" data-kpi="total-janji"><div class="label">Total permohonan janji</div><div class="nilai">${formatAngkaID(+d.total || 0)}</div><div class="ket">${tglTampil(d.dari)} – ${tglTampil(d.sampai)}</div></div>
+        <div class="kartu" data-kpi="orang-unik-janji"><div class="label">Orang unik janji</div><div class="nilai">${orangUnikJanji == null ? '—' : formatAngkaID(orangUnikJanji)}</div><div class="ket">Satu nomor WhatsApp dihitung satu orang; nomor tidak ditampilkan.</div></div>
+        <div class="kartu" data-kpi="klik-konsultasi-wa"><div class="label">Klik konsultasi WhatsApp</div><div class="nilai">${formatAngkaID(+d.konsultasiKlik || 0)}</div><div class="ket">Total klik tombol konsultasi WhatsApp pada periode ini.</div></div>
+        <div class="kartu" data-kpi="perangkat-unik-wa"><div class="label">Perangkat unik konsultasi WA</div><div class="nilai">${perangkatUnikWa == null ? '—' : formatAngkaID(perangkatUnikWa)}</div><div class="ket">${esc(ketPerangkatUnikWa)}</div></div>
+        <div class="kartu" data-kpi="contoh-dokumen"><div class="label">Contoh dokumen terunduh</div><div class="nilai">${formatAngkaID(+d.templateUnduh || 0)}</div><div class="ket">Agregat, tanpa identitas</div></div>
+        <div class="kartu" data-kpi="rata-konfirmasi"><div class="label">Rata-rata konfirmasi</div><div class="nilai">${d.rataJamKonfirmasi == null ? '—' : esc(String(d.rataJamKonfirmasi).replace('.',',')) + ' j'}</div><div class="ket">Dari permohonan sampai konfirmasi</div></div>
       </div>
+      ${adaAngkaUnikBelumDikirim ? `<p class="catatan-backend-statistik" role="note" data-catatan-backend-lama>Angka bertanda — belum dikirim backend. Perbarui backend ke <b>v1.8.3 atau lebih baru</b>, deploy ulang Web App, lalu muat ulang halaman ini. Angka lain pada periode ini tetap ditampilkan apa adanya.</p>` : ''}
       <div class="stat-kisi">
         ${panel('Per Status', d.perStatus, k => (STATUS[k]||[k])[0])}
         ${panel('Per Cara Layanan', d.perCara, k => CARA[k] || k)}
@@ -4376,7 +4449,7 @@ async function stafStatistik(seq) {
   };
 }
 
-/* Statistik Pengunjung v2.3.5 khusus ADMIN: action
+/* Statistik Pengunjung v2.3.6 khusus ADMIN: action
    statistikPengunjung.data. Field kanonis backend dibaca lebih dulu
    (hariIni/tujuhHari/tigaPuluhHari/bulanIni/tahunIni/total, sama
    persis dengan panel Statistik Pengunjung publik agar angkanya konsisten;
@@ -5426,7 +5499,7 @@ function stafAkun(seq) {
 }
 
 
-/* Pencatatan kunjungan v2.3.5 (kontrak backend Bima): action publik
+/* Pencatatan kunjungan v2.3.6 (kontrak backend Bima): action publik
    kunjungan.catat dengan payload persis {halaman, perangkat, sesi}.
    Sesi acak anonim di sessionStorage; sekali per halaman publik per
    sesi; perangkat dari lebar layar (HP <=767px, Tablet 768-1024px,
