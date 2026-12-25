@@ -1,4 +1,7 @@
-/* SIPANKUM Modern v2.2.2 — footer publik rapat ala referensi PTUN:
+/* SIPANKUM Modern v2.2.3 — halaman Layanan tanpa card pertemuan tambahan
+   (judul + card Datang langsung dihapus atas permintaan Raihan; tiga
+   card layanan, route janji/status, dan fitur lain tetap). Sebelumnya
+   footer publik rapat ala referensi PTUN:
    judul kolom berikon tautan + garis bawah tipis, tautan berikon
    chevron di kiri, kontak berikon lokasi/telepon/surat sejajar,
    garis pemisah bawah + hak cipta tengah; isi tetap Pengaturan Footer.
@@ -38,7 +41,7 @@ const ikon = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg
 const S = { boot: null, pengguna: null, badge: {}, promptPasang: null };
 const set_ = (k, cadangan) => { const v = S.boot && S.boot.settings ? S.boot.settings[k] : ''; return (v == null || String(v).trim() === '') ? (cadangan || '') : String(v); };
 const aktifNilai = v => /^(1|ya|true|aktif|on)$/i.test(String(v == null ? '' : v).trim());
-/* Tema terang/gelap v2.2.2: pilihan pengguna disimpan di perangkat
+/* Tema terang/gelap v2.2.3: pilihan pengguna disimpan di perangkat
    (localStorage 'sipankum-tema'); bila belum pernah memilih, mengikuti
    preferensi sistem dan ikut berubah bila sistem berubah. Tema awal
    sudah diterapkan skrip kecil di index.html sebelum CSS dimuat,
@@ -65,7 +68,7 @@ function segarkanTombolTema() {
   });
   $$('img[data-logo-tema]').forEach(img => {
     img.src = './assets/' + (gelap
-      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.2.2';
+      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.2.3';
   });
 }
 function terapkanTema(tema, simpan) {
@@ -1131,7 +1134,7 @@ function penandaDari(huruf, logoUrl, varian) {
   const ikutTema = varian !== 'gelap' && varian !== 'terang';
   const gelap = varian === 'gelap' || (ikutTema && temaAktif() === 'gelap');
   const berkas = gelap ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg';
-  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.2.2" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
+  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.2.3" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
 }
 function penanda(varian) {
   return penandaDari(headerAktif().logo, set_('LOGO_URL'), varian);
@@ -1152,7 +1155,7 @@ function tombolPetugasHeader() {
     : 'Masuk sebagai petugas POSBAKUM';
   return `<a class="tombol-petugas-header${masuk ? ' sudah-masuk' : ''}" href="#${ruteTujuan}" aria-label="${esc(keterangan)}" title="${esc(keterangan)}">${ikon(masuk ? 'kisi' : 'kunci')}<span class="label-penuh">${label}</span><span class="label-ringkas" aria-hidden="true">${ringkas}</span></a>`;
 }
-/* Ikon footer rapat v2.2.2: judul kolom memakai ikon tautan, tiap
+/* Ikon footer rapat v2.2.3: judul kolom memakai ikon tautan, tiap
    tautan memakai chevron di kiri label (pengganti ikon tautan luar
    lama), kontak memakai ikon lokasi/telepon/surat sejajar teks. */
 const ikonKaki = (nama, kelas) =>
@@ -1503,31 +1506,6 @@ function teksCMSHtml(teks, kelas) {
   return `<div class="${kelasWadah}">${bersih.split(/\n\s*\n/).map(renderParagraf).join('')}</div>`;
 }
 
-/* Status per cara dari boot saja: tanpa jam gabungan/buka-lagi karangan.
-   Hero menampilkannya sebagai satu strip ramping sejak v1.4.1. */
-function statusCara(cara) {
-  const st = (S.boot && S.boot.layananStatus) || {};
-  const x = st[cara] || {};
-  const nama = CARA_LABEL[cara];
-  if (!S.boot) return { label: 'Jam layanan', kelas: 'pil-belum',
-    kalimat: 'Jadwal layanan belum dapat ditampilkan. Silakan periksa kembali beberapa saat lagi.' };
-  if (x.aktif === false) return { label: 'Belum tersedia', kelas: 'pil-belum',
-    kalimat: cara === 'ONLINE' ? 'Layanan lewat internet belum dibuka.'
-      : 'Layanan datang langsung belum dibuka.' };
-  if (x.buka) return { label: 'Buka hari ini', kelas: 'pil-buka',
-    kalimat: 'Hari ini layanan ' + nama.toLowerCase() + ' buka'
-      + (x.jamHariIni ? ' pukul ' + jamHariIniTampil(x.jamHariIni).replace(/\s*WIB$/, '') + ' WIB' : '') + '.' };
-  if (x.jamHariIni) return { label: 'Di luar jam layanan', kelas: 'pil-tutup',
-    kalimat: 'Anda tetap dapat membuat janji untuk hari layanan berikutnya.' };
-  const generik = ['Layanan tutup pada tanggal ini.', 'Tidak ada jam layanan pada hari ini.'];
-  if (x.keterangan && !generik.includes(x.keterangan)) return { label: 'Tutup hari ini', kelas: 'pil-tutup',
-    kalimat: 'Hari ini tutup — ' + x.keterangan.replace(/\.$/, '')
-      + '. Anda tetap dapat membuat janji untuk hari layanan berikutnya.' };
-  if ([0, 6].includes(tanggalServerWIB().getDay())) return { label: 'Tutup hari ini', kelas: 'pil-tutup',
-    kalimat: 'Hari ini layanan tutup — akhir pekan. Anda tetap dapat membuat janji untuk hari layanan berikutnya.' };
-  return { label: 'Tutup hari ini', kelas: 'pil-tutup',
-    kalimat: 'Hari ini layanan tutup. Anda tetap dapat membuat janji untuk hari layanan berikutnya.' };
-}
 /* Kartu Jam Layanan ringkas: kartu keempat sejajar tiga kartu layanan.
    Isi hanya dari backend: badge status hari ini, jadwal datang langsung,
    dan tanggal tutup bila datanya tersedia. */
@@ -1595,8 +1573,8 @@ async function layarBeranda(seq) {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.2.2">
-        <img src="./assets/hero-posbakum.webp?v=2.2.2" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.2.3">
+        <img src="./assets/hero-posbakum.webp?v=2.2.3" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -1626,11 +1604,6 @@ async function layarLayanan(seq) {
       <div class="kepala-seksi"><p class="label-seksi">LAYANAN POSBAKUM</p><h2 id="judul-layanan2">Pilih yang Anda butuhkan</h2>
       <p class="antar">Layanan yang dapat dipakai sekarang adalah membuat janji temu datang langsung. Layanan lain ditandai apa adanya bila belum tersedia.</p></div>
       ${kartuLayanan(daftarDokumen ? !(daftarDokumen.template || []).length : false)}</section>
-    <section class="seksi seksi-cara" aria-labelledby="judul-cara"><div class="kepala-seksi"><h2 id="judul-cara">Cara bertemu</h2></div><div class="cara-bertemu-satu">
-      <div class="kartu panel-info"><h3>Datang langsung</h3><p>Datang langsung ke POSBAKUM pada hari dan jam yang Anda pilih. Permohonan diperiksa dan dikonfirmasi petugas terlebih dahulu.</p>
-      ${saringKlaimLayanan(set_('PETUNJUK_TATAP_MUKA')) ? teksCMSHtml(saringKlaimLayanan(set_('PETUNJUK_TATAP_MUKA'))) : ''}
-      <div class="aksi-janji-status aksi-cara-bertemu"><a class="btn btn-hijau" href="#janji">Buat Janji Temu</a><a class="btn btn-garis btn-status-janji" href="#status">Status Janji</a></div></div>
-    </div></section>
     ${blokSyarat() || `<section class="seksi" aria-labelledby="judul-syarat2"><div class="kepala-seksi"><p class="label-seksi">SYARAT DAN BIAYA</p><h2 id="judul-syarat2">Syarat dan biaya</h2></div>
       <div class="kartu panel-info"><p>Syarat dan biaya belum diumumkan di aplikasi ini. Anda dapat menanyakannya kepada petugas saat janji temu.</p></div></section>`}
     ${blokAlur()}${blokKontak()}
@@ -1726,15 +1699,18 @@ function layarJanji(seq) {
   const J = { cara: caraAktif[0], tanggal: '', jamMulai: '', mulaiIsi: Date.now(), langkah: 1, slotMemuat: false };
   const kategori = (S.boot.kategoriKebutuhan || []);
   const namaLangkah = ['Pilih waktu','Isi data','Periksa & kirim'];
+  /* Hanya cara yang aktif ditampilkan ke publik: cara yang belum dibuka
+     (mis. lewat internet) tidak ditampilkan sebagai baris nonaktif.
+     Kemampuan janji online tetap utuh — bila saklarnya dibuka petugas,
+     barisnya tampil lagi dan dapat dipilih seperti biasa. */
   const kartuCara = c => {
-    const aktif = caraAktif.includes(c);
     const nama = c === 'TATAP_MUKA' ? 'Datang langsung ke POSBAKUM' : 'Lewat internet';
-    const ket = !aktif ? 'Layanan ini belum dibuka.'
-      : (jamAturan(c) || saringKlaimLayanan(set_('PETUNJUK_' + c)) || (c === 'ONLINE' ? 'Dilayani dari jarak jauh sesuai petunjuk petugas.' : 'Datang langsung ke POSBAKUM.'));
-    return `<label class="pilih${aktif ? '' : ' nonaktif'}"><input type="radio" name="cara" value="${c}" ${J.cara===c?'checked':''} ${aktif?'':'disabled'}>
+    const ket = jamAturan(c) || saringKlaimLayanan(set_('PETUNJUK_' + c))
+      || (c === 'ONLINE' ? 'Dilayani dari jarak jauh sesuai petunjuk petugas.' : 'Datang langsung ke POSBAKUM.');
+    return `<label class="pilih"><input type="radio" name="cara" value="${c}" ${J.cara===c?'checked':''}>
       <span class="kotak"><span class="radio-tanda" aria-hidden="true"></span>
       <span><b>${nama}</b><small>${esc(ket)}</small></span>
-      <span class="pil ${aktif ? 'pil-buka' : 'pil-belum'}">${aktif ? 'Dibuka' : 'Belum tersedia'}</span></span></label>`;
+      <span class="pil pil-buka">Dibuka</span></span></label>`;
   };
   const syaratJanji = blokSyarat();
   if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('janji', `
@@ -1748,11 +1724,10 @@ function layarJanji(seq) {
     <div class="janji-kisi">
     <form class="form-janji" id="form-janji" novalidate>
       <div class="panel-langkah" data-panel="1">
-        <fieldset class="blok-form" id="blok-cara" aria-describedby="bantuan-cara galat-cara">
+        <fieldset class="blok-form" id="blok-cara" aria-describedby="galat-cara">
           <legend class="sr-saja">Pilih cara bertemu</legend>
           <h2 class="judul-blok" id="judul-langkah-1" tabindex="-1"><span class="langkah-nomor" aria-hidden="true">1</span> Pilih cara bertemu</h2>
-          <div class="pilihan-cara">${['TATAP_MUKA','ONLINE'].map(kartuCara).join('')}</div>
-          ${caraAktif.includes('ONLINE') ? '' : '<p class="bantuan" id="bantuan-cara">Layanan lewat internet belum dibuka. Janji datang langsung tetap dapat dibuat untuk hari layanan berikutnya.</p>'}
+          <div class="pilihan-cara">${caraAktif.map(kartuCara).join('')}</div>
           <div id="galat-cara"></div>
         </fieldset>
         <fieldset class="blok-form" id="blok-tanggal" style="margin-top:20px" aria-describedby="bantuan-tanggal galat-tanggal">
@@ -2349,7 +2324,7 @@ async function layarLainnya(seq) {
 }
 
 /* ---------- Ruang staf ---------- */
-/* v2.2.2 shell Ruang Petugas: kepala sidebar seperti header depan
+/* v2.2.3 shell Ruang Petugas: kepala sidebar seperti header depan
    (logo + SI-PANKUM satu baris nowrap + subjudul ringkas + versi kecil
    di bawahnya, tanpa badge samping dan tanpa baris lembaga), sidebar
    272px desktop, 240px tablet, drawer HP; menu flex:1 overflow-y auto,
@@ -2399,7 +2374,7 @@ function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
       <div class="sisi-kop">${penanda('gelap')}<div class="sisi-kop-teks">
         <div class="nama">${esc(set_('NAMA_APLIKASI','SI-PANKUM'))}</div>
         <div class="unit">Ruang Petugas POSBAKUM</div>
-        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.2.2')}</div></div></div>
+        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.2.3')}</div></div></div>
       <nav class="sisi-nav" aria-label="Menu petugas">${menuHtml}</nav>
       <div class="sisi-bawah">
         <a class="profil-petugas${aktif==='akun'?' aktif':''}" href="#staf-akun" aria-label="Akun Saya: ${esc(nama)}" title="Akun Saya">

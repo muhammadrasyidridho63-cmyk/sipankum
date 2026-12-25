@@ -1,4 +1,4 @@
-/* API SIPANKUM Modern v2.2.2 — GAS Scale Turbo 2 sisi klien (§4.1–4.4 skill).
+/* API SIPANKUM Modern v2.2.3 — GAS Scale Turbo 2 sisi klien (§4.1–4.4 skill).
    - POST text/plain {action, token, payload}: simple request, tanpa preflight CORS GAS.
    - Cache SWR memori 30 detik untuk aksi baca: menu yang pernah dibuka dirender
      seketika dengan 0 panggilan yang ditunggu; data basi disegarkan di latar dan
