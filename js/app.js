@@ -1,4 +1,14 @@
-/* SIPANKUM Modern v2.3.1 — panel Statistik Situs di atas footer publik
+/* SIPANKUM Modern v2.3.2 — gulir halus Lenis 1.3.32 (MIT,
+   darkroom.engineering, self-host di js/vendor/ + LICENSE-lenis.txt)
+   HANYA halaman publik: berkas vendor dimuat malas saat browser idle
+   sesudah render publik pertama, instans dihancurkan (destroy) saat
+   masuk Ruang Petugas/login, modal/drawer terbuka, Kurangi gerakan
+   atau prefers-reduced-motion aktif, atau Baca Audio aktif, lalu
+   dibuat lagi tepat saat kembali ke halaman publik bila syarat
+   terpenuhi. Sentuh HP dan keyboard tetap native (syncTouch dan
+   smoothKeyboard mati), hash tetap milik router (anchors mati),
+   area gulir dalam/modal/tabel tidak dihaluskan. Backend tetap
+   v1.8.1. Sebelumnya panel Statistik Situs di atas footer publik
    (digit kotak Total Pengunjung + Pengunjung Hari Ini/7 Hari Terakhir/
    Bulan Ini/Tahun Ini dari action publik statistikSitus.data backend
    v1.8.1, dimuat idle sesudah render, gagal tampil tanda — tanpa angka
@@ -59,7 +69,7 @@ const ikon = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg
 const S = { boot: null, pengguna: null, badge: {}, promptPasang: null };
 const set_ = (k, cadangan) => { const v = S.boot && S.boot.settings ? S.boot.settings[k] : ''; return (v == null || String(v).trim() === '') ? (cadangan || '') : String(v); };
 const aktifNilai = v => /^(1|ya|true|aktif|on)$/i.test(String(v == null ? '' : v).trim());
-/* Tema terang/gelap v2.3.1: pilihan pengguna disimpan di perangkat
+/* Tema terang/gelap v2.3.2: pilihan pengguna disimpan di perangkat
    (localStorage 'sipankum-tema'); bila belum pernah memilih, mengikuti
    preferensi sistem dan ikut berubah bila sistem berubah. Tema awal
    sudah diterapkan skrip kecil di index.html sebelum CSS dimuat,
@@ -86,7 +96,7 @@ function segarkanTombolTema() {
   });
   $$('img[data-logo-tema]').forEach(img => {
     img.src = './assets/' + (gelap
-      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.3.1';
+      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.3.2';
   });
 }
 function terapkanTema(tema, simpan) {
@@ -109,7 +119,7 @@ if (window.matchMedia) {
   else if (mqTema.addListener) mqTema.addListener(dengarTema);
 }
 
-/* Aksesibilitas v2.3.1: ukuran teks (normal/besar/sangat besar), kontras
+/* Aksesibilitas v2.3.2: ukuran teks (normal/besar/sangat besar), kontras
    tinggi, kurangi gerakan, garis bawah tautan, Baca Audio, atur ulang. Pilihan
    tersimpan di perangkat (localStorage 'sipankum-aksesibilitas') dan
    diterapkan sejak awal oleh skrip kecil di index.html sebelum CSS
@@ -118,6 +128,15 @@ if (window.matchMedia) {
    sesuai kebutuhannya; tidak mengklaim kepatuhan standar resmi. */
 const KUNCI_AKSES = 'sipankum-aksesibilitas';
 const AKSES_BAWAAN = { teks: 'normal', kontras: false, gerak: false, tautan: false, audio: false };
+/* Keadaan gulir halus Lenis v2.3.2 (kontroler lengkap sesudah
+   perilakuGulir di bawah). Dideklarasikan di sini agar panggilan awal
+   terapkanAksesibilitas aman: sebelum render publik pertama selesai
+   (gulirHalusSiapRender false) Lenis tidak pernah dimuat. */
+const VERSI_LENIS = '1.3.32';
+const RUTE_PUBLIK_GULIR = ['beranda', 'layanan', 'janji', 'status', 'template',
+  'informasi', 'struktur-organisasi', 'profil-petugas', 'lainnya'];
+let lenisInstans = null, lenisMemuat = false, lenisGagal = false;
+let gulirHalusSiapRender = false;
 function aksesTersimpan() {
   try {
     const a = JSON.parse(localStorage.getItem(KUNCI_AKSES) || '{}') || {};
@@ -134,8 +153,13 @@ function terapkanAksesibilitas(a, simpan) {
   if (a.audio) d.dataset.bacaAudio = '1';
   else { delete d.dataset.bacaAudio; berhentiBacaAudio(true); }
   if (simpan) { try { localStorage.setItem(KUNCI_AKSES, JSON.stringify(a)); } catch (e) {} }
+  /* Kurangi gerakan / Baca Audio yang baru aktif mematikan Lenis;
+     yang baru mati menghidupkannya lagi bila di halaman publik dan
+     tidak ada modal terbuka (panel Aksesibilitas sendiri modal, jadi
+     perubahan berlaku tepat saat panel ditutup). */
+  segarkanGulirHalus();
 }
-/* Baca Audio v2.3.1 (menu Aksesibilitas): hanya bekerja sesudah pengguna
+/* Baca Audio v2.3.2 (menu Aksesibilitas): hanya bekerja sesudah pengguna
    mengaktifkan saklarnya (tersimpan di perangkat seperti pilihan
    aksesibilitas lain); tidak pernah membaca otomatis sebelum aktif.
    Teks yang ditunjuk kursor dibaca sesudah jeda 550 ms (batal bila
@@ -371,6 +395,126 @@ terapkanAksesibilitas(aksesTersimpan(), false);
 const gerakDikurangi = () => document.documentElement.dataset.kurangiGerak === '1'
   || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const perilakuGulir = () => gerakDikurangi() ? 'auto' : 'smooth';
+/* ---------- Gulir halus Lenis v2.3.2, hanya halaman publik ----------
+   Lenis 1.3.32 (MIT © darkroom.engineering) di-self-host di
+   js/vendor/lenis-1.3.32.min.js + LICENSE-lenis.txt, dimuat malas
+   saat browser idle sesudah render publik pertama (tidak masuk
+   index.html, tidak di-precache service worker; kunjungan berikut
+   dilayani cache runtime SW). Instans hanya hidup bila SEMUA syarat
+   terpenuhi: rute publik (login dan Ruang Petugas bukan), tidak ada
+   modal/drawer terbuka, Kurangi gerakan mati, sistem tidak meminta
+   prefers-reduced-motion, dan Baca Audio mati (teks yang dibaca
+   tidak boleh bergerak di bawah kursor/fokus). Di luar syarat itu
+   instans di-destroy, bukan sekadar di-stop, sehingga Ruang
+   Petugas, dashboard, tabel, modal, drawer, menu Aksesibilitas, dan
+   area gulir dalam berjalan native persis seperti sebelumnya.
+   Roda mouse/trackpad dihaluskan (lerp bawaan 0,1); sentuh HP dan
+   keyboard tetap native (syncTouch/smoothKeyboard mati, momentum
+   bawaan perangkat tidak dilawan); anchors mati karena hash milik
+   router SIPANKUM — tautan seksi dan Lewati ke isi utama memakai
+   gulirKeElemen yang menghormati scroll-margin header lengket.
+   Gagal muat vendor = gulir native, halaman tetap normal. */
+function ruteGulirSaatIni() {
+  return (location.hash || '#beranda').slice(1).split(/[?/]/)[0] || 'beranda';
+}
+function modalAtauLaciTerbuka() {
+  const m = document.getElementById('lapis-modal');
+  return !!((m && m.innerHTML)
+    || document.body.classList.contains('modal-terbuka')
+    || document.body.classList.contains('laci-terbuka')
+    || document.querySelector('.sisi.terbuka'));
+}
+function syaratGulirHalus() {
+  const d = document.documentElement;
+  return gulirHalusSiapRender
+    && RUTE_PUBLIK_GULIR.includes(ruteGulirSaatIni())
+    && !modalAtauLaciTerbuka()
+    && d.dataset.kurangiGerak !== '1'
+    && d.dataset.bacaAudio !== '1'
+    && !(window.matchMedia
+      && matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+function matikanGulirHalus() {
+  if (!lenisInstans) return;
+  try { lenisInstans.destroy(); } catch (e) {}
+  lenisInstans = null;
+}
+function buatGulirHalus() {
+  if (lenisInstans || !syaratGulirHalus()
+    || typeof window.Lenis !== 'function') return;
+  try {
+    lenisInstans = new window.Lenis({
+      autoRaf: true,
+      lerp: 0.1,
+      smoothWheel: true,
+      syncTouch: false,
+      smoothKeyboard: false,
+      anchors: false,
+      allowNestedScroll: true,
+      respectReducedMotion: true,
+      overscroll: true,
+      prevent: node => !!(node.closest && node.closest(
+        '#lapis-modal,.modal-latar,.sisi,.tabel-gulir,textarea,[data-lenis-prevent]'))
+    });
+  } catch (e) { lenisInstans = null; lenisGagal = true; }
+}
+function muatLenisLaluHidupkan() {
+  if (window.Lenis) { buatGulirHalus(); return; }
+  if (lenisMemuat || lenisGagal) return;
+  lenisMemuat = true;
+  const muat = () => {
+    /* Pengguna keburu masuk Ruang Petugas/modal sebelum idle:
+       jangan unduh vendor; segarkan berikutnya mencoba lagi. */
+    if (!syaratGulirHalus()) { lenisMemuat = false; return; }
+    const s = document.createElement('script');
+    s.src = './js/vendor/lenis-' + VERSI_LENIS + '.min.js?v=2.3.2';
+    s.async = true;
+    s.onload = () => { lenisMemuat = false; buatGulirHalus(); };
+    s.onerror = () => { lenisMemuat = false; lenisGagal = true; };
+    document.head.appendChild(s);
+  };
+  if (window.requestIdleCallback) requestIdleCallback(muat, { timeout: 1200 });
+  else setTimeout(muat, 350);
+}
+function segarkanGulirHalus() {
+  if (!syaratGulirHalus()) { matikanGulirHalus(); return; }
+  if (!lenisInstans) muatLenisLaluHidupkan();
+}
+/* Kembali ke atas / ke elemen: lewat Lenis bila hidup (halus,
+   scroll-margin dihormati), selain itu perilaku native sebelumnya. */
+function gulirKeAtas() {
+  if (lenisInstans) { lenisInstans.scrollTo(0); return; }
+  window.scrollTo(0, 0);
+}
+function gulirKeElemen(el) {
+  if (!el) return false;
+  if (lenisInstans) { lenisInstans.scrollTo(el); return true; }
+  el.scrollIntoView({ behavior: perilakuGulir(), block: 'start' });
+  return true;
+}
+/* Segarkan diam: posisi dipertahankan persis; instans yang hidup
+   tidak diganggu bila posisi sudah sama (inersia tidak dipotong). */
+function pulihkanPosisiGulir(y) {
+  if (y == null) return;
+  if (lenisInstans) {
+    if (Math.abs(window.scrollY - y) > 2)
+      lenisInstans.scrollTo(y, { immediate: true, force: true });
+    return;
+  }
+  window.scrollTo(0, y);
+}
+if (window.matchMedia) {
+  const mqGerak = matchMedia('(prefers-reduced-motion: reduce)');
+  const dengarGerak = () => segarkanGulirHalus();
+  if (mqGerak.addEventListener) mqGerak.addEventListener('change', dengarGerak);
+  else if (mqGerak.addListener) mqGerak.addListener(dengarGerak);
+}
+window.addEventListener('pagehide', matikanGulirHalus);
+window.addEventListener('pageshow', () => segarkanGulirHalus());
+/* Penanda kecil untuk verifikasi/reviewer: keadaan + versi vendor,
+   tanpa mengekspos instans Lenis itu sendiri. */
+window.SIPANKUM_GULIR = { aktif: () => !!lenisInstans,
+  versiLenis: VERSI_LENIS, segarkan: segarkanGulirHalus };
 function tombolAksesibilitas(kelasTambahan) {
   return `<button type="button" class="tombol-akses${kelasTambahan ? ' ' + kelasTambahan : ''}" data-aksi="buka-aksesibilitas" aria-haspopup="dialog" aria-label="Aksesibilitas: atur ukuran teks, kontras, gerakan, dan baca audio" title="Aksesibilitas">${ikon('aksesibilitas')}<span class="label-penuh">Aksesibilitas</span><span class="label-ringkas" aria-hidden="true">Akses</span></button>`;
 }
@@ -396,7 +540,7 @@ function bukaPanelAksesibilitas() {
     </fieldset>
     <fieldset class="akses-grup"><legend>Baca audio</legend>
       ${saklar('akses-audio', 'audio', 'Baca Audio',
-        'Teks yang ditunjuk kursor, difokuskan dengan keyboard, atau diketuk akan dibacakan dengan suara perangkat. Pembacaan tidak berjalan sebelum Anda mengaktifkan saklar ini.',
+        'Teks yang ditunjuk kursor, difokuskan dengan keyboard, atau diketuk akan dibacakan dengan suara perangkat. Pembacaan tidak berjalan sebelum Anda mengaktifkan saklar ini. Selama Baca Audio aktif, gulir halus halaman publik dimatikan agar teks tidak bergerak saat dibaca.',
         !bacaAudioDidukung())}
       <p class="catatan" id="akses-suara-ket">${esc(keteranganSuaraBacaAudio())}</p>
       <button type="button" class="btn btn-garis btn-kecil" id="akses-berhenti" ${bacaAudioSedang ? '' : 'disabled'}>${ikon('berhenti')}Berhenti Membaca</button>
@@ -1414,6 +1558,7 @@ const eventKePetugas = e => !!e && (e.key === 'JANJI_BARU_PETUGAS' || /petugas/i
 let pemicuModal = null, selesaiKonfirmasi = null;
 function modal(judul, isiHtml, opsi) {
   opsi = opsi || {};
+  matikanGulirHalus(); // modal + menu Aksesibilitas selalu native
   if (!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.modal')))
     pemicuModal = document.activeElement;
   $('#lapis-modal').innerHTML = `<div class="modal-latar" data-aksi="tutup-modal-latar"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-judul">
@@ -1433,6 +1578,7 @@ function tutupModal(hasilKonfirmasi) {
   abaikanBacaFokusSampai = Date.now() + 600;
   if (pemicuModal && pemicuModal.isConnected) pemicuModal.focus();
   pemicuModal = null;
+  segarkanGulirHalus(); // kembali publik: hidup lagi bila syarat terpenuhi
 }
 function konfirmasi(judul, teks, labelYa, labelTidak) {
   return new Promise(selesai => {
@@ -1463,7 +1609,7 @@ async function sibuk(tombol, kerja) {
 document.addEventListener('click', e => {
   const lewati = e.target.closest('a.lewati');
   if (lewati) { e.preventDefault(); const isi = document.getElementById('isi');
-    if (isi) { isi.focus({ preventScroll: true }); isi.scrollIntoView(); } return; }
+    if (isi) { isi.focus({ preventScroll: true }); gulirKeElemen(isi); } return; }
   const t = e.target.closest('[data-aksi]'); if (!t) return;
   if (t.dataset.aksi === 'ganti-tema') terapkanTema(temaAktif() === 'gelap' ? 'terang' : 'gelap', true);
   if (t.dataset.aksi === 'buka-aksesibilitas') bukaPanelAksesibilitas();
@@ -1490,7 +1636,7 @@ function penandaDari(huruf, logoUrl, varian) {
   const ikutTema = varian !== 'gelap' && varian !== 'terang';
   const gelap = varian === 'gelap' || (ikutTema && temaAktif() === 'gelap');
   const berkas = gelap ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg';
-  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.3.1" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
+  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.3.2" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
 }
 function penanda(varian) {
   return penandaDari(headerAktif().logo, set_('LOGO_URL'), varian);
@@ -1511,7 +1657,7 @@ function tombolPetugasHeader() {
     : 'Masuk sebagai petugas POSBAKUM';
   return `<a class="tombol-petugas-header${masuk ? ' sudah-masuk' : ''}" href="#${ruteTujuan}" aria-label="${esc(keterangan)}" title="${esc(keterangan)}">${ikon(masuk ? 'kisi' : 'kunci')}<span class="label-penuh">${label}</span><span class="label-ringkas" aria-hidden="true">${ringkas}</span></a>`;
 }
-/* Ikon footer rapat v2.3.1: judul kolom memakai ikon tautan, tiap
+/* Ikon footer rapat v2.3.2: judul kolom memakai ikon tautan, tiap
    tautan memakai chevron di kiri label (pengganti ikon tautan luar
    lama), kontak memakai ikon lokasi/telepon/surat sejajar teks. */
 const ikonKaki = (nama, kelas) =>
@@ -1616,7 +1762,7 @@ function kakiPublikDari(f, opsi) {
     ? `<div class="wrap kaki-kolom${kelasKolom}">${kolom.join('')}</div>` : ''}${barisBawah}</footer>`;
 }
 function kakiPublik() { return kakiPublikDari(footerAktif()); }
-/* Panel Statistik Situs v2.3.1: strip hijau-emas tepat di atas footer
+/* Panel Statistik Situs v2.3.2: strip hijau-emas tepat di atas footer
    pada semua halaman publik (kerangkaPublik), terpisah dari Pengaturan
    Footer agar kolom tautan/kontak tidak terganggu, pratinjau footer di
    Ruang Petugas tidak ikut memuatnya, dan panel tetap tampil bila admin
@@ -2043,8 +2189,8 @@ async function layarBeranda(seq) {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.3.1">
-        <img src="./assets/hero-posbakum.webp?v=2.3.1" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.3.2">
+        <img src="./assets/hero-posbakum.webp?v=2.3.2" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -2327,7 +2473,7 @@ function layarJanji(seq) {
     if (fokus) {
       const judul = $id('judul-langkah-' + J.langkah);
       if (judul) { if (!judul.hasAttribute('tabindex')) judul.setAttribute('tabindex', '-1'); judul.focus({ preventScroll: true }); }
-      window.scrollTo(0, 0);
+      gulirKeAtas();
     }
   }
   function tandaiGalat(idField, idGalat, pesan) {
@@ -2457,7 +2603,7 @@ function layarJanji(seq) {
         </div>`);
       document.title = 'Permohonan Diterima — SIPANKUM';
       const h = $('#app h1'); if (h) h.focus({ preventScroll: true });
-      window.scrollTo(0, 0);
+      gulirKeAtas();
       $('#btn-salin').onclick = async () => {
         try { await navigator.clipboard.writeText(d.kode);
           $('#hasil-salin').textContent = 'Kode permohonan tersalin.'; toast('Kode permohonan tersalin.'); }
@@ -2796,7 +2942,7 @@ async function layarLainnya(seq) {
 }
 
 /* ---------- Ruang staf ---------- */
-/* v2.3.1 shell Ruang Petugas: kepala sidebar seperti header depan
+/* v2.3.2 shell Ruang Petugas: kepala sidebar seperti header depan
    (logo + SI-PANKUM satu baris nowrap + subjudul ringkas + versi kecil
    di bawahnya, tanpa badge samping dan tanpa baris lembaga), sidebar
    272px desktop, 240px tablet, drawer HP; menu flex:1 overflow-y auto,
@@ -2846,7 +2992,7 @@ function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
       <div class="sisi-kop">${penanda('gelap')}<div class="sisi-kop-teks">
         <div class="nama">${esc(set_('NAMA_APLIKASI','SI-PANKUM'))}</div>
         <div class="unit">Ruang Petugas POSBAKUM</div>
-        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.3.1')}</div></div></div>
+        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.3.2')}</div></div></div>
       <nav class="sisi-nav" aria-label="Menu petugas">${menuHtml}</nav>
       <div class="sisi-bawah">
         <a class="profil-petugas${aktif==='akun'?' aktif':''}" href="#staf-akun" aria-label="Akun Saya: ${esc(nama)}" title="Akun Saya">
@@ -2911,6 +3057,7 @@ function pasangKeluar() {
       tombolMenu.setAttribute('aria-expanded', String(buka));
       tombolMenu.setAttribute('aria-label', buka ? 'Tutup menu petugas' : 'Buka menu petugas');
       document.body.classList.toggle('laci-terbuka', buka);
+      if (buka) matikanGulirHalus(); else segarkanGulirHalus();
     };
     tombolMenu.onclick = () => aturLaci(!KEADAAN_STAF.laciTerbuka);
     latar.onclick = () => aturLaci(false);
@@ -4145,7 +4292,7 @@ async function stafStatistik(seq) {
   };
 }
 
-/* Statistik Pengunjung v2.3.1 khusus ADMIN: action
+/* Statistik Pengunjung v2.3.2 khusus ADMIN: action
    statistikPengunjung.data. Bentuk data dibaca toleran (nama field
    alternatif diterima) agar selaras kontrak backend Bima; angka yang
    tidak dikirim backend ditampilkan 0/kosong jujur, tidak dikarang.
@@ -5109,7 +5256,7 @@ function stafAkun(seq) {
 }
 
 
-/* Pencatatan kunjungan v2.3.1 (kontrak backend Bima): action publik
+/* Pencatatan kunjungan v2.3.2 (kontrak backend Bima): action publik
    kunjungan.catat dengan payload persis {halaman, perangkat, sesi}.
    Sesi acak anonim di sessionStorage; sekali per halaman publik per
    sesi; perangkat dari lebar layar (HP <=767px, Tablet 768-1024px,
@@ -5241,6 +5388,7 @@ async function ruteSekali(opsi) {
   const seq = ++seqRute;
   const nama = RUTE[namaRute()] ? namaRute() : 'beranda';
   document.body.dataset.rute = nama;
+  segarkanGulirHalus();
   document.title = JUDUL_TAB[nama] || (nama.replace('staf-','').replace(/-/g,' ') + ' — Ruang Petugas SIPANKUM');
   const bootSegar = API.dariCache('publik.boot', {}); if (bootSegar) S.boot = bootSegar;
   if (/^staf-/.test(nama) && !S.pengguna) { location.hash = '#login'; return; }
@@ -5276,6 +5424,8 @@ async function ruteSekali(opsi) {
   } finally { if (tunda) clearTimeout(tunda); if (seq === seqRute) delete document.body.dataset.memuat; }
 }
 function selesaiRender(nama, seq, opsi) {
+  gulirHalusSiapRender = true;
+  segarkanGulirHalus();
   pasangTombolSimpan('btn-pasang');
   muatStatistikSitus(); // idle sesudah render utama; hanya ada di publik
   if (!opsi || !opsi.diam) { // umumkan halaman baru ke pembaca layar
@@ -5283,7 +5433,7 @@ function selesaiRender(nama, seq, opsi) {
     if (pengumuman) pengumuman.textContent = document.title.replace(/ — SIPANKUM.*$/, '');
   }
   if (opsi && opsi.diam) { // gulir tetap, fokus tidak dicuri
-    if (opsi.gulir != null) window.scrollTo(0, opsi.gulir);
+    if (opsi.gulir != null) pulihkanPosisiGulir(opsi.gulir);
     return;
   }
   if (!fokusJudulBerikut) return;
@@ -5291,7 +5441,7 @@ function selesaiRender(nama, seq, opsi) {
   const h = $('#app h1');
   if (h) { if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex','-1');
     abaikanBacaFokusSampai = Date.now() + 600; h.focus({ preventScroll: true }); }
-  window.scrollTo(0, 0);
+  gulirKeAtas();
 }
 /* Segarkan diam (Turbo2 §4.2/§4.5): revalidasi latar yang berubah masuk ke
    halaman yang sedang tampil tanpa kedip dan tanpa menggeser gulir.
@@ -5333,6 +5483,7 @@ function prefetchPeran() {
 window.addEventListener('hashchange', () => {
   if (location.hash === '#isi') { const isi = document.getElementById('isi');
     if (isi) isi.focus({ preventScroll: true }); return; }
+  if (lenisInstans) lenisInstans.reset(); // inersia lama tidak terbawa
   fokusJudulBerikut = true; rute();
 });
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.promptPasang = e; pasangTombolSimpan('btn-pasang'); });
@@ -5345,7 +5496,7 @@ document.addEventListener('click', e => {
   const TUJUAN_GULIR = { jam:'judul-jam-layanan', 'tentang-informasi':'judul-tentang-informasi' };
   const idTujuan = TUJUAN_GULIR[a.dataset.gulir] || 'judul-tentang-informasi';
   const gulir = () => { const el = document.getElementById(idTujuan);
-    if (el) { el.scrollIntoView({ behavior: perilakuGulir(), block: 'start' }); return true; } return false; };
+    if (el) { gulirKeElemen(el); return true; } return false; };
   if (gulir()) return;
   location.hash = a.dataset.gulir === 'jam' ? '#beranda' : '#informasi';
   let coba = 0;

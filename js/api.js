@@ -1,4 +1,4 @@
-/* API SIPANKUM Modern v2.3.1 — panel Statistik Situs publik
+/* API SIPANKUM Modern v2.3.2 — panel Statistik Situs publik
    (statistikSitus.data baca ter-cache SWR memori 30 detik, dimuat app.js
    saat idle sesudah render utama; tidak persisten di localStorage agar
    angka total tidak basi antar-kunjungan) + statistik pengunjung

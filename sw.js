@@ -1,14 +1,16 @@
-/* Service worker SIPANKUM v2.3.1 — HANYA aset statis.
+/* Service worker SIPANKUM v2.3.2 — HANYA aset statis.
    API GAS (script.google.com), cek status, dashboard, dan data pemohon
    TIDAK PERNAH di-cache di sini. Naikkan versi cache setiap rilis.
-   Precache hanya kerangka aplikasi; hero/gambar masuk cache saat pertama
+   Precache hanya kerangka aplikasi; vendor Lenis (js/vendor/) juga
+   TIDAK di-precache — dimuat malas di halaman publik lalu masuk cache
+   runtime aset statis sesudah pertama dipakai. Hero/gambar masuk cache saat pertama
    dipakai (tidak membebani pemasangan). Aset statis: cache-dulu lalu
    segarkan di latar (SWR); navigasi: jaringan-dulu, cadangan offline. */
-const CACHE = 'sipankum-v2.3.1';
-const ASET = ['./', './index.html', './css/app.css?v=2.3.1', './js/config.js?v=2.3.1',
-  './js/api.js?v=2.3.1', './js/app.js?v=2.3.1', './manifest.json',
-  './favicon.svg', './assets/logo-si-pankum-simbol.svg?v=2.3.1',
-  './assets/logo-si-pankum-simbol-gelap.svg?v=2.3.1',
+const CACHE = 'sipankum-v2.3.2';
+const ASET = ['./', './index.html', './css/app.css?v=2.3.2', './js/config.js?v=2.3.2',
+  './js/api.js?v=2.3.2', './js/app.js?v=2.3.2', './manifest.json',
+  './favicon.svg', './assets/logo-si-pankum-simbol.svg?v=2.3.2',
+  './assets/logo-si-pankum-simbol-gelap.svg?v=2.3.2',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 const EKSTENSI_STATIS = /\.(?:css|js|json|png|jpe?g|webp|svg|ico|woff2?)$/i;
 self.addEventListener('install', e => {
