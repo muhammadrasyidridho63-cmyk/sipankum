@@ -1,4 +1,4 @@
-/* API SIPANKUM Modern v2.3.7 — kunjungan.catat kini membawa
+/* API SIPANKUM Modern v2.3.9 — kunjungan.catat kini membawa
    perangkatId UUID acak persisten yang sama dengan klik WA dari
    app.js untuk statistik perangkat unik backend v1.8.4 (tetap tulis
    ringan, tidak membatalkan cache); kontrak lain tidak berubah.
