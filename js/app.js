@@ -1,4 +1,33 @@
-/* SIPANKUM Modern v2.4.2 — empat card Beranda rapi satu set
+/* SIPANKUM Modern v2.4.4 — badge kecil Jam Layanan dihapus
+   (pasangan backend v1.8.6): baris Datang langsung dan
+   Konsultasi Via WhatsApp di card Jam Layanan cukup label +
+   hari/jam, status hanya di badge utama atas card (tidak ada
+   lagi "Tutup hari ini" berulang tiga kali); status dua layanan
+   berbeda dijelaskan satu kalimat ringkas di bawah baris.
+   Sebelumnya Bantuan Hukum Cuma-Cuma: bagian baru di menu
+   Informasi sesudah Tentang
+   POSBAKUM berisi 13 lembaga bantuan hukum gratis periode
+   2025–2027 dengan pencarian nama/kota/alamat, filter akreditasi
+   Semua/A/B/C, hitungan aria-live, kartu nama + lencana
+   Akreditasi + alamat + kota + kontak (tombol Telepon tel: untuk
+   semua nomor; tombol WhatsApp wa.me/62 hanya Handphone 11–13
+   digit diawali 08, dua nomor pendek bawaan 08127318907 dan
+   0811750850 hanya Telepon); card lebar Bantuan Hukum Cuma-Cuma
+   di Beranda tepat di bawah empat card utama dan di halaman
+   Layanan sesudah kartu layanan, tombol Lihat daftar lembaga
+   menuju bagian itu lewat data-gulir bantuan-hukum (pindah
+   #informasi lalu gulir + fokus judul). Data dari
+   publik.konten.bantuanHukum {periode, daftar} backend v1.8.6;
+   backend lama yang belum mengirimnya memakai cadangan 13
+   lembaga yang sama di frontend, jadi halaman tetap tampil
+   sebelum backend diperbarui. Admin Konten & FAQ dapat
+   mengubah daftar (panel Bantuan Hukum Cuma-Cuma: tambah/ubah/
+   hapus + Reset ke daftar bawaan lewat action ADMIN
+   bantuanHukum.simpan/bantuanHukum.reset; ubah daftar butuh
+   backend v1.8.6, simpan pada backend lama gagal dengan pesan
+   server apa adanya). Aksesibilitas/Baca Audio tetap: label
+   pencarian/filter jelas, tombol berlabel, fokus judul saat
+   gulir. Sebelumnya empat card Beranda rapi satu set
    (pasangan backend v1.8.5): ikon Buat Janji Temu, Konsultasi via
    WhatsApp, Contoh Dokumen, Jam Layanan satu gaya hijau zamrud-
    emas, teks status ringkas (badge + buka berikutnya + aksi),
@@ -11,8 +40,8 @@
    bila backend lama belum mengirim barisnya) dengan status jam WA
    sendiri, terpisah dari datang langsung Senin–Kamis
    08.00–11.00 WIB; card Jam Layanan dua baris (Datang langsung +
-   Konsultasi Via WhatsApp) masing-masing berstatus sendiri, badge
-   utama tidak bertentangan, keterangan tutup/libur tampil sekali
+   Konsultasi Via WhatsApp), badge utama tidak bertentangan,
+   keterangan tutup/libur tampil sekali
    (kalimat "Tidak ada jam layanan…" yang mirip didedupe di
    frontend agar backend lama pun tidak dobel); admin Jadwal &
    Libur dapat mengatur aturan/pengecualian Konsultasi WhatsApp
@@ -138,7 +167,7 @@ const ikon = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg
 const S = { boot: null, pengguna: null, badge: {}, promptPasang: null };
 const set_ = (k, cadangan) => { const v = S.boot && S.boot.settings ? S.boot.settings[k] : ''; return (v == null || String(v).trim() === '') ? (cadangan || '') : String(v); };
 const aktifNilai = v => /^(1|ya|true|aktif|on)$/i.test(String(v == null ? '' : v).trim());
-/* Tema terang/gelap v2.4.2: pilihan pengguna disimpan di perangkat
+/* Tema terang/gelap v2.4.4: pilihan pengguna disimpan di perangkat
    (localStorage 'sipankum-tema'); bila belum pernah memilih, mengikuti
    preferensi sistem dan ikut berubah bila sistem berubah. Tema awal
    sudah diterapkan skrip kecil di index.html sebelum CSS dimuat,
@@ -165,7 +194,7 @@ function segarkanTombolTema() {
   });
   $$('img[data-logo-tema]').forEach(img => {
     img.src = './assets/' + (gelap
-      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.4.2';
+      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.4.4';
   });
 }
 function terapkanTema(tema, simpan) {
@@ -188,7 +217,7 @@ if (window.matchMedia) {
   else if (mqTema.addListener) mqTema.addListener(dengarTema);
 }
 
-/* Aksesibilitas v2.4.2: ukuran teks (normal/besar/sangat besar), kontras
+/* Aksesibilitas v2.4.4: ukuran teks (normal/besar/sangat besar), kontras
    tinggi, kurangi gerakan, garis bawah tautan, Baca Audio, atur ulang. Pilihan
    tersimpan di perangkat (localStorage 'sipankum-aksesibilitas') dan
    diterapkan sejak awal oleh skrip kecil di index.html sebelum CSS
@@ -197,7 +226,7 @@ if (window.matchMedia) {
    sesuai kebutuhannya; tidak mengklaim kepatuhan standar resmi. */
 const KUNCI_AKSES = 'sipankum-aksesibilitas';
 const AKSES_BAWAAN = { teks: 'normal', kontras: false, gerak: false, tautan: false, audio: false };
-/* Keadaan gulir halus Lenis v2.4.2 (kontroler lengkap sesudah
+/* Keadaan gulir halus Lenis v2.4.4 (kontroler lengkap sesudah
    perilakuGulir di bawah). Dideklarasikan di sini agar panggilan awal
    terapkanAksesibilitas aman: sebelum render publik pertama selesai
    (gulirHalusSiapRender false) Lenis tidak pernah dimuat. */
@@ -228,7 +257,7 @@ function terapkanAksesibilitas(a, simpan) {
      perubahan berlaku tepat saat panel ditutup). */
   segarkanGulirHalus();
 }
-/* Baca Audio v2.4.2 (menu Aksesibilitas): hanya bekerja sesudah pengguna
+/* Baca Audio v2.4.4 (menu Aksesibilitas): hanya bekerja sesudah pengguna
    mengaktifkan saklarnya (tersimpan di perangkat seperti pilihan
    aksesibilitas lain); tidak pernah membaca otomatis sebelum aktif.
    Teks yang ditunjuk kursor dibaca sesudah jeda 550 ms (batal bila
@@ -464,7 +493,7 @@ terapkanAksesibilitas(aksesTersimpan(), false);
 const gerakDikurangi = () => document.documentElement.dataset.kurangiGerak === '1'
   || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const perilakuGulir = () => gerakDikurangi() ? 'auto' : 'smooth';
-/* ---------- Gulir halus Lenis v2.4.2, hanya halaman publik ----------
+/* ---------- Gulir halus Lenis v2.4.4, hanya halaman publik ----------
    Lenis 1.3.32 (MIT © darkroom.engineering) di-self-host di
    js/vendor/lenis-1.3.32.min.js + LICENSE-lenis.txt, dimuat malas
    saat browser idle sesudah render publik pertama (tidak masuk
@@ -536,7 +565,7 @@ function muatLenisLaluHidupkan() {
        jangan unduh vendor; segarkan berikutnya mencoba lagi. */
     if (!syaratGulirHalus()) { lenisMemuat = false; return; }
     const s = document.createElement('script');
-    s.src = './js/vendor/lenis-' + VERSI_LENIS + '.min.js?v=2.4.2';
+    s.src = './js/vendor/lenis-' + VERSI_LENIS + '.min.js?v=2.4.4';
     s.async = true;
     s.onload = () => { lenisMemuat = false; buatGulirHalus(); };
     s.onerror = () => { lenisMemuat = false; lenisGagal = true; };
@@ -907,7 +936,7 @@ const HARI = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'
 const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 /* CARA hanya cara JANJI (slot, filter, formulir, statistik per cara):
    tetap tatap muka + online saja. WHATSAPP adalah cara JADWAL
-   konsultasi (v2.4.2/backend v1.8.5), hanya untuk aturan jadwal +
+   konsultasi (v2.4.4/backend v1.8.5), hanya untuk aturan jadwal +
    pengecualian admin dan label tanggal tutup; sengaja tidak masuk
    CARA agar tidak muncul sebagai opsi janji di mana pun. */
 const CARA = { TATAP_MUKA: 'Tatap muka', ONLINE: 'Online' };
@@ -1716,7 +1745,7 @@ function penandaDari(huruf, logoUrl, varian) {
   const ikutTema = varian !== 'gelap' && varian !== 'terang';
   const gelap = varian === 'gelap' || (ikutTema && temaAktif() === 'gelap');
   const berkas = gelap ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg';
-  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.4.2" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
+  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.4.4" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
 }
 function penanda(varian) {
   return penandaDari(headerAktif().logo, set_('LOGO_URL'), varian);
@@ -1737,7 +1766,7 @@ function tombolPetugasHeader() {
     : 'Masuk sebagai petugas POSBAKUM';
   return `<a class="tombol-petugas-header${masuk ? ' sudah-masuk' : ''}" href="#${ruteTujuan}" aria-label="${esc(keterangan)}" title="${esc(keterangan)}">${ikon(masuk ? 'kisi' : 'kunci')}<span class="label-penuh">${label}</span><span class="label-ringkas" aria-hidden="true">${ringkas}</span></a>`;
 }
-/* Ikon footer rapat v2.4.2: judul kolom memakai ikon tautan, tiap
+/* Ikon footer rapat v2.4.4: judul kolom memakai ikon tautan, tiap
    tautan memakai chevron di kiri label (pengganti ikon tautan luar
    lama), kontak memakai ikon lokasi/telepon/surat sejajar teks. */
 const ikonKaki = (nama, kelas) =>
@@ -1753,7 +1782,7 @@ function tautanCepatFooterHtml(daftar) {
   }).join('');
 }
 /* Render footer dari objek pengaturan (publik maupun pratinjau admin,
-   persis sama). v2.4.2: baris utama footer tiga kolom satu baris di
+   persis sama). v2.4.4: baris utama footer tiga kolom satu baris di
    desktop — kiri merek/kontak, tengah Tautan Resmi, kanan panel
    Statistik Pengunjung (publik) / penanda posisinya (pratinjau) — dengan
    tepi atas judul/teks segaris dan tepi bawah sama tinggi. Bagian
@@ -1782,7 +1811,7 @@ function kakiPublikDari(f, opsi) {
   const ruteMasuk = !opsi.pratinjau && S.pengguna ? 'staf-dashboard' : 'login';
   const stJamKaki = statusLayananSatu('JAM');
   const stWaKaki = statusLayananSatu('WHATSAPP');
-  /* Jam footer otomatis dua baris terpisah (v2.4.2): datang langsung
+  /* Jam footer otomatis dua baris terpisah (v2.4.4): datang langsung
      dan Konsultasi Via WhatsApp masing-masing jam + statusnya
      sendiri, agar jam tatap muka tidak terbaca berlaku juga untuk
      WA. Teks jam kustom admin tampil apa adanya satu baris seperti
@@ -1894,7 +1923,7 @@ function kakiPublikDari(f, opsi) {
   return `<footer class="kaki-publik">${barisUtama}${barisTambahan}${barisBawah}</footer>`;
 }
 function kakiPublik() { return kakiPublikDari(footerAktif(), { statistik: true }); }
-/* Panel Statistik Pengunjung v2.4.2: kolom kanan baris utama footer
+/* Panel Statistik Pengunjung v2.4.4: kolom kanan baris utama footer
    tiga kolom (merek/kontak, Tautan Resmi, Statistik Pengunjung), pada
    semua halaman publik (kerangkaPublik). Bila kolom Tautan Resmi
    disembunyikan/kosong panel tetap rapi di baris utama; bila footer
@@ -2085,7 +2114,7 @@ function tautanWA() {
   const pesan = set_('WA_PESAN_PEMBUKA','Selamat pagi, saya ingin bertanya tentang layanan POSBAKUM.');
   return 'https://wa.me/' + n + '?text=' + encodeURIComponent(pesan);
 }
-/* Perangkat unik konsultasi WA v2.4.2 (kontrak backend v1.8.3):
+/* Perangkat unik konsultasi WA v2.4.4 (kontrak backend v1.8.3):
    klik konsultasi mengirim perangkatId acak persisten per perangkat
    (UUID acak di localStorage 'sipankum-perangkat-konsultasi'), BUKAN
    sidik jari perangkat dan tanpa nama/nomor WhatsApp, agar backend
@@ -2170,7 +2199,7 @@ function jamAturan(cara) {
     return labelHari + ' · ' + String(a).replace(':','.') + '–' + String(b).replace(':','.') + ' WIB';
   }).join(' · ');
 }
-/* Jadwal konsultasi WhatsApp tampil (v2.4.2): utamakan aturan
+/* Jadwal konsultasi WhatsApp tampil (v2.4.4): utamakan aturan
    WHATSAPP aktif dari boot; backend v1.8.5 tanpa baris WHATSAPP
    mengirim jadwalRingkas bawaan pada status konsultasiWa (dipakai
    apa adanya, jam dinormalkan titik); backend lama yang belum
@@ -2211,7 +2240,7 @@ function caraAktif(cara) {
     && !(S.boot && S.boot.layananStatus && S.boot.layananStatus[cara]
       && S.boot.layananStatus[cara].aktif === false);
 }
-/* ===== Status layanan SATU SUMBER v2.4.2 =====
+/* ===== Status layanan SATU SUMBER v2.4.4 =====
    Penyebab temuan live 25 Des 2026: badge kartu janji/WA Beranda dan
    Layanan hanya membaca saklar (caraAktif/waSiap) sehingga menulis
    "Dibuka/Dapat dibuat sekarang", sedangkan kartu Jam Layanan membaca
@@ -2517,7 +2546,7 @@ function keteranganStatusKartu(status, keteranganBuka, keteranganBelum, keterang
       keteranganTutup].filter(Boolean).join(' '),
     status.keadaan);
 }
-/* Keterangan RINGKAS kartu layanan (v2.4.2, temuan screenshot
+/* Keterangan RINGKAS kartu layanan (v2.4.4, temuan screenshot
    Raihan empat card Beranda): badge sudah menyatakan Tutup hari
    ini / Di luar jam layanan, jadwal tampil sekali sebagai baris
    jadwal, jadi paragraf cukup nama libur (bila ada) + buka
@@ -2569,6 +2598,209 @@ function daftarPerubahanJadwal() {
 const JENIS_JADWAL_LABEL = { TUTUP: 'layanan tutup', JAM_KHUSUS: 'jam khusus', KAPASITAS_KHUSUS: 'kapasitas khusus' };
 const rincianPerubahanJadwal = (liburTampil, kelas, labelTombol) => `<details class="rincian-libur ${kelas || ''}"><summary>${esc(labelTombol || 'Lihat tanggal tutup')}</summary>
       <ul>${liburTampil.map(p => `<li>${tglTampil(p.Tanggal)}${p.sampai && p.sampai !== p.Tanggal ? ' \u2013 ' + tglTampil(p.sampai) : ''} \u2014 ${esc(saringKlaimLayanan(p.KeteranganPublik || '') || JENIS_JADWAL_LABEL[p.Jenis] || 'layanan tutup')}${p.Cara && p.Cara !== 'SEMUA' ? ' (' + esc(CARA_LABEL[p.Cara] || p.Cara) + ')' : ''}</li>`).join('')}</ul></details>`;
+/* ===== Bantuan Hukum Cuma-Cuma v2.4.4 (pasangan backend v1.8.6) =====
+   Kontrak: publik.konten.bantuanHukum {periode:'2025-2027',
+   daftar:[{nama,alamat,kota,akreditasi,kontak:[{jenis,nomor}]}]};
+   konten.listStaf memuat bantuanHukum + bantuanHukumTersimpan;
+   action ADMIN bantuanHukum.simpan {bantuanHukum} dan
+   bantuanHukum.reset. Cadangan 13 lembaga di bawah persis daftar
+   bawaan periode 2025–2027, dipakai bila backend lama belum
+   mengirim bantuanHukum agar halaman tetap tampil sebelum
+   backend diperbarui. Daftar kosong dari server (array kosong)
+   dihormati apa adanya, tidak diganti cadangan. */
+const BANTUAN_HUKUM_PERIODE_BAWAAN = '2025-2027';
+const BANTUAN_HUKUM_BAWAAN = [
+  { nama: 'Yayasan Lembaga Bantuan Hukum Sejahtera Palembang Sriwijaya',
+    alamat: 'Jl. Suhada No. 007 RT. 26/08 Kel. Lorok Pakjo Kec. Ilir Barat I Palembang',
+    kota: 'Palembang', akreditasi: 'A',
+    kontak: [{ jenis: 'Handphone', nomor: '081373028636' }] },
+  { nama: 'Pos Bantuan Hukum Advokat Indonesia Palembang',
+    alamat: 'Jl. Tanjung Barangan Komp. Barangan Kirana\'s Home Blok I No. 2',
+    kota: 'Palembang', akreditasi: 'C',
+    kontak: [{ jenis: 'Handphone', nomor: '081367601844' }] },
+  { nama: 'Yayasan Lembaga Bantuan Hukum Indonesia Lembaga Bantuan Hukum (YLBHI LBH) Palembang',
+    alamat: 'Jl. Hbr Motik Komp Griya Kelapa Indah Blok C No. 12 Kel. Alang-Alang Lebar Palembang',
+    kota: 'Palembang', akreditasi: 'B',
+    kontak: [{ jenis: 'Telepon/Fax', nomor: '(0711) 5610122' },
+      { jenis: 'Handphone', nomor: '082178012303' }] },
+  { nama: 'Kantor Hukum Polis Abdi Hukum Sekolah Tinggi Ilmu Hukum Sumpah Pemuda',
+    alamat: 'Jl. Kol. H. Animan Achyad (d/h Sukabangun II), KM 6,5 Lr. Sukapandai No. 1475 A RT. 25 RW.04 (Wisma STIHPADA) Kel. Sukabangun Kec. Sukarami Kota Palembang',
+    kota: 'Palembang', akreditasi: 'C',
+    kontak: [{ jenis: 'Handphone', nomor: '08127318907' }] },
+  { nama: 'LBH Sumsel Cabang Pagar Alam',
+    alamat: 'Jl. Ratu Alamsyah Perwira Negara RT.001 RW.001 Kel. Tumbak Ulas Kec. Pagar Alam Selatan Kota Pagar Alam Kodepos 31521 (Tutin Mobil)',
+    kota: 'Pagar Alam', akreditasi: 'C',
+    kontak: [{ jenis: 'Telepon', nomor: '(0730) 621967' },
+      { jenis: 'Handphone', nomor: '081379717277' }] },
+  { nama: 'Lembaga Bantuan Hukum Lahat',
+    alamat: 'Jalan Penghijauan RT.017 RW.006, Kelurahan Bandar Jaya, Kecamatan Lahat',
+    kota: 'Lahat', akreditasi: 'C',
+    kontak: [{ jenis: 'Handphone', nomor: '0811750850' }] },
+  { nama: 'Lembaga Bantuan Hukum Sumatera Selatan (LBH Sumsel)',
+    alamat: 'Jl. Pendawa Lrg. Nakula No. 567 Palembang',
+    kota: 'Palembang', akreditasi: 'C',
+    kontak: [{ jenis: 'Handphone', nomor: '081377670333' }] },
+  { nama: 'Lembaga Biro Bantuan Hukum Serasan Muara Enim',
+    alamat: 'Jalan Pramuka IV No. 5505',
+    kota: 'Muara Enim', akreditasi: 'C',
+    kontak: [{ jenis: 'Handphone', nomor: '082182924337' }] },
+  { nama: 'Lembaga Konsultasi Dan Bantuan Hukum Musi Banyuasin',
+    alamat: 'Jalan Lingkar Randik Sekayu',
+    kota: 'Sekayu', akreditasi: 'C',
+    kontak: [{ jenis: 'Handphone', nomor: '081363310202' }] },
+  { nama: 'Pusat Bantuan Hukum Peradi Palembang',
+    alamat: 'Jalan Sukabangun II',
+    kota: 'Palembang', akreditasi: 'C',
+    kontak: [{ jenis: 'Handphone', nomor: '08117841965' }] },
+  { nama: 'Yayasan Bantuan Hukum Geradin Baturaja',
+    alamat: 'Jalan A Yani No. 116 RT.01 RW.01 Kelurahan Sukaraya Kecamatan Baturaja Timur Kabupaten OKU',
+    kota: 'Baturaja', akreditasi: 'C',
+    kontak: [{ jenis: 'Handphone', nomor: '085267318600' },
+      { jenis: 'Handphone', nomor: '087832111301' }] },
+  { nama: 'Yayasan Lembaga Bantuan Hukum APIK Sumatera Selatan',
+    alamat: 'Jalan Sekip Bendung Dalam No. 009',
+    kota: '', akreditasi: 'C',
+    kontak: [{ jenis: 'Handphone', nomor: '082177700069' }] },
+  { nama: 'Yayasan Lembaga Bantuan Hukum IKADIN Sumsel',
+    alamat: 'Jalan Kapten A Rivai No. 50-51',
+    kota: '', akreditasi: 'C',
+    kontak: [{ jenis: 'Telepon', nomor: '081273194701' },
+      { jenis: 'Handphone', nomor: '081273194701' }] }
+];
+/* Dua nomor pendek pada daftar bawaan tidak dibuatkan tombol
+   WhatsApp, hanya Telepon (nomor tetap tampil apa adanya). */
+const NOMOR_PENDEK_TANPA_WA = ['08127318907', '0811750850'];
+function jenisKontakBantuan(jenis) {
+  const j = String(jenis == null ? '' : jenis).trim();
+  if (/telepon/i.test(j) && /fax/i.test(j)) return 'Telepon/Fax';
+  if (/handphone|^hp$/i.test(j)) return 'Handphone';
+  if (/telepon/i.test(j)) return 'Telepon';
+  return j || 'Telepon';
+}
+/* Kontak admin ditulis satu baris per kontak, format
+   "Handphone: 08..." / "Telepon: (0711) ..." / "Telepon/Fax: ...".
+   Baris tanpa jenis ditebak dari awal nomor (08 = Handphone). */
+function kontakBantuanDariTeks(teks) {
+  return String(teks == null ? '' : teks).split(/\r?\n/)
+    .map(s => s.trim()).filter(Boolean).map(baris => {
+      const m = baris.match(/^(telepon\s*\/\s*fax|telepon|handphone|hp|fax)\s*:\s*(.+)$/i);
+      if (m) return { jenis: jenisKontakBantuan(m[1]), nomor: m[2].trim() };
+      const nomor = baris.replace(/^[^0-9+(]+/, '').trim() || baris;
+      return { jenis: /^08/.test(nomor.replace(/\D/g, '')) ? 'Handphone' : 'Telepon',
+        nomor };
+    }).filter(k => k.nomor);
+}
+const kontakBantuanKeTeks = kontak => (kontak || [])
+  .map(k => jenisKontakBantuan(k.jenis) + ': ' + String(k.nomor || '').trim())
+  .filter(s => !/: $/.test(s)).join('\n');
+function normalBantuanHukum(mentah) {
+  if (!mentah || typeof mentah !== 'object' || !Array.isArray(mentah.daftar))
+    return null;
+  const daftar = mentah.daftar.map(x => {
+    if (!x || typeof x !== 'object') return null;
+    const nama = String(x.nama == null ? '' : x.nama).trim();
+    if (!nama) return null;
+    const kontakMentah = Array.isArray(x.kontak) ? x.kontak
+      : kontakBantuanDariTeks(x.kontak);
+    return { nama,
+      alamat: String(x.alamat == null ? '' : x.alamat).trim(),
+      kota: String(x.kota == null ? '' : x.kota).trim(),
+      akreditasi: String(x.akreditasi == null ? '' : x.akreditasi).trim().toUpperCase(),
+      kontak: kontakMentah.map(k => (k && typeof k === 'object')
+        ? { jenis: jenisKontakBantuan(k.jenis),
+            nomor: String(k.nomor == null ? '' : k.nomor).trim() }
+        : { jenis: 'Telepon', nomor: String(k == null ? '' : k).trim() })
+        .filter(k => k.nomor) };
+  }).filter(Boolean);
+  return { periode: String(mentah.periode || BANTUAN_HUKUM_PERIODE_BAWAAN).trim()
+      || BANTUAN_HUKUM_PERIODE_BAWAAN,
+    daftar };
+}
+const bantuanHukumCadangan = () => normalBantuanHukum(
+  { periode: BANTUAN_HUKUM_PERIODE_BAWAAN, daftar: BANTUAN_HUKUM_BAWAAN });
+/* Publik: data server menang; backend lama tanpa field memakai
+   cadangan bawaan. */
+const bantuanHukumPublik = d => normalBantuanHukum(d && d.bantuanHukum)
+  || bantuanHukumCadangan();
+const periodeBantuanTampil = periode => String(periode || BANTUAN_HUKUM_PERIODE_BAWAAN)
+  .replace(/\s*-\s*/, '–');
+const kalimatBantuanHukum = periode => 'Lembaga bantuan hukum gratis bagi '
+  + 'masyarakat tidak mampu di Sumatera Selatan, periode '
+  + periodeBantuanTampil(periode) + '.';
+/* Tombol WhatsApp hanya Handphone 11–13 digit diawali 08 (dan bukan
+   dua nomor pendek bawaan); tombol Telepon untuk semua nomor. */
+function waBantuanLayak(kontak) {
+  const digit = String((kontak && kontak.nomor) || '').replace(/\D/g, '');
+  return jenisKontakBantuan(kontak && kontak.jenis) === 'Handphone'
+    && /^08\d{9,11}$/.test(digit) && !NOMOR_PENDEK_TANPA_WA.includes(digit);
+}
+function kontakBantuanHtml(lembaga) {
+  if (!lembaga.kontak.length) return '';
+  return `<ul class="bh-kontak">${lembaga.kontak.map(k => {
+    const digit = k.nomor.replace(/\D/g, '');
+    const tel = digit ? 'tel:' + (k.nomor.trim().startsWith('+') ? '+' : '') + digit : '';
+    const wa = waBantuanLayak(k) ? 'https://wa.me/62' + digit.slice(1) : '';
+    return `<li><span class="bh-kontak-teks">${ikon('telepon')}<span><b>${esc(k.jenis)}</b> ${esc(k.nomor)}</span></span>
+      <span class="bh-kontak-aksi">${tel ? `<a class="btn btn-garis btn-kecil" href="${esc(tel)}" aria-label="Telepon ${esc(lembaga.nama)} di ${esc(k.nomor)}">${ikon('telepon')}Telepon</a>` : ''}${wa ? `<a class="btn btn-hijau btn-kecil" href="${esc(wa)}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(lembaga.nama)} di ${esc(k.nomor)}">${ikon('chat')}WhatsApp</a>` : ''}</span></li>`;
+  }).join('')}</ul>`;
+}
+function kartuLembagaBantuanHtml(x) {
+  return `<article class="kartu bh-kartu">
+    <div class="bh-kartu-atas"><h3>${esc(x.nama)}</h3>${x.akreditasi
+      ? `<span class="lencana bh-lencana">Akreditasi ${esc(x.akreditasi)}</span>` : ''}</div>
+    ${x.alamat ? `<p class="bh-alamat">${ikon('pin')}<span>${esc(x.alamat)}</span></p>` : ''}
+    ${x.kota ? `<p class="bh-kota">${esc(x.kota)}</p>` : ''}
+    ${kontakBantuanHtml(x)}
+  </article>`;
+}
+/* Card lebar menuju bagian Bantuan Hukum Cuma-Cuma di Informasi,
+   lewat mekanisme data-gulir yang ada (tujuan bantuan-hukum). */
+function kartuBantuanHukumLebar(tingkat) {
+  const judul = tingkat === 'h3' ? 'h3' : 'h2';
+  return `<article class="kartu bh-lebar">
+    <span class="ikon-lengkung" aria-hidden="true">${ikon('timbangan')}</span>
+    <div class="bh-lebar-teks"><${judul}>Bantuan Hukum Cuma-Cuma</${judul}>
+      <p>${esc(kalimatBantuanHukum(BANTUAN_HUKUM_PERIODE_BAWAAN))}</p></div>
+    <a class="btn btn-hijau bh-lebar-tombol" href="#informasi" data-gulir="bantuan-hukum">Lihat daftar lembaga</a>
+  </article>`;
+}
+function blokBantuanHukum(bh) {
+  return `<section class="seksi seksi-bantuan-hukum" aria-labelledby="judul-bantuan-hukum-cuma-cuma">
+    <div class="kepala-seksi"><p class="label-seksi">BANTUAN HUKUM GRATIS</p>
+    <h2 id="judul-bantuan-hukum-cuma-cuma" tabindex="-1">Bantuan Hukum Cuma-Cuma</h2>
+    <p class="antar">Berikut ${esc(kalimatBantuanHukum(bh.periode).charAt(0).toLowerCase()
+      + kalimatBantuanHukum(bh.periode).slice(1))}</p></div>
+    <div class="alat-cari alat-bantuan-hukum">
+      <div class="kotak-cari"><label for="bh-cari">Cari nama lembaga, kota, atau alamat</label>
+        <div class="dalam">${ikon('cari')}<input id="bh-cari" type="search" placeholder="Mis. Palembang atau Pagar Alam" autocomplete="off"></div></div>
+      <div class="field bh-filter"><label for="bh-akreditasi">Filter akreditasi</label>
+        <select id="bh-akreditasi"><option value="">Semua akreditasi</option><option value="A">Akreditasi A</option><option value="B">Akreditasi B</option><option value="C">Akreditasi C</option></select></div>
+    </div>
+    <p class="catatan bh-jumlah" id="bh-jumlah" aria-live="polite"></p>
+    <div id="bh-hasil"></div>
+  </section>`;
+}
+function pasangBantuanHukum(bh) {
+  const cari = $('#bh-cari'), filter = $('#bh-akreditasi');
+  const hasil = $('#bh-hasil'), jumlah = $('#bh-jumlah');
+  if (!cari || !filter || !hasil || !jumlah) return;
+  const render = () => {
+    const q = cari.value.trim().toLowerCase(), ak = filter.value;
+    const items = bh.daftar.filter(x => (!ak || x.akreditasi === ak)
+      && (!q || [x.nama, x.kota, x.alamat].join(' ').toLowerCase().includes(q)));
+    jumlah.textContent = items.length
+      ? items.length + ' lembaga ditemukan.' : 'Tidak ada lembaga yang cocok.';
+    hasil.innerHTML = items.length
+      ? `<div class="bh-kisi">${items.map(kartuLembagaBantuanHtml).join('')}</div>`
+      : kosongKotak('Lembaga tidak ditemukan',
+          'Coba kata lain, misalnya nama kota, atau pilih Semua akreditasi.',
+          '<div><button type="button" class="btn btn-garis" id="bh-semua">Lihat Semua Lembaga</button></div>');
+    const semua = $('#bh-semua');
+    if (semua) semua.onclick = () => { cari.value = ''; filter.value = '';
+      render(); cari.focus(); };
+  };
+  cari.oninput = render; filter.onchange = render; render();
+}
 function kartuLayanan(templateDiketahuiKosong) {
   const kb = kartuBeranda();
   const wa = kb.whatsapp;
@@ -2711,18 +2943,22 @@ function teksCMSHtml(teks, kelas) {
 }
 
 /* Kartu Jam Layanan: kartu keempat sejajar tiga kartu layanan, dua
-   baris jelas (v2.4.2) — Datang langsung Senin–Kamis
-   08.00–11.00 WIB dan Konsultasi Via WhatsApp Senin–Kamis
-   08.00–16.00 WIB — masing-masing label + hari/jam + statusnya
-   sendiri (mis. Senin 13.00: datang langsung di luar jam, WA buka
-   sekarang). Badge utama mengikuti gabungan kedua baris agar tidak
-   bertentangan: ada yang buka = Buka sekarang; keduanya belum
-   tersedia = Belum tersedia; ada yang di luar jam = Di luar jam
-   layanan; selain itu Tutup hari ini. Keterangan tutup/libur
-   tampil sekali di bawah baris (kalimat generik yang sudah
-   diwakili badge baris dan kalimat mirip berulang dibuang; nama
-   libur + buka berikutnya dipertahankan satu kali). Tombol Lihat
-   tanggal tutup tetap. */
+   baris jelas — Datang langsung Senin–Kamis 08.00–11.00 WIB dan
+   Konsultasi Via WhatsApp Senin–Kamis 08.00–16.00 WIB — tiap baris
+   cukup label + hari/jam. Badge status kecil di dalam baris
+   dihapus atas permintaan Raihan (v2.4.4): status cukup dibaca
+   dari badge utama di atas card, tidak diulang "Tutup hari ini"
+   tiga kali. Badge utama mengikuti gabungan kedua layanan agar
+   tidak bertentangan: ada yang buka = Buka sekarang; keduanya
+   belum tersedia = Belum tersedia; ada yang di luar jam = Di luar
+   jam layanan; selain itu Tutup hari ini. Bila status dua layanan
+   berbeda (mis. Senin 13.00 datang langsung di luar jam, WA buka
+   sekarang) satu kalimat ringkas di bawah baris menyebut status
+   masing-masing, dan buka berikutnya disebut layanannya agar
+   tidak ambigu. Keterangan tutup/libur tampil sekali (kalimat
+   generik yang sudah diwakili badge utama dan kalimat mirip
+   berulang dibuang; nama libur + buka berikutnya dipertahankan
+   satu kali). Tombol Lihat tanggal tutup tetap. */
 function kartuJamLayanan(konfigJam) {
   const k = konfigJam || kartuBeranda().jam;
   if (k.tampil === false) return '';
@@ -2747,15 +2983,28 @@ function kartuJamLayanan(konfigJam) {
   const keadaanUtama = adaBuka ? 'buka' : semuaBelum ? 'belum'
     : adaDiLuarJam ? 'di-luar-jam' : 'tutup-hari-ini';
   /* Keterangan sekali: buang kalimat generik yang sudah dikatakan
-     badge/jadwal tiap baris, satukan buka berikutnya tanpa jamnya
-     (jam tiap layanan sudah ada di barisnya), dedupe sisanya. */
-  const kalimatKet = [];
+     badge utama/jadwal tiap baris, satukan buka berikutnya tanpa
+     jamnya (jam tiap layanan sudah ada di barisnya), dedupe
+     sisanya. Status dua layanan berbeda dijelaskan satu kalimat
+     ringkas (tanpa badge kecil berulang), dan buka berikutnya
+     disebut layanannya agar jelas milik siapa. */
+  const statusBeda = baris[0].status.keadaan !== baris[1].status.keadaan;
+  const frasaKeadaan = keadaan => keadaan === 'buka' ? 'buka sekarang'
+    : keadaan === 'di-luar-jam' ? 'di luar jam layanan'
+    : keadaan === 'belum' ? 'belum tersedia' : 'tutup hari ini';
+  const kalimatKet = statusBeda
+    ? [baris.map(b => b.label + ' ' + frasaKeadaan(b.status.keadaan))
+        .join('; ') + '.'] : [];
   for (const b of baris) {
     if (b.status.buka || b.status.keadaan === 'belum') continue;
     for (const kalimat of kalimatStatus(b.status.keterangan)) {
       if (/^(tidak ada jam layanan|hari ini bukan hari layanan|layanan tutup pada tanggal ini|jam layanan hari ini)/i
           .test(kalimat)) continue;
-      kalimatKet.push(kalimat.replace(/\s+pukul\s+[\d.]+\s*[–-]\s*[\d.]+\s*WIB\.?$/i, '.'));
+      const ringkas = kalimat
+        .replace(/\s+pukul\s+[\d.]+\s*[–-]\s*[\d.]+\s*WIB\.?$/i, '.');
+      kalimatKet.push(statusBeda && /^buka berikutnya/i.test(ringkas)
+        ? b.label + ' ' + ringkas.charAt(0).toLowerCase() + ringkas.slice(1)
+        : ringkas);
     }
   }
   if (k.keteranganTambahan) kalimatKet.push(k.keteranganTambahan);
@@ -2769,7 +3018,6 @@ function kartuJamLayanan(konfigJam) {
       <div class="jam-baris-layanan" data-jam-cara="${b.cara}" data-status-layanan="${b.status.keadaan}">
         <span class="jam-baris-label">${esc(b.label)}</span>
         ${b.jadwal ? `<span class="jam-baris-jadwal">${esc(b.jadwal)}</span>` : ''}
-        <span class="lencana jam-baris-lencana ${kelasLencanaStatus(b.status)}">${esc(labelStatusLayanan(b.status, 'Buka sekarang', 'Belum tersedia'))}</span>
       </div>`).join('')}
     </div>
     ${keterangan ? `<p class="jam-keterangan">${esc(keterangan)}</p>` : ''}
@@ -2826,8 +3074,8 @@ async function layarBeranda(seq) {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.4.2">
-        <img src="./assets/hero-posbakum.webp?v=2.4.2" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.4.4">
+        <img src="./assets/hero-posbakum.webp?v=2.4.4" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -2838,7 +3086,7 @@ async function layarBeranda(seq) {
         </div>
       </div>
     </section>
-    <div class="wrap">${stripLayanan(templateKosong)}
+    <div class="wrap">${stripLayanan(templateKosong)}${kartuBantuanHukumLebar()}
     </div>
     <div class="pita-gading"><div class="wrap">${blokAlur()}</div></div>
     <div class="wrap">
@@ -2856,7 +3104,8 @@ async function layarLayanan(seq) {
     <section class="seksi" aria-labelledby="judul-layanan2">
       <div class="kepala-seksi"><p class="label-seksi">LAYANAN POSBAKUM</p><h2 id="judul-layanan2">Pilih yang Anda butuhkan</h2>
       <p class="antar">Layanan yang dapat dipakai sekarang adalah membuat janji temu datang langsung. Layanan lain ditandai apa adanya bila belum tersedia.</p></div>
-      ${kartuLayanan(daftarDokumen ? !(daftarDokumen.template || []).length : false)}</section>
+      ${kartuLayanan(daftarDokumen ? !(daftarDokumen.template || []).length : false)}
+      ${kartuBantuanHukumLebar('h3')}</section>
     ${blokSyarat() || `<section class="seksi" aria-labelledby="judul-syarat2"><div class="kepala-seksi"><p class="label-seksi">SYARAT DAN BIAYA</p><h2 id="judul-syarat2">Syarat dan biaya</h2></div>
       <div class="kartu panel-info"><p>Syarat dan biaya belum diumumkan di aplikasi ini. Anda dapat menanyakannya kepada petugas saat janji temu.</p></div></section>`}
     ${blokAlur()}${blokKontak()}
@@ -3466,6 +3715,7 @@ async function layarInformasi(seq) {
   const prodeo = konten.filter(k => /prodeo/i.test((k.Kunci||'') + ' ' + (k.Judul||'')));
   const tentang = konten.find(k => /tentang|sejarah/i.test((k.Kunci||'') + ' ' + (k.Judul||'')));
   const kontenUmum = konten.filter(k => !prodeo.includes(k) && k !== tentang);
+  const bantuanHukum = bantuanHukumPublik(d);
   const tentangRingkasan = tentang ? saringKlaimLayanan(tentang.Ringkasan || '') : '';
   const tentangIsi = tentang ? saringKlaimLayanan(tentang.Isi || '') : '';
   const blokTentangInformasi = `<section class="seksi" aria-labelledby="judul-tentang-informasi">
@@ -3481,13 +3731,16 @@ async function layarInformasi(seq) {
       ${ringkasan ? teksCMSHtml(ringkasan, 'teks-cms-antar') : ''}
       ${isi ? `<div class="kartu panel-info" style="margin-top:16px">${teksCMSHtml(isi)}</div>` : ''}</section>`;
   }).join('');
-  const adaIsi = konten.length || faq.length || blokKontak() || blokSyarat();
+  /* Bagian Bantuan Hukum Cuma-Cuma selalu tampil (data server atau
+     cadangan bawaan), jadi halaman Informasi tidak pernah kosong. */
+  const adaIsi = true;
   if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('informasi', `
     ${judulLayar('POSBAKUM PTUN PALEMBANG','Informasi POSBAKUM', adaIsi ? '' : 'Keterangan POSBAKUM belum ditampilkan di aplikasi ini. Untuk saat ini, silakan buat janji temu datang langsung.', 'band-pendek')}
     <div class="wrap isi-halaman">
     ${!adaIsi ? kosongKotak('Informasi belum tersedia', 'Keterangan POSBAKUM belum ditampilkan di aplikasi ini. Untuk saat ini, silakan buat janji temu datang langsung.',
         '<div><a class="btn btn-hijau" href="#janji">Buat Janji Temu</a></div>') : ''}
     ${blokTentangInformasi}
+    ${blokBantuanHukum(bantuanHukum)}
     ${blokKonten(kontenUmum)}
     ${blokSyarat()}
     ${blokKonten(prodeo)}
@@ -3499,6 +3752,7 @@ async function layarInformasi(seq) {
     ${blokKontak()}
     </div>
 `, { bleed: true });
+  pasangBantuanHukum(bantuanHukum);
   if (!faq.length) return;
   const renderFaq = () => {
     const q = $('#f-cari').value.trim().toLowerCase();
@@ -3607,7 +3861,7 @@ async function layarLainnya(seq) {
 }
 
 /* ---------- Ruang staf ---------- */
-/* v2.4.2 shell Ruang Petugas: kepala sidebar seperti header depan
+/* v2.4.4 shell Ruang Petugas: kepala sidebar seperti header depan
    (logo + SI-PANKUM satu baris nowrap + subjudul ringkas + versi kecil
    di bawahnya, tanpa badge samping dan tanpa baris lembaga), sidebar
    272px desktop, 240px tablet, drawer HP; menu flex:1 overflow-y auto,
@@ -3657,7 +3911,7 @@ function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
       <div class="sisi-kop">${penanda('gelap')}<div class="sisi-kop-teks">
         <div class="nama">${esc(set_('NAMA_APLIKASI','SI-PANKUM'))}</div>
         <div class="unit">Ruang Petugas POSBAKUM</div>
-        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.4.2')}</div></div></div>
+        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.4.4')}</div></div></div>
       <nav class="sisi-nav" aria-label="Menu petugas">${menuHtml}</nav>
       <div class="sisi-bawah">
         <a class="profil-petugas${aktif==='akun'?' aktif':''}" href="#staf-akun" aria-label="Akun Saya: ${esc(nama)}" title="Akun Saya">
@@ -4262,9 +4516,66 @@ async function stafKonten(seq) {
       {k:'Jawaban',label:'Jawaban',jenis:'textarea',wajib:true},{k:'Urutan',label:'Urutan',jenis:'number'},
       {k:'Status',label:'Status',jenis:'select',opsi:OPSI_STATUS_DRAF} ],
     simpan: data => API.panggil('konten.simpan', { jenis:'FAQ', data }) };
+  /* Panel Bantuan Hukum Cuma-Cuma (backend v1.8.6): daftar tampil
+     di menu Informasi. Backend lama yang belum mengirim field
+     bantuanHukum memakai data cadangan bawaan di panel, dan
+     simpan/reset akan gagal dengan pesan server apa adanya
+     (galatKotak tanpa konteks menampilkan pesan server) sampai
+     backend v1.8.6 terpasang lebih dulu. */
+  const bhServer = normalBantuanHukum(d.bantuanHukum);
+  const bh = bhServer || bantuanHukumCadangan();
+  const daftarBh = bh.daftar.map(x => Object.assign({}, x,
+    { kontakTeks: kontakBantuanKeTeks(x.kontak) }));
+  const simpanDaftarBh = daftar => API.panggil('bantuanHukum.simpan',
+    { bantuanHukum: { periode: bh.periode || BANTUAN_HUKUM_PERIODE_BAWAAN, daftar } });
+  const bantuanHukumPanel = { id:'bantuan-hukum', judul:'Bantuan Hukum Cuma-Cuma',
+    items: daftarBh,
+    catatan:'Daftar lembaga bantuan hukum gratis ini tampil di menu Informasi pada bagian Bantuan Hukum Cuma-Cuma, periode 2025–2027. Kontak ditulis satu baris per kontak, misalnya "Handphone: 0812..." atau "Telepon: (0711) ...".'
+      + (bhServer ? '' : ' Backend yang terpasang belum mengirim daftar ini, jadi yang tampil adalah daftar bawaan; menyimpan perubahan memerlukan backend v1.8.6 terpasang lebih dulu.'),
+    tombolEkstra:'<button type="button" class="btn btn-garis btn-kecil" id="btn-reset-bantuan-hukum">Reset ke daftar bawaan</button>',
+    kolom: [['nama','Nama',r=>'<b>'+esc(r.nama)+'</b>'],['kota','Kota'],
+      ['akreditasi','Akreditasi',r=>esc(r.akreditasi ? 'Akreditasi ' + r.akreditasi : '—')],
+      ['kontakTeks','Kontak',r=>esc(r.kontakTeks || '—').replace(/\n/g,'<br>')]],
+    fields: [ {k:'nama',label:'Nama lembaga',wajib:true,penuh:true},
+      {k:'alamat',label:'Alamat',jenis:'textarea',penuh:true},
+      {k:'kota',label:'Kota (boleh kosong)'},
+      {k:'akreditasi',label:'Akreditasi',jenis:'select',
+        opsi:[['A','Akreditasi A'],['B','Akreditasi B'],['C','Akreditasi C']]},
+      {k:'kontakTeks',label:'Kontak (satu baris per kontak)',jenis:'textarea',penuh:true,
+        bantu:'Format "Handphone: 08...", "Telepon: (0711) ...", atau "Telepon/Fax: (0711) ...". Tombol WhatsApp hanya dibuat untuk Handphone 11–13 digit diawali 08.'} ],
+    bawaan: { akreditasi:'C' },
+    simpan: (data, r) => {
+      const item = { nama:String(data.nama || '').trim(),
+        alamat:String(data.alamat || '').trim(),
+        kota:String(data.kota || '').trim(),
+        akreditasi:String(data.akreditasi || 'C').trim().toUpperCase(),
+        kontak:kontakBantuanDariTeks(data.kontakTeks) };
+      const daftar = bh.daftar.slice();
+      const i = r ? daftarBh.indexOf(r) : -1;
+      if (i >= 0) daftar[i] = item; else daftar.push(item);
+      return simpanDaftarBh(daftar);
+    },
+    aksi: [{ label:'Hapus', merah:true, jalan: async r => {
+      if (!await konfirmasi('Hapus lembaga ini?',
+        r.nama + ' akan dihapus dari daftar Bantuan Hukum Cuma-Cuma di menu Informasi.',
+        'Ya, hapus')) return;
+      try { const i = daftarBh.indexOf(r);
+        await simpanDaftarBh(bh.daftar.filter((x, j) => j !== i));
+        toast('Lembaga dihapus.'); rute(); }
+      catch (e) { toast(e.message, true); } } }] };
   if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('konten','Konten & FAQ','Isi halaman Informasi yang dapat diubah admin.',
-    `<div class="isi-pad">${panelCrud(konten)}${panelCrud(faq)}</div>`);
-  pasangKeluar(); pasangCrud([konten, faq]);
+    `<div class="isi-pad">${panelCrud(konten)}${panelCrud(faq)}${panelCrud(bantuanHukumPanel)}</div>`);
+  pasangKeluar(); pasangCrud([konten, faq, bantuanHukumPanel]);
+  const btnResetBh = $('#btn-reset-bantuan-hukum');
+  if (btnResetBh) btnResetBh.onclick = async e => {
+    const tombol = e.currentTarget;
+    if (!await konfirmasi('Reset ke daftar bawaan?',
+      'Daftar Bantuan Hukum Cuma-Cuma akan dikembalikan ke 13 lembaga bawaan periode 2025–2027. Perubahan yang sudah disimpan akan hilang.',
+      'Ya, reset')) return;
+    try { await sibuk(tombol, () => API.panggil('bantuanHukum.reset', {}));
+      toast('Daftar dikembalikan ke bawaan.'); rute(); }
+    catch (err) { toast(err.message, true); }
+  };
 }
 /* Panel Struktur Organisasi khusus ADMIN: cukup upload satu gambar.
    PETUGAS tidak diberi kontrol apa pun di sini (menu Profil & Struktur
@@ -4955,7 +5266,7 @@ async function stafStatistik(seq) {
         <span class="rel"><i style="width:${Math.round(v/maks*100)}%"></i></span></div>`).join('') : '<p class="catatan">Belum ada data pada periode ini.</p>'}
     </div></section>`;
   };
-  /* Orang unik janji + perangkat unik konsultasi WA v2.4.2 (kontrak
+  /* Orang unik janji + perangkat unik konsultasi WA v2.4.4 (kontrak
      backend v1.8.3): statistik.data menambah janjiOrangUnik,
      konsultasiPerangkatUnik, konsultasiUnikMulaiDicatat (ISO/null).
      Backend lama yang belum mengirim field baru tampil tanda — dengan
@@ -5014,7 +5325,7 @@ async function stafStatistik(seq) {
   };
 }
 
-/* Statistik Pengunjung v2.4.2 khusus ADMIN: action
+/* Statistik Pengunjung v2.4.4 khusus ADMIN: action
    statistikPengunjung.data. Field kanonis backend dibaca lebih dulu
    (hariIni/tujuhHari/tigaPuluhHari/bulanIni/tahunIni/total, sama
    persis dengan panel Statistik Pengunjung publik agar angkanya konsisten;
@@ -6076,7 +6387,7 @@ function stafAkun(seq) {
 }
 
 
-/* Pencatatan kunjungan v2.4.2 (kontrak final backend v1.8.4):
+/* Pencatatan kunjungan v2.4.4 (kontrak final backend v1.8.4):
    action publik kunjungan.catat payload {halaman, perangkat, sesi,
    perangkatId}; perangkatId ID acak persisten yang sama dengan klik
    WA (kunci localStorage sama), balasan {tercatat, duplikat,
@@ -6314,21 +6625,39 @@ window.addEventListener('hashchange', () => {
   fokusJudulBerikut = true; rute();
 });
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.promptPasang = e; pasangTombolSimpan('btn-pasang'); });
-/* Tautan seksi (Jam Layanan/Tentang) tanpa anchor hash baru:
-   hash seksi akan ditafsir router sebagai route tak dikenal (Arka §1.2). */
+/* Tautan seksi (Jam Layanan/Tentang/Bantuan Hukum) tanpa anchor
+   hash baru: hash seksi akan ditafsir router sebagai route tak
+   dikenal (Arka §1.2). Dari halaman lain pindah rute dulu, lalu
+   gulir ke judul bagian dan fokuskan judul itu (aksesibilitas/
+   Baca Audio). */
 document.addEventListener('click', e => {
   const a = e.target.closest && e.target.closest('[data-gulir]');
   if (!a) return;
   e.preventDefault();
-  const TUJUAN_GULIR = { jam:'judul-jam-layanan', 'tentang-informasi':'judul-tentang-informasi' };
+  const TUJUAN_GULIR = { jam:'judul-jam-layanan', 'tentang-informasi':'judul-tentang-informasi',
+    'bantuan-hukum':'judul-bantuan-hukum-cuma-cuma' };
   const idTujuan = TUJUAN_GULIR[a.dataset.gulir] || 'judul-tentang-informasi';
   const gulir = () => { const el = document.getElementById(idTujuan);
-    if (el) { gulirKeElemen(el); return true; } return false; };
+    if (el) { /* Fokus dulu, baru gulir: focus() sesudah gulir halus
+         dimulai dapat membatalkan animasi gulirnya. */
+      if (el.hasAttribute('tabindex')) {
+        abaikanBacaFokusSampai = Date.now() + 600;
+        el.focus({ preventScroll: true }); }
+      gulirKeElemen(el);
+      return true; } return false; };
   if (gulir()) return;
   location.hash = a.dataset.gulir === 'jam' ? '#beranda' : '#informasi';
   let coba = 0;
   const jam = setInterval(() => { if (++coba > 40) { clearInterval(jam); return; }
-    if (document.getElementById(idTujuan)) { clearInterval(jam); setTimeout(gulir, 120); } }, 100);
+    if (document.getElementById(idTujuan)) { clearInterval(jam);
+      /* Tunggu render rute + gulir-ke-atas selesai dulu agar tidak
+         kalah balapan, lalu periksa sekali lagi: bila judul belum
+         dekat atas layar, gulir ulang. */
+      setTimeout(gulir, 450);
+      setTimeout(() => { const el = document.getElementById(idTujuan);
+        if (el && (el.getBoundingClientRect().top > 320
+          || el.getBoundingClientRect().top < 0)) gulir(); }, 1600);
+    } }, 100);
 });
 window.addEventListener('offline', () => toast('Sambungan internet terputus. Informasi yang sudah tampil tetap dapat dibaca. Membuat janji memerlukan sambungan internet.', true));
 window.addEventListener('online', () => toast('Sambungan internet kembali.'));

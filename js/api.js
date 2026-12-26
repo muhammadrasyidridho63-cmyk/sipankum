@@ -1,4 +1,9 @@
-/* API SIPANKUM Modern v2.4.2 — pasangan backend v1.8.5 (status
+/* API SIPANKUM Modern v2.4.4 — pasangan backend v1.8.6
+   (publik.konten memuat bantuanHukum, konten.listStaf memuat
+   bantuanHukum + bantuanHukumTersimpan, action ADMIN
+   bantuanHukum.simpan/bantuanHukum.reset; semua lewat jalur
+   generik yang sama, kontrak API tidak berubah). Sebelumnya
+   pasangan backend v1.8.5 (status
    konsultasiWa jam WhatsApp sendiri + caraJadwal/jadwalRingkas
    dibaca app.js); kontrak API tidak berubah. Sebelumnya
    kunjungan.catat membawa
