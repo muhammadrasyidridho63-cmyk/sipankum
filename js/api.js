@@ -1,4 +1,7 @@
-/* API SIPANKUM Modern v2.4.0 — kunjungan.catat kini membawa
+/* API SIPANKUM Modern v2.4.1 — pasangan backend v1.8.5 (status
+   konsultasiWa jam WhatsApp sendiri + caraJadwal/jadwalRingkas
+   dibaca app.js); kontrak API tidak berubah. Sebelumnya
+   kunjungan.catat membawa
    perangkatId UUID acak persisten yang sama dengan klik WA dari
    app.js untuk statistik perangkat unik backend v1.8.4 (tetap tulis
    ringan, tidak membatalkan cache); kontrak lain tidak berubah.
