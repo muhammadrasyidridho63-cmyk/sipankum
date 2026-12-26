@@ -1,4 +1,4 @@
-/* API SIPANKUM Modern v2.4.1 — pasangan backend v1.8.5 (status
+/* API SIPANKUM Modern v2.4.2 — pasangan backend v1.8.5 (status
    konsultasiWa jam WhatsApp sendiri + caraJadwal/jadwalRingkas
    dibaca app.js); kontrak API tidak berubah. Sebelumnya
    kunjungan.catat membawa

@@ -1,5 +1,11 @@
-/* SIPANKUM Modern v2.4.1 — jam konsultasi WhatsApp sendiri
-   (pasangan backend v1.8.5): card Konsultasi WhatsApp Beranda +
+/* SIPANKUM Modern v2.4.2 — empat card Beranda rapi satu set
+   (pasangan backend v1.8.5): ikon Buat Janji Temu, Konsultasi via
+   WhatsApp, Contoh Dokumen, Jam Layanan satu gaya hijau zamrud-
+   emas, teks status ringkas (badge + buka berikutnya + aksi),
+   jadwal tampil sekali sebagai baris jadwal/info tiap card,
+   isi tengah seimbang, tombol bawah sejajar selebar card.
+   Sebelumnya jam konsultasi WhatsApp sendiri: card Konsultasi
+   WhatsApp Beranda +
    Layanan dan tautan WA Lainnya menampilkan jadwal WA
    Senin–Kamis 08.00–16.00 WIB (dari aturan WHATSAPP, bawaan itu
    bila backend lama belum mengirim barisnya) dengan status jam WA
@@ -132,7 +138,7 @@ const ikon = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg
 const S = { boot: null, pengguna: null, badge: {}, promptPasang: null };
 const set_ = (k, cadangan) => { const v = S.boot && S.boot.settings ? S.boot.settings[k] : ''; return (v == null || String(v).trim() === '') ? (cadangan || '') : String(v); };
 const aktifNilai = v => /^(1|ya|true|aktif|on)$/i.test(String(v == null ? '' : v).trim());
-/* Tema terang/gelap v2.4.1: pilihan pengguna disimpan di perangkat
+/* Tema terang/gelap v2.4.2: pilihan pengguna disimpan di perangkat
    (localStorage 'sipankum-tema'); bila belum pernah memilih, mengikuti
    preferensi sistem dan ikut berubah bila sistem berubah. Tema awal
    sudah diterapkan skrip kecil di index.html sebelum CSS dimuat,
@@ -159,7 +165,7 @@ function segarkanTombolTema() {
   });
   $$('img[data-logo-tema]').forEach(img => {
     img.src = './assets/' + (gelap
-      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.4.1';
+      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.4.2';
   });
 }
 function terapkanTema(tema, simpan) {
@@ -182,7 +188,7 @@ if (window.matchMedia) {
   else if (mqTema.addListener) mqTema.addListener(dengarTema);
 }
 
-/* Aksesibilitas v2.4.1: ukuran teks (normal/besar/sangat besar), kontras
+/* Aksesibilitas v2.4.2: ukuran teks (normal/besar/sangat besar), kontras
    tinggi, kurangi gerakan, garis bawah tautan, Baca Audio, atur ulang. Pilihan
    tersimpan di perangkat (localStorage 'sipankum-aksesibilitas') dan
    diterapkan sejak awal oleh skrip kecil di index.html sebelum CSS
@@ -191,7 +197,7 @@ if (window.matchMedia) {
    sesuai kebutuhannya; tidak mengklaim kepatuhan standar resmi. */
 const KUNCI_AKSES = 'sipankum-aksesibilitas';
 const AKSES_BAWAAN = { teks: 'normal', kontras: false, gerak: false, tautan: false, audio: false };
-/* Keadaan gulir halus Lenis v2.4.1 (kontroler lengkap sesudah
+/* Keadaan gulir halus Lenis v2.4.2 (kontroler lengkap sesudah
    perilakuGulir di bawah). Dideklarasikan di sini agar panggilan awal
    terapkanAksesibilitas aman: sebelum render publik pertama selesai
    (gulirHalusSiapRender false) Lenis tidak pernah dimuat. */
@@ -222,7 +228,7 @@ function terapkanAksesibilitas(a, simpan) {
      perubahan berlaku tepat saat panel ditutup). */
   segarkanGulirHalus();
 }
-/* Baca Audio v2.4.1 (menu Aksesibilitas): hanya bekerja sesudah pengguna
+/* Baca Audio v2.4.2 (menu Aksesibilitas): hanya bekerja sesudah pengguna
    mengaktifkan saklarnya (tersimpan di perangkat seperti pilihan
    aksesibilitas lain); tidak pernah membaca otomatis sebelum aktif.
    Teks yang ditunjuk kursor dibaca sesudah jeda 550 ms (batal bila
@@ -458,7 +464,7 @@ terapkanAksesibilitas(aksesTersimpan(), false);
 const gerakDikurangi = () => document.documentElement.dataset.kurangiGerak === '1'
   || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const perilakuGulir = () => gerakDikurangi() ? 'auto' : 'smooth';
-/* ---------- Gulir halus Lenis v2.4.1, hanya halaman publik ----------
+/* ---------- Gulir halus Lenis v2.4.2, hanya halaman publik ----------
    Lenis 1.3.32 (MIT © darkroom.engineering) di-self-host di
    js/vendor/lenis-1.3.32.min.js + LICENSE-lenis.txt, dimuat malas
    saat browser idle sesudah render publik pertama (tidak masuk
@@ -530,7 +536,7 @@ function muatLenisLaluHidupkan() {
        jangan unduh vendor; segarkan berikutnya mencoba lagi. */
     if (!syaratGulirHalus()) { lenisMemuat = false; return; }
     const s = document.createElement('script');
-    s.src = './js/vendor/lenis-' + VERSI_LENIS + '.min.js?v=2.4.1';
+    s.src = './js/vendor/lenis-' + VERSI_LENIS + '.min.js?v=2.4.2';
     s.async = true;
     s.onload = () => { lenisMemuat = false; buatGulirHalus(); };
     s.onerror = () => { lenisMemuat = false; lenisGagal = true; };
@@ -901,7 +907,7 @@ const HARI = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'
 const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 /* CARA hanya cara JANJI (slot, filter, formulir, statistik per cara):
    tetap tatap muka + online saja. WHATSAPP adalah cara JADWAL
-   konsultasi (v2.4.1/backend v1.8.5), hanya untuk aturan jadwal +
+   konsultasi (v2.4.2/backend v1.8.5), hanya untuk aturan jadwal +
    pengecualian admin dan label tanggal tutup; sengaja tidak masuk
    CARA agar tidak muncul sebagai opsi janji di mana pun. */
 const CARA = { TATAP_MUKA: 'Tatap muka', ONLINE: 'Online' };
@@ -1710,7 +1716,7 @@ function penandaDari(huruf, logoUrl, varian) {
   const ikutTema = varian !== 'gelap' && varian !== 'terang';
   const gelap = varian === 'gelap' || (ikutTema && temaAktif() === 'gelap');
   const berkas = gelap ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg';
-  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.4.1" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
+  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.4.2" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
 }
 function penanda(varian) {
   return penandaDari(headerAktif().logo, set_('LOGO_URL'), varian);
@@ -1731,7 +1737,7 @@ function tombolPetugasHeader() {
     : 'Masuk sebagai petugas POSBAKUM';
   return `<a class="tombol-petugas-header${masuk ? ' sudah-masuk' : ''}" href="#${ruteTujuan}" aria-label="${esc(keterangan)}" title="${esc(keterangan)}">${ikon(masuk ? 'kisi' : 'kunci')}<span class="label-penuh">${label}</span><span class="label-ringkas" aria-hidden="true">${ringkas}</span></a>`;
 }
-/* Ikon footer rapat v2.4.1: judul kolom memakai ikon tautan, tiap
+/* Ikon footer rapat v2.4.2: judul kolom memakai ikon tautan, tiap
    tautan memakai chevron di kiri label (pengganti ikon tautan luar
    lama), kontak memakai ikon lokasi/telepon/surat sejajar teks. */
 const ikonKaki = (nama, kelas) =>
@@ -1747,7 +1753,7 @@ function tautanCepatFooterHtml(daftar) {
   }).join('');
 }
 /* Render footer dari objek pengaturan (publik maupun pratinjau admin,
-   persis sama). v2.4.1: baris utama footer tiga kolom satu baris di
+   persis sama). v2.4.2: baris utama footer tiga kolom satu baris di
    desktop — kiri merek/kontak, tengah Tautan Resmi, kanan panel
    Statistik Pengunjung (publik) / penanda posisinya (pratinjau) — dengan
    tepi atas judul/teks segaris dan tepi bawah sama tinggi. Bagian
@@ -1776,7 +1782,7 @@ function kakiPublikDari(f, opsi) {
   const ruteMasuk = !opsi.pratinjau && S.pengguna ? 'staf-dashboard' : 'login';
   const stJamKaki = statusLayananSatu('JAM');
   const stWaKaki = statusLayananSatu('WHATSAPP');
-  /* Jam footer otomatis dua baris terpisah (v2.4.1): datang langsung
+  /* Jam footer otomatis dua baris terpisah (v2.4.2): datang langsung
      dan Konsultasi Via WhatsApp masing-masing jam + statusnya
      sendiri, agar jam tatap muka tidak terbaca berlaku juga untuk
      WA. Teks jam kustom admin tampil apa adanya satu baris seperti
@@ -1888,7 +1894,7 @@ function kakiPublikDari(f, opsi) {
   return `<footer class="kaki-publik">${barisUtama}${barisTambahan}${barisBawah}</footer>`;
 }
 function kakiPublik() { return kakiPublikDari(footerAktif(), { statistik: true }); }
-/* Panel Statistik Pengunjung v2.4.1: kolom kanan baris utama footer
+/* Panel Statistik Pengunjung v2.4.2: kolom kanan baris utama footer
    tiga kolom (merek/kontak, Tautan Resmi, Statistik Pengunjung), pada
    semua halaman publik (kerangkaPublik). Bila kolom Tautan Resmi
    disembunyikan/kosong panel tetap rapi di baris utama; bila footer
@@ -2079,7 +2085,7 @@ function tautanWA() {
   const pesan = set_('WA_PESAN_PEMBUKA','Selamat pagi, saya ingin bertanya tentang layanan POSBAKUM.');
   return 'https://wa.me/' + n + '?text=' + encodeURIComponent(pesan);
 }
-/* Perangkat unik konsultasi WA v2.4.1 (kontrak backend v1.8.3):
+/* Perangkat unik konsultasi WA v2.4.2 (kontrak backend v1.8.3):
    klik konsultasi mengirim perangkatId acak persisten per perangkat
    (UUID acak di localStorage 'sipankum-perangkat-konsultasi'), BUKAN
    sidik jari perangkat dan tanpa nama/nomor WhatsApp, agar backend
@@ -2164,7 +2170,7 @@ function jamAturan(cara) {
     return labelHari + ' · ' + String(a).replace(':','.') + '–' + String(b).replace(':','.') + ' WIB';
   }).join(' · ');
 }
-/* Jadwal konsultasi WhatsApp tampil (v2.4.1): utamakan aturan
+/* Jadwal konsultasi WhatsApp tampil (v2.4.2): utamakan aturan
    WHATSAPP aktif dari boot; backend v1.8.5 tanpa baris WHATSAPP
    mengirim jadwalRingkas bawaan pada status konsultasiWa (dipakai
    apa adanya, jam dinormalkan titik); backend lama yang belum
@@ -2205,7 +2211,7 @@ function caraAktif(cara) {
     && !(S.boot && S.boot.layananStatus && S.boot.layananStatus[cara]
       && S.boot.layananStatus[cara].aktif === false);
 }
-/* ===== Status layanan SATU SUMBER v2.4.1 =====
+/* ===== Status layanan SATU SUMBER v2.4.2 =====
    Penyebab temuan live 25 Des 2026: badge kartu janji/WA Beranda dan
    Layanan hanya membaca saklar (caraAktif/waSiap) sehingga menulis
    "Dibuka/Dapat dibuat sekarang", sedangkan kartu Jam Layanan membaca
@@ -2511,6 +2517,38 @@ function keteranganStatusKartu(status, keteranganBuka, keteranganBelum, keterang
       keteranganTutup].filter(Boolean).join(' '),
     status.keadaan);
 }
+/* Keterangan RINGKAS kartu layanan (v2.4.2, temuan screenshot
+   Raihan empat card Beranda): badge sudah menyatakan Tutup hari
+   ini / Di luar jam layanan, jadwal tampil sekali sebagai baris
+   jadwal, jadi paragraf cukup nama libur (bila ada) + buka
+   berikutnya tanpa jamnya + langkah berikut yang jujur. Tidak ada
+   lagi "Hari ini bukan hari layanan. Buka berikutnya ... pukul
+   08.00–16.00 WIB." berulang dengan baris jadwal. Saat buka/belum
+   keterangan kartu admin tetap dipakai. Status tetap satu sumber
+   statusLayananSatu yang sama. */
+function keteranganRingkasKartu(status, keteranganBuka, keteranganBelum, aksiTutup) {
+  if (status.buka) return keteranganBuka;
+  if (status.keadaan === 'belum') return keteranganBelum;
+  const kalimat = kalimatStatus(status.keterangan);
+  const libur = kalimat.find(s => /libur|cuti bersama/i.test(s)) || '';
+  const berikutMentah = kalimat.find(s => /^buka berikutnya/i.test(s)) || '';
+  const berikut = berikutMentah
+    .replace(/\s+pukul\s+[\d.]+\s*[–-]\s*[\d.]+\s*WIB\.?$/i, '.');
+  const jamHariIni = !berikut && status.keadaan === 'di-luar-jam'
+    && status.jamHariIni ? 'Jam hari ini ' + status.jamHariIni + '.' : '';
+  const hasil = dedupeKeteranganStatus(
+    [libur, berikut || jamHariIni, aksiTutup].filter(Boolean).join(' '),
+    status.keadaan);
+  return hasil || aksiTutup || keteranganBelum;
+}
+/* Baris jadwal/info kartu: bagian hari dan jam tidak terpotong di
+   tengah (mis. "08.00–" / "11.00 WIB"); pecah hanya di pemisah. */
+function jadwalKartuHtml(teks, namaIkon) {
+  const bagian = String(teks || '').split(' · ')
+    .map(b => `<span class="jadwal-bagian">${esc(b)}</span>`)
+    .join('<span class="jadwal-pemisah" aria-hidden="true"> · </span>');
+  return `<p class="jadwal-kartu-wa">${ikon(namaIkon || 'jam')}<span>${bagian}</span></p>`;
+}
 function daftarPerubahanJadwal() {
   const terlihat = new Set();
   const liburMentah = ((S.boot && S.boot.pengecualianTerdekat) || []).filter(p => p.Cara !== 'ONLINE').filter(p => {
@@ -2541,11 +2579,11 @@ function kartuLayanan(templateDiketahuiKosong) {
     { ikon:'kalender', aktif:stJanji.buka, utama:stJanji.buka, layanan:'janji',
       keadaan:stJanji.keadaan, kelasLencana:kelasLencanaStatus(stJanji),
       status:labelStatusLayanan(stJanji, kb.janji.badgeAktif, kb.janji.badgeTutup),
-      judul:'Janji Temu Datang Langsung',
-      teks:keteranganStatusKartu(stJanji,
+      judul:'Janji Temu Datang Langsung', jadwal:jadwalTatapMukaTampil(),
+      teks:keteranganRingkasKartu(stJanji,
         'Pilih hari dan jam, lalu tunggu konfirmasi petugas.',
         'Pembuatan janji datang langsung sedang ditutup.',
-        'Janji untuk hari layanan berikutnya tetap dapat dibuat.'),
+        'Janji hari berikutnya tetap dapat dibuat.'),
       aksi:stJanji.aktifFitur ? '<a class="btn btn-hijau btn-kecil" href="#janji">Buat janji</a>' : '' },
     /* Card Konsultasi WhatsApp halaman Layanan: teks mengikuti
        pengaturan kartu; status jam WA sendiri, satu sumber yang sama
@@ -2555,14 +2593,16 @@ function kartuLayanan(templateDiketahuiKosong) {
       keadaan:stWa.keadaan, kelasLencana:kelasLencanaStatus(stWa),
       status:labelStatusLayanan(stWa, wa.badgeAktif, wa.badgeBelum),
       judul:wa.judul, jadwal:jadwalWaTampil(),
-      teks:keteranganStatusKartu(stWa, wa.keteranganAktif, wa.keteranganBelum,
-        'Pesan WhatsApp tetap dapat dikirim.'),
+      teks:keteranganRingkasKartu(stWa, wa.keteranganAktif, wa.keteranganBelum,
+        'Pesan tetap dapat dikirim.'),
       aksi:stWa.aktifFitur
         ? `<a class="btn btn-garis btn-kecil" href="${esc(tautanWA())}" target="_blank" rel="noopener" data-konsultasi="1">${ikon('chat')}${esc(wa.tombol)}</a>`
         : `<button class="btn btn-garis btn-kecil" type="button" disabled aria-disabled="true">${ikon('chat')}${esc(wa.tombol)}</button>` },
     { ikon:'dokumen', aktif:templateAktif, status:templateAktif ? 'Dibuka' : 'Belum tersedia',
       kelasLencana:templateAktif ? 'lencana-aktif' : '',
       judul:'Contoh Dokumen',
+      jadwal:templateAktif ? 'Dapat diunduh kapan saja' : 'Tanyakan kepada petugas POSBAKUM',
+      jadwalIkon:'unduh',
       teks:templateAktif ? 'Unduh contoh format dokumen tanpa mengisi data pribadi.'
         : 'Contoh format belum dapat diunduh di sini.',
       aksi:templateAktif ? '<a class="btn btn-garis btn-kecil" href="#template">Lihat dokumen</a>'
@@ -2573,7 +2613,7 @@ function kartuLayanan(templateDiketahuiKosong) {
       <div class="kartu-atas"><span class="ikon-lengkung" aria-hidden="true">${ikon(k.ikon)}</span>
       <span class="lencana ${k.kelasLencana || ''}">${esc(k.status)}</span></div>
       <h3>${esc(k.judul)}</h3><p>${esc(k.teks)}</p>
-      ${k.jadwal ? `<p class="jadwal-kartu-wa">${ikon('jam')}<span>${esc(k.jadwal)}</span></p>` : ''}
+      ${k.jadwal ? jadwalKartuHtml(k.jadwal, k.jadwalIkon) : ''}
       ${k.aksi ? `<div class="kartu-aksi">${k.aksi}</div>` : ''}
     </article>`).join('')}
   </div>`;
@@ -2671,7 +2711,7 @@ function teksCMSHtml(teks, kelas) {
 }
 
 /* Kartu Jam Layanan: kartu keempat sejajar tiga kartu layanan, dua
-   baris jelas (v2.4.1) — Datang langsung Senin–Kamis
+   baris jelas (v2.4.2) — Datang langsung Senin–Kamis
    08.00–11.00 WIB dan Konsultasi Via WhatsApp Senin–Kamis
    08.00–16.00 WIB — masing-masing label + hari/jam + statusnya
    sendiri (mis. Senin 13.00: datang langsung di luar jam, WA buka
@@ -2743,31 +2783,34 @@ function stripLayanan(templateDiketahuiKosong) {
   const stJanji = statusLayananSatu('TATAP_MUKA');
   const stWa = statusLayananSatu('WHATSAPP');
   const templateAktif = aktifNilai(set_('SAKLAR_TEMPLATE', '1')) && !templateDiketahuiKosong;
-  const sel = (ikonNama, aktif, lencana, judul, isi, aksi, kelasSel, layanan, status, jadwal) =>
+  const sel = (ikonNama, aktif, lencana, judul, isi, aksi, kelasSel, layanan, status, jadwal, jadwalIkon) =>
     `<article class="sel-strip ${kelasSel || ''} ${aktif ? '' : 'sel-belum'}"${layanan ? ` data-layanan="${layanan}" data-status-layanan="${status.keadaan}"` : ''}>
     <div class="kartu-atas"><span class="ikon-lengkung" aria-hidden="true">${ikon(ikonNama)}</span>
     <span class="lencana ${status ? kelasLencanaStatus(status) : aktif ? 'lencana-aktif' : ''}">${esc(lencana)}</span></div>
     <h3>${esc(judul)}</h3><p>${esc(isi)}</p>
-    ${jadwal ? `<p class="jadwal-kartu-wa">${ikon('jam')}<span>${esc(jadwal)}</span></p>` : ''}
+    ${jadwal ? jadwalKartuHtml(jadwal, jadwalIkon) : ''}
     ${aksi ? `<div class="sel-aksi">${aksi}</div>` : ''}</article>`;
   const kartu = [];
   if (kb.janji.tampil) kartu.push(sel('kalender', stJanji.buka,
     labelStatusLayanan(stJanji, kb.janji.badgeAktif, kb.janji.badgeTutup), kb.janji.judul,
-    keteranganStatusKartu(stJanji, kb.janji.keteranganAktif, kb.janji.keteranganTutup,
-      'Janji untuk hari layanan berikutnya tetap dapat dibuat.'),
+    keteranganRingkasKartu(stJanji, kb.janji.keteranganAktif, kb.janji.keteranganTutup,
+      'Janji hari berikutnya tetap dapat dibuat.'),
     `<div class="aksi-janji-status">${stJanji.aktifFitur ? `<a class="btn btn-hijau btn-kecil" href="#janji">${esc(kb.janji.tombol)}</a>` : ''}<a class="btn btn-garis btn-kecil btn-status-janji" href="#status">${esc(kb.janji.tombolKedua)}</a></div>`,
-    stJanji.buka ? 'sel-utama' : '', 'janji', stJanji));
+    stJanji.buka ? 'sel-utama' : '', 'janji', stJanji, jadwalTatapMukaTampil()));
   if (kb.whatsapp.tampil) kartu.push(sel('chat', stWa.buka,
     labelStatusLayanan(stWa, kb.whatsapp.badgeAktif, kb.whatsapp.badgeBelum), kb.whatsapp.judul,
-    keteranganStatusKartu(stWa, kb.whatsapp.keteranganAktif, kb.whatsapp.keteranganBelum,
-      'Pesan WhatsApp tetap dapat dikirim.'),
+    keteranganRingkasKartu(stWa, kb.whatsapp.keteranganAktif, kb.whatsapp.keteranganBelum,
+      'Pesan tetap dapat dikirim.'),
     stWa.aktifFitur ? `<a class="btn btn-garis btn-kecil" href="${esc(tautanWA())}" target="_blank" rel="noopener" data-konsultasi="1">${ikon('chat')}${esc(kb.whatsapp.tombol)}</a>` : '',
     '', 'whatsapp', stWa, jadwalWaTampil()));
   if (kb.dokumen.tampil) kartu.push(sel('dokumen', templateAktif,
     templateAktif ? kb.dokumen.badgeAktif : kb.dokumen.badgeBelum, kb.dokumen.judul,
     templateAktif ? kb.dokumen.keteranganAktif : kb.dokumen.keteranganBelum,
     templateAktif ? `<a class="btn btn-garis btn-kecil" href="#template">${esc(kb.dokumen.tombol)}</a>`
-      : `<a class="tautan-aksi" href="#template" aria-label="${esc(kb.dokumen.tombolBelum.replace(/\u2192/g, '').trim() + ' ' + kb.dokumen.judul)}">${esc(kb.dokumen.tombolBelum)}</a>`));
+      : `<a class="tautan-aksi" href="#template" aria-label="${esc(kb.dokumen.tombolBelum.replace(/\u2192/g, '').trim() + ' ' + kb.dokumen.judul)}">${esc(kb.dokumen.tombolBelum)}</a>`,
+    '', '', null,
+    templateAktif ? 'Dapat diunduh kapan saja' : 'Tanyakan kepada petugas POSBAKUM',
+    'unduh'));
   if (kb.jam.tampil) kartu.push(kartuJamLayanan(kb.jam));
   if (!kartu.length) return '';
   return `<section class="strip-layanan strip-jumlah-${kartu.length}" aria-labelledby="judul-layanan-utama">
@@ -2783,8 +2826,8 @@ async function layarBeranda(seq) {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.4.1">
-        <img src="./assets/hero-posbakum.webp?v=2.4.1" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.4.2">
+        <img src="./assets/hero-posbakum.webp?v=2.4.2" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -3564,7 +3607,7 @@ async function layarLainnya(seq) {
 }
 
 /* ---------- Ruang staf ---------- */
-/* v2.4.1 shell Ruang Petugas: kepala sidebar seperti header depan
+/* v2.4.2 shell Ruang Petugas: kepala sidebar seperti header depan
    (logo + SI-PANKUM satu baris nowrap + subjudul ringkas + versi kecil
    di bawahnya, tanpa badge samping dan tanpa baris lembaga), sidebar
    272px desktop, 240px tablet, drawer HP; menu flex:1 overflow-y auto,
@@ -3614,7 +3657,7 @@ function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
       <div class="sisi-kop">${penanda('gelap')}<div class="sisi-kop-teks">
         <div class="nama">${esc(set_('NAMA_APLIKASI','SI-PANKUM'))}</div>
         <div class="unit">Ruang Petugas POSBAKUM</div>
-        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.4.1')}</div></div></div>
+        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.4.2')}</div></div></div>
       <nav class="sisi-nav" aria-label="Menu petugas">${menuHtml}</nav>
       <div class="sisi-bawah">
         <a class="profil-petugas${aktif==='akun'?' aktif':''}" href="#staf-akun" aria-label="Akun Saya: ${esc(nama)}" title="Akun Saya">
@@ -4912,7 +4955,7 @@ async function stafStatistik(seq) {
         <span class="rel"><i style="width:${Math.round(v/maks*100)}%"></i></span></div>`).join('') : '<p class="catatan">Belum ada data pada periode ini.</p>'}
     </div></section>`;
   };
-  /* Orang unik janji + perangkat unik konsultasi WA v2.4.1 (kontrak
+  /* Orang unik janji + perangkat unik konsultasi WA v2.4.2 (kontrak
      backend v1.8.3): statistik.data menambah janjiOrangUnik,
      konsultasiPerangkatUnik, konsultasiUnikMulaiDicatat (ISO/null).
      Backend lama yang belum mengirim field baru tampil tanda — dengan
@@ -4971,7 +5014,7 @@ async function stafStatistik(seq) {
   };
 }
 
-/* Statistik Pengunjung v2.4.1 khusus ADMIN: action
+/* Statistik Pengunjung v2.4.2 khusus ADMIN: action
    statistikPengunjung.data. Field kanonis backend dibaca lebih dulu
    (hariIni/tujuhHari/tigaPuluhHari/bulanIni/tahunIni/total, sama
    persis dengan panel Statistik Pengunjung publik agar angkanya konsisten;
@@ -6033,7 +6076,7 @@ function stafAkun(seq) {
 }
 
 
-/* Pencatatan kunjungan v2.4.1 (kontrak final backend v1.8.4):
+/* Pencatatan kunjungan v2.4.2 (kontrak final backend v1.8.4):
    action publik kunjungan.catat payload {halaman, perangkat, sesi,
    perangkatId}; perangkatId ID acak persisten yang sama dengan klik
    WA (kunci localStorage sama), balasan {tercatat, duplikat,
