@@ -1,4 +1,12 @@
-/* API SIPANKUM Modern v2.4.4 — pasangan backend v1.8.6
+/* API SIPANKUM Modern v2.4.5 — Masuk dengan Google (Google
+   Identity Services): action auth.googleLogin {credential}
+   diperlakukan persis auth.login (cache sesi dibersihkan dulu,
+   token + pengguna dari balasan {token, pengguna} disimpan,
+   _sesudah auth.boot + dash.data dalam 1 panggilan, galat
+   AUTH_REQUIRED tidak memicu sesi-habis). Credential Google
+   hanya diteruskan ke backend untuk diverifikasi server;
+   tidak ada Client Secret di frontend. Sebelumnya pasangan
+   backend v1.8.6
    (publik.konten memuat bantuanHukum, konten.listStaf memuat
    bantuanHukum + bantuanHukumTersimpan, action ADMIN
    bantuanHukum.simpan/bantuanHukum.reset; semua lewat jalur
@@ -195,7 +203,7 @@ const API = (() => {
       const g = res.error || {};
       const err = new Error(g.message || 'Permintaan ditolak server.');
       err.code = g.code || 'SERVER'; err.fields = g.fields || null;
-      if (err.code === 'AUTH_REQUIRED' && action !== 'auth.login') {
+      if (err.code === 'AUTH_REQUIRED' && action !== 'auth.login' && action !== 'auth.googleLogin') {
         setToken(''); hapusCacheSesi();
         document.dispatchEvent(new CustomEvent('sipankum:sesi-habis'));
       }
@@ -310,7 +318,8 @@ const API = (() => {
     if (BACA[action]) return ambilBaca(action, payload, opsi);
     if (BACA_SENSITIF[action]) return lemparBilaGalat(await kirimMentah(action, payload, false), action);
     if (TULIS_RINGAN[action]) return lemparBilaGalat(await kirimMentah(action, payload, false), action);
-    if (action === 'auth.login') { hapusCacheSesi(); setToken(''); } // ganti pengguna: bersih dulu
+    const aksiMasuk = action === 'auth.login' || action === 'auth.googleLogin';
+    if (aksiMasuk) { hapusCacheSesi(); setToken(''); } // ganti pengguna: bersih dulu
     let sesudah = opsi.sesudah;
     if (!sesudah && typeof API.sesudahHalaman === 'function') {
       try { sesudah = API.sesudahHalaman(action) || undefined; } catch (e) {}
@@ -322,7 +331,7 @@ const API = (() => {
     const data = lemparBilaGalat(res, action);
     if (sesudah && sesudah.length && !(res && Array.isArray(res.sesudah)))
       sesudahTidakDidukung = true; // backend lama: berikutnya tanpa _sesudah
-    if (action === 'auth.login' && data) { if (data.token) setToken(data.token); setPengguna(data.pengguna); }
+    if (aksiMasuk && data) { if (data.token) setToken(data.token); setPengguna(data.pengguna); }
     setelahTulis(sesudah, res && res.sesudah);
     // nq: antrean WA baru — kuras di latar (tidak ditunggu layar; trigger 5
     // menit tetap jalur utama bila klien ini pergi). Dibatasi laju server.
