@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v2.4.7 — Masuk dengan Google di halaman Masuk
+/* SIPANKUM Modern v2.4.8 — Masuk dengan Google di halaman Masuk
    Petugas: tombol resmi GIS di atas form lama dengan pemisah
    "atau", keadaan nonaktif/belum termuat/sibuk terang-gelap-HP
    (blok akhir berkas). Sebelumnya Bantuan Hukum Cuma-Cuma: card lebar
@@ -20,7 +20,7 @@
    Pengunjung unik di panel footer penuh yang sama. Sebelumnya KPI Statistik & Laporan enam kartu satu set
    (desktop 3x2, tablet/HP lebar 2 kolom, HP sempit 1 kolom; kartu
    sebaris sama tinggi, nilai sejajar, keterangan menempel bawah;
-   blok v2.4.7 di akhir berkas). Sebelumnya footer publik tiga kolom
+   blok v2.4.8 di akhir berkas). Sebelumnya footer publik tiga kolom
    sejajar presisi, panel
    Statistik Pengunjung penuh tanpa ruang kosong (judul persis
    "Statistik Pengunjung"; keterangan sejajar Total Pengunjung di
@@ -31,9 +31,9 @@
    sebelumnya gulir halus Lenis 1.3.32 halaman publik saja dan panel
    Statistik Pengunjung hijau-emas di atas footer publik + Baca Audio menu
    Aksesibilitas (sorotan teks dibaca, tombol Berhenti Membaca melayang);
-   blok v2.4.7 di akhir berkas. Sebelumnya card langkah formulir janji seragam,
+   blok v2.4.8 di akhir berkas. Sebelumnya card langkah formulir janji seragam,
    aksesibilitas (ukuran teks/kontras/gerak/garis tautan), statistik
-   pengunjung; blok v2.4.7 di akhir berkas. Sebelumnya halaman Layanan tanpa card pertemuan tambahan
+   pengunjung; blok v2.4.8 di akhir berkas. Sebelumnya halaman Layanan tanpa card pertemuan tambahan
    (gaya card terhapus dibersihkan; tiga card layanan tetap sejajar);
    sebelumnya footer publik rapat ala referensi PTUN
    (blok akhir berkas: judul berikon tautan + garis tipis, tautan
@@ -808,7 +808,7 @@ h1,h2,h3{letter-spacing:-.025em}
 /* Hero foto petugas POSBAKUM. position:relative wajib: gambar dan
    gradasi hero absolute inset:0 harus mengacu ke section ini, bukan
    ke jendela; tanpa itu di jendela sangat tinggi gambar meluber
-   jauh ke bawah section dan menutupi konten di bawahnya (v2.4.7). */
+   jauh ke bawah section dan menutupi konten di bawahnya (v2.4.8). */
 .hero-posbakum{position:relative;isolation:isolate;min-height:640px;background:#063d2a;border-bottom:4px solid var(--emas)}
 .hero-gambar{position:absolute;inset:0;z-index:-2;display:block}
 .hero-gambar img{width:100%;height:100%;display:block;object-fit:cover;object-position:center}
@@ -1681,7 +1681,7 @@ body[data-rute="beranda"] .strip-layanan.strip-jumlah-4{grid-template-columns:re
    tinggi yang sama. Tombol utama Buat janji tetap hijau agar aksi utama
    mudah dikenali; Status Janji tetap tombol sekunder di sampingnya. */
 .strip-layanan,.layanan-tiga{align-items:stretch}
-/* v2.4.7: latar/border/bayangan krem HANYA tema terang (scope
+/* v2.4.8: latar/border/bayangan krem HANYA tema terang (scope
    html:not gelap), agar aturan gelap di bawah tidak lagi kalah
    perang !important (card WA/Dokumen krem dengan
    teks putih pada tema gelap). Nilai terang persis sama seperti
@@ -1859,7 +1859,7 @@ html:not([data-tema="gelap"]) .kartu-layanan.kartu-belum .ikon-lengkung{
 .hero-posbakum .pengantar{max-width:min(52ch,100%);overflow-wrap:break-word}
 @media(max-width:560px){.hero-posbakum h1{font-size:clamp(32px,10vw,40px);line-height:1.08}.hero-posbakum .pengantar{font-size:16px;line-height:1.58}}
 
-/* v2.4.7 Turbo: bilah progres klik menu — umpan balik seketika selagi
+/* v2.4.8 Turbo: bilah progres klik menu — umpan balik seketika selagi
    data menu baru diambil; hilang begitu render selesai. */
 body[data-memuat="1"]::after{content:"";position:fixed;inset:0 auto auto 0;height:3px;width:40%;
   background:linear-gradient(90deg,var(--utama,#0b3d2a),#c9a227);z-index:9999;pointer-events:none;
@@ -1867,13 +1867,13 @@ body[data-memuat="1"]::after{content:"";position:fixed;inset:0 auto auto 0;heigh
 @keyframes bilah-memuat{from{transform:translateX(-60%)}to{transform:translateX(220%)}}
 @media (prefers-reduced-motion:reduce){body[data-memuat="1"]::after{animation:none;width:100%}}
 
-/* v2.4.7 logo SI-PANKUM: simbol transparan tanpa kotak huruf S;
+/* v2.4.8 logo SI-PANKUM: simbol transparan tanpa kotak huruf S;
    wadah lama (header/footer/login/bilah/pratinjau) menentukan ukuran. */
 .penanda.penanda-logo{border:0;background:transparent;box-shadow:none;overflow:visible}
 .penanda.penanda-logo img{width:100%;height:100%;object-fit:contain;background:transparent}
 .merek .penanda.penanda-logo,.pratinjau-header .penanda.penanda-logo{background:transparent}
 
-/* ================= tema terang/gelap v2.4.7 =================
+/* ================= tema terang/gelap v2.4.8 =================
    Tombol tema di kanan atas header, dekat Masuk Petugas. Tema terang
    persis tampilan hijau-emas sebelumnya; tema gelap memakai latar
    hijau sangat tua, card gelap, teks terang, aksen emas. Pilihan
@@ -1909,7 +1909,7 @@ body[data-memuat="1"]::after{content:"";position:fixed;inset:0 auto auto 0;heigh
   body,.kop,.kartu,.modal,.nav-bawah,.dash-kepala,
   .field input,.field select,.field textarea,.kotak-cari input{
     transition:background-color .25s ease,color .25s ease,border-color .25s ease}
-  /* v2.4.7: transisi card digabung agar hover (transform/bayangan)
+  /* v2.4.8: transisi card digabung agar hover (transform/bayangan)
      tidak hilang tertimpa transisi ganti tema. */
   .sel-strip,.kartu-layanan{
     transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease,background-color .25s ease,color .25s ease}
@@ -2117,7 +2117,7 @@ html[data-tema="gelap"] .sisi{background:linear-gradient(180deg,#052015,#03170f)
 /* Footer tetap hijau tua, diperdalam pada tema gelap */
 html[data-tema="gelap"] .kaki-publik{background:linear-gradient(180deg,#052015,#03170f)}
 
-/* ================= perbaikan v2.4.7 (audit Laras) =================
+/* ================= perbaikan v2.4.8 (audit Laras) =================
    1) Card layanan satu set di kedua tema: latar krem terang hanya
       untuk tema terang; tema gelap selalu card hijau tua dengan teks
       terang terbaca (beranda 4 card, Layanan 3 card, aktif maupun
@@ -2218,7 +2218,7 @@ html[data-tema="gelap"] .tombol-tema{
   html[data-tema="gelap"] .kartu-layanan:hover{transform:none}
 }
 
-/* ================= tipografi footer v2.4.7 (penilaian Laras) =================
+/* ================= tipografi footer v2.4.8 (penilaian Laras) =================
    Font sistem dipertahankan tanpa unduhan baru: brand SI-PANKUM saja
    memakai serif, semua teks footer lain sans sistem. Perbaikan pada
    skala/ritme: hierarki ukuran-jarak jelas, baseline brand sejajar
@@ -2322,7 +2322,7 @@ html[data-tema="gelap"] .tombol-tema{
   body[data-rute="janji"] .kaki-publik{padding-bottom:0}
 }
 
-/* ================= dashboard Ruang Petugas v2.4.7 (Laras) =================
+/* ================= dashboard Ruang Petugas v2.4.8 (Laras) =================
    Shell sidebar+topbar semua rute staf. Sidebar 264px desktop, 224px
    tablet, drawer HP. Token hijau-emas yang ada; tema gelap memakai
    token gelap yang ada. Panel radius 20px, bayangan lembut, target
@@ -2516,7 +2516,7 @@ html[data-tema="gelap"] .kal-sel.hari-ini{background:#143d27;color:#8fe6b8}
   a.kpi-kartu{transition:border-color .2s ease,box-shadow .2s ease}
 }
 
-/* ================= sidebar Ruang Petugas rapi v2.4.7 =================
+/* ================= sidebar Ruang Petugas rapi v2.4.8 =================
    Kepala sidebar seperti header depan: logo simbol + SI-PANKUM satu
    baris utuh (nowrap, tidak pecah kata) + subjudul ringkas
    "Ruang Petugas POSBAKUM" + versi kecil di bawahnya. Badge versi
@@ -2590,7 +2590,7 @@ html[data-tema="gelap"] .sisi-versi{color:#9db8a8}
   .sisi-kop .unit{font-size:11.5px}
 }
 
-/* ================= footer rapat v2.4.7 (spesifikasi Laras) =================
+/* ================= footer rapat v2.4.8 (spesifikasi Laras) =================
    Ala referensi footer PTUN yang rapat: spasi vertikal dipadatkan
    berirama tanpa sesak. Judul semua kolom berikon tautan + garis
    bawah tipis, tautan berikon chevron di kiri (pengganti ikon tautan
@@ -2668,7 +2668,7 @@ html[data-tema="gelap"] .kaki-judul{border-bottom-color:rgba(227,179,65,.45)}
   .kaki-petugas:hover .kaki-ikon-chevron{transform:translateX(2px)}
 }
 
-/* ================= v2.4.7: card langkah janji + aksesibilitas +
+/* ================= v2.4.8: card langkah janji + aksesibilitas +
    statistik pengunjung (blok akhir agar menang cascade) ================= */
 
 /* --- A. Langkah 1/2/3 formulir janji: judul + isi di dalam card yang
@@ -2858,8 +2858,8 @@ h1:focus,h2:focus,main:focus{outline:none;box-shadow:none}
   .tombol-akses .label-ringkas{display:none}
 }
 
-/* ================= v2.4.7: Statistik Pengunjung + Baca Audio =================
-   Gaya dasar panel Statistik Pengunjung hijau tua + emas (sejak v2.4.7
+/* ================= v2.4.8: Statistik Pengunjung + Baca Audio =================
+   Gaya dasar panel Statistik Pengunjung hijau tua + emas (sejak v2.4.8
    panel berada di dalam footer di samping Tautan Resmi — penyesuaian
    di blok paling akhir berkas; gaya strip di sini menjadi penutup
    halaman bila footer disembunyikan admin), sama di tema
@@ -2953,7 +2953,7 @@ html[data-kontras-tinggi="1"] .sedang-dibaca{outline-width:4px;
 #akses-berhenti .ic{width:16px;height:16px;fill:currentColor;stroke:none}
 #akses-berhenti[disabled]{opacity:.55;cursor:not-allowed}
 
-/* ================= v2.4.7: gulir halus Lenis halaman publik =================
+/* ================= v2.4.8: gulir halus Lenis halaman publik =================
    CSS rekomendasi resmi lenis@1.3.32 (dist/lenis.css, MIT
    © darkroom.engineering; lisensi penuh di js/vendor/LICENSE-lenis.txt)
    disalin apa adanya. Kelas .lenis hanya ada selama instans hidup di
@@ -2992,7 +2992,7 @@ html.lenis body {
    dihancurkan -> aturan ini lepas dan perilaku native kembali. */
 html.lenis{scroll-behavior:auto}
 
-/* ================= v2.4.7: Statistik Pengunjung di samping Tautan Resmi =================
+/* ================= v2.4.8: Statistik Pengunjung di samping Tautan Resmi =================
    Panel tidak lagi strip terpisah di atas footer: ia menjadi kolom
    kanan baris bawah footer (kaki-baris-tautan-statistik), tepat di
    samping kolom Tautan Resmi, satu kesatuan hijau-emas yang sama di
@@ -3088,7 +3088,7 @@ html[data-kontras-tinggi="1"] .statistik-situs-di-footer,
 html[data-kontras-tinggi="1"] .statistik-pratinjau{
   border-width:2px;border-color:rgba(255,217,122,.85)}
 
-/* ================= v2.4.7: footer tiga kolom sejajar presisi =================
+/* ================= v2.4.8: footer tiga kolom sejajar presisi =================
    Baris utama desktop satu baris tiga kolom: kiri merek/kontak,
    tengah Tautan Resmi, kanan Statistik Pengunjung. Teks atas ketiganya
    (SI-PANKUM, TAUTAN RESMI, STATISTIK PENGUNJUNG) segaris: merek dan
@@ -3286,7 +3286,7 @@ html[data-kontras-tinggi="1"] .statistik-pratinjau{
 html[data-kontras-tinggi="1"] .kaki-tiga .statistik-situs-di-footer{
   border-width:2px;border-color:rgba(255,217,122,.85)}
 
-/* ================= v2.4.7: panel Statistik Pengunjung penuh =================
+/* ================= v2.4.8: panel Statistik Pengunjung penuh =================
    Permintaan Raihan: tinggi footer disesuaikan sehingga tampilan
    Statistik Pengunjung penuh, jangan ada ruang kosong, dan judul
    panel persis "Statistik Pengunjung". Susunan lama (kepala sempit
@@ -3361,7 +3361,7 @@ html[data-kontras-tinggi="1"] .kaki-tiga .statistik-situs-di-footer{
     font-size:calc(18px * var(--skala-teks))}
 }
 
-/* ================= v2.4.7: KPI Statistik & Laporan enam kartu =================
+/* ================= v2.4.8: KPI Statistik & Laporan enam kartu =================
    Total permohonan janji, Orang unik janji, Klik konsultasi WhatsApp,
    Perangkat unik konsultasi WA, Contoh dokumen terunduh, dan
    Rata-rata konfirmasi satu set: desktop 3x2, tablet/HP lebar 2 kolom,
@@ -3391,7 +3391,7 @@ html[data-kontras-tinggi="1"] .kaki-tiga .statistik-situs-di-footer{
   .kpi-statistik .label{min-height:0}
 }
 
-/* ================= v2.4.7: label statistik footer segaris =================
+/* ================= v2.4.8: label statistik footer segaris =================
    Label kotak yang panjang membungkus dua baris
    di kotak sempit sehingga angkanya lebih rendah dari kotak lain
    sebaris. Tinggi label dicadangkan dua baris untuk semua kotak
@@ -3406,11 +3406,11 @@ html[data-kontras-tinggi="1"] .kaki-tiga .statistik-situs-di-footer{
     font-size:min(calc(10px * var(--skala-teks)),1.55cqw)}
 }
 
-/* ================= v2.4.7: Statistik Pengunjung ringkas =================
+/* ================= v2.4.8: Statistik Pengunjung ringkas =================
    Keterangan publik kini satu kalimat pendek tanpa kata unik dan
    label persis Total Pengunjung, Pengunjung Hari Ini, 7 Hari
    Terakhir, Bulan Ini, Tahun Ini, jadi
-   cadangan label dua baris v2.4.7 sebelumnya tidak diperlukan lagi:
+   cadangan label dua baris v2.4.8 sebelumnya tidak diperlukan lagi:
    label satu baris (nowrap, font diskalakan lebar panel lewat cqw
    agar tidak terpotong di desktop/laptop/tablet/HP termasuk skala
    teks Aksesibilitas), angka segaris presisi antar kotak, dan kisi
@@ -3447,7 +3447,7 @@ html[data-kontras-tinggi="1"] .kaki-tiga .statistik-situs-di-footer{
   .kaki-tiga .statistik-situs-di-footer .statistik-situs-ket{max-width:52ch}
 }
 
-/* ================= v2.4.7: admin mobile rapi =================
+/* ================= v2.4.8: admin mobile rapi =================
    Perbaikan screenshot HP Raihan (26 Des 2026): bilah atas Ruang
    Petugas menumpuk acak (Catat janji manual + Aksesibilitas +
    lonceng sebaris, tema jatuh ke baris sendiri) dan baris Janji
@@ -3526,7 +3526,7 @@ html[data-kontras-tinggi="1"] .kaki-tiga .statistik-situs-di-footer{
   .dash td{grid-template-columns:92px minmax(0,1fr);column-gap:10px}
 }
 
-/* ================= v2.4.7: jam konsultasi WhatsApp sendiri =================
+/* ================= v2.4.8: jam konsultasi WhatsApp sendiri =================
    Card WA (Beranda + Layanan): baris jadwal WA tersendiri di bawah
    keterangan, ikon jam + teks tebal hijau, tidak menempel tombol.
    Card Jam Layanan: dua baris subcard sejajar (Datang langsung +
@@ -3578,7 +3578,7 @@ html[data-kontras-tinggi="1"] .kaki-tiga .statistik-situs-di-footer{
     padding:12px}
 }
 
-/* ================= v2.4.7: empat card Beranda rapi =================
+/* ================= v2.4.8: empat card Beranda rapi =================
    Temuan screenshot Raihan: ikon janji/WA pucat sedangkan dokumen/
    jam hijau tua, teks status panjang, jadwal WA tampil dua kali,
    Contoh Dokumen kosong besar, Jam Layanan padat, tombol bawah
@@ -3666,7 +3666,7 @@ html[data-tema="gelap"] .kartu-belum h3{color:#eef6ef}
 @media (min-width:1101px){
   .jam-baris-layanan{padding:9px 12px}
 }
-/* Spesifisitas ikon v2.4.7 menyamai aturan sel-belum lama
+/* Spesifisitas ikon v2.4.8 menyamai aturan sel-belum lama
    (html:not/html[data-tema]) agar ikon tutup/belum tetap hijau
    yang sama dengan card buka, terang maupun gelap. */
 html:not([data-tema="gelap"]) .sel-strip .ikon-lengkung,
@@ -3699,7 +3699,7 @@ html[data-tema="gelap"] .kartu-layanan.utama .ikon-lengkung{
 .sel-strip .lencana,.kartu-layanan .lencana{white-space:nowrap}
 .sel-jam-layanan .jam-baris-jadwal{white-space:nowrap;font-size:12.5px}
 
-/* ================= v2.4.7: Bantuan Hukum Cuma-Cuma =================
+/* ================= v2.4.8: Bantuan Hukum Cuma-Cuma =================
    Card lebar hijau zamrud-emas serasi empat card Beranda/kartu
    Layanan (ikon lengkung yang sama, latar krem-emas terang /
    hijau tua gelap, garis atas hijau-emas), di Beranda tepat di
@@ -3776,7 +3776,7 @@ html[data-tema="gelap"] .alat-bantuan-hukum{background:var(--kartu)}
   .bh-kartu{padding:20px}
 }
 
-/* ================= v2.4.7: badge kecil Jam Layanan dihapus =================
+/* ================= v2.4.8: badge kecil Jam Layanan dihapus =================
    Permintaan Raihan: tulisan status di dalam baris Datang
    langsung dan Konsultasi Via WhatsApp dihapus, karena status
    sudah ada di badge utama atas card. Baris cukup label +
@@ -3788,7 +3788,7 @@ html[data-tema="gelap"] .alat-bantuan-hukum{background:var(--kartu)}
   .jam-baris-layanan{padding:11px 12px}
 }
 
-/* ================= v2.4.7: Masuk dengan Google =================
+/* ================= v2.4.8: Masuk dengan Google =================
    Tombol resmi Google Identity Services di atas form nama
    pengguna/kata sandi lama, dipisah garis "atau". Client ID
    kosong: tombol sendiri nonaktif + keterangan singkat. GIS
@@ -3818,11 +3818,11 @@ html[data-tema="gelap"] .alat-bantuan-hukum{background:var(--kartu)}
   .google-tombol{min-height:44px}
 }
 
-/* ================= v2.4.7: pola mobile yang cocok =================
+/* ================= v2.4.8: pola mobile yang cocok =================
    Bottom navigation HP (Beranda, Layanan, Janji, Informasi,
    Masuk), skeleton loading card, sticky header dengan ruang
    anchor, dan bottom sheet detail lembaga/Aksesibilitas dengan
-   swipe to dismiss. FAB WhatsApp dihapus pada v2.4.7 atas
+   swipe to dismiss. FAB WhatsApp dihapus pada v2.4.8 atas
    arahan Raihan; akses WhatsApp tetap lewat card/menu.
    Scroll snap dan pull to
    refresh sengaja tidak dipasang: keduanya dapat mengganggu
@@ -3922,3 +3922,67 @@ html[data-tema="gelap"] .skeleton-tombol{
   background:linear-gradient(100deg,#143626 35%,#2e2a12 50%,#143626 65%);
   background-size:220% 100%}
 html[data-tema="gelap"] .modal-lembar{background:var(--kartu)}
+
+/* ================= v2.4.8: header mobile satu baris =================
+   Arahan Raihan dari screenshot HP live: header publik HP tidak
+   lagi dua baris. Satu baris saja — logo SI-PANKUM di kiri, ikon
+   Aksesibilitas dan ikon tema di kanan, keduanya lingkaran 44px
+   satu gaya dengan label aksesibel. Tombol Masuk atas dihilangkan
+   di HP karena bottom navigation sudah punya Masuk/Ruang.
+   Desktop (>900px) tetap lengkap seperti sebelumnya. Sticky
+   header lebih ringkas sehingga konten naik dan ruang anchor
+   menyesuaikan lewat --tinggi-kepala. */
+@media (max-width:900px){
+  :root{--tinggi-kepala:80px}
+  .kop .header-in{grid-template-columns:minmax(0,1fr) auto;
+    column-gap:10px;row-gap:0;min-height:64px;
+    padding-top:8px;padding-bottom:8px}
+  .kop .header-in .merek{grid-column:1;grid-row:1;justify-self:start;
+    width:auto;min-width:0;gap:9px;min-height:48px}
+  .kop .header-in .merek .penanda{width:38px;height:38px}
+  .kop .header-in .merek-nama{font-size:20px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .kop .header-in .merek-sub2{display:none}
+  .kop .header-in .nav-atas{display:none}
+  .kop .header-in .header-aksi{grid-column:2;grid-row:1;
+    justify-self:end;justify-content:flex-end;gap:8px;flex:none}
+  .kop .header-aksi .tombol-petugas-header{display:none}
+  .kop .header-aksi .tombol-akses,
+  .kop .header-aksi .tombol-tema{width:44px;height:44px;
+    min-width:44px;min-height:44px;padding:0;border-radius:50%;
+    border:2px solid rgba(180,132,24,.85);
+    background:linear-gradient(135deg,#fff8df,#f7e7b8);
+    box-shadow:0 8px 20px rgba(124,82,0,.16),inset 0 1px 0 #fff;
+    color:#075c38}
+  .kop .header-aksi .tombol-akses .label-penuh,
+  .kop .header-aksi .tombol-akses .label-ringkas{display:none}
+  .kop .header-aksi .tombol-akses .ic,
+  .kop .header-aksi .tombol-tema .ic{width:20px;height:20px;flex:none;
+    color:var(--emas-tua)}
+  .kop .header-aksi .tombol-akses:hover,
+  .kop .header-aksi .tombol-tema:hover{
+    background:linear-gradient(135deg,#fff3cf,#f2cd67);
+    border-color:var(--emas)}
+  .kop .header-aksi .tombol-akses:focus-visible,
+  .kop .header-aksi .tombol-tema:focus-visible{
+    outline:3px solid rgba(217,169,47,.65);outline-offset:2px}
+  html[data-tema="gelap"] .kop .header-aksi .tombol-akses,
+  html[data-tema="gelap"] .kop .header-aksi .tombol-tema{
+    background:rgba(227,179,65,.12);
+    border-color:rgba(227,179,65,.55);color:var(--emas-terang);
+    box-shadow:0 8px 20px rgba(0,0,0,.30),
+      inset 0 1px 0 rgba(242,205,103,.25)}
+  html[data-tema="gelap"] .kop .header-aksi .tombol-akses .ic,
+  html[data-tema="gelap"] .kop .header-aksi .tombol-tema .ic{
+    color:var(--emas-terang)}
+  html[data-tema="gelap"] .kop .header-aksi .tombol-akses:hover,
+  html[data-tema="gelap"] .kop .header-aksi .tombol-tema:hover{
+    background:rgba(227,179,65,.22)}
+}
+@media (max-width:380px){
+  .kop .header-in{column-gap:8px}
+  .kop .header-in .merek{gap:8px}
+  .kop .header-in .merek .penanda{width:34px;height:34px}
+  .kop .header-in .merek-nama{font-size:18px}
+  .kop .header-in .header-aksi{gap:6px}
+}
