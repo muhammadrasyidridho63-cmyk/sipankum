@@ -1,4 +1,4 @@
-/* API SIPANKUM Modern v2.4.5 — Masuk dengan Google (Google
+/* API SIPANKUM Modern v2.4.6 — Masuk dengan Google (Google
    Identity Services): action auth.googleLogin {credential}
    diperlakukan persis auth.login (cache sesi dibersihkan dulu,
    token + pengguna dari balasan {token, pengguna} disimpan,
