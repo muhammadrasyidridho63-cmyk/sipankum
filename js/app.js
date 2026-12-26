@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v2.3.9 — Panel Statistik Pengunjung ringkas
+/* SIPANKUM Modern v2.4.0 — Panel Statistik Pengunjung ringkas
    (pasangan backend v1.8.4): keterangan publik satu kalimat pendek
    buatan frontend (keteranganDefinisi backend tidak ditampilkan,
    jadi nama field teknis tidak pernah tampil ke publik), label
@@ -118,7 +118,7 @@ const ikon = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg
 const S = { boot: null, pengguna: null, badge: {}, promptPasang: null };
 const set_ = (k, cadangan) => { const v = S.boot && S.boot.settings ? S.boot.settings[k] : ''; return (v == null || String(v).trim() === '') ? (cadangan || '') : String(v); };
 const aktifNilai = v => /^(1|ya|true|aktif|on)$/i.test(String(v == null ? '' : v).trim());
-/* Tema terang/gelap v2.3.9: pilihan pengguna disimpan di perangkat
+/* Tema terang/gelap v2.4.0: pilihan pengguna disimpan di perangkat
    (localStorage 'sipankum-tema'); bila belum pernah memilih, mengikuti
    preferensi sistem dan ikut berubah bila sistem berubah. Tema awal
    sudah diterapkan skrip kecil di index.html sebelum CSS dimuat,
@@ -145,7 +145,7 @@ function segarkanTombolTema() {
   });
   $$('img[data-logo-tema]').forEach(img => {
     img.src = './assets/' + (gelap
-      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.3.9';
+      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.4.0';
   });
 }
 function terapkanTema(tema, simpan) {
@@ -168,7 +168,7 @@ if (window.matchMedia) {
   else if (mqTema.addListener) mqTema.addListener(dengarTema);
 }
 
-/* Aksesibilitas v2.3.9: ukuran teks (normal/besar/sangat besar), kontras
+/* Aksesibilitas v2.4.0: ukuran teks (normal/besar/sangat besar), kontras
    tinggi, kurangi gerakan, garis bawah tautan, Baca Audio, atur ulang. Pilihan
    tersimpan di perangkat (localStorage 'sipankum-aksesibilitas') dan
    diterapkan sejak awal oleh skrip kecil di index.html sebelum CSS
@@ -177,7 +177,7 @@ if (window.matchMedia) {
    sesuai kebutuhannya; tidak mengklaim kepatuhan standar resmi. */
 const KUNCI_AKSES = 'sipankum-aksesibilitas';
 const AKSES_BAWAAN = { teks: 'normal', kontras: false, gerak: false, tautan: false, audio: false };
-/* Keadaan gulir halus Lenis v2.3.9 (kontroler lengkap sesudah
+/* Keadaan gulir halus Lenis v2.4.0 (kontroler lengkap sesudah
    perilakuGulir di bawah). Dideklarasikan di sini agar panggilan awal
    terapkanAksesibilitas aman: sebelum render publik pertama selesai
    (gulirHalusSiapRender false) Lenis tidak pernah dimuat. */
@@ -208,7 +208,7 @@ function terapkanAksesibilitas(a, simpan) {
      perubahan berlaku tepat saat panel ditutup). */
   segarkanGulirHalus();
 }
-/* Baca Audio v2.3.9 (menu Aksesibilitas): hanya bekerja sesudah pengguna
+/* Baca Audio v2.4.0 (menu Aksesibilitas): hanya bekerja sesudah pengguna
    mengaktifkan saklarnya (tersimpan di perangkat seperti pilihan
    aksesibilitas lain); tidak pernah membaca otomatis sebelum aktif.
    Teks yang ditunjuk kursor dibaca sesudah jeda 550 ms (batal bila
@@ -444,7 +444,7 @@ terapkanAksesibilitas(aksesTersimpan(), false);
 const gerakDikurangi = () => document.documentElement.dataset.kurangiGerak === '1'
   || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const perilakuGulir = () => gerakDikurangi() ? 'auto' : 'smooth';
-/* ---------- Gulir halus Lenis v2.3.9, hanya halaman publik ----------
+/* ---------- Gulir halus Lenis v2.4.0, hanya halaman publik ----------
    Lenis 1.3.32 (MIT © darkroom.engineering) di-self-host di
    js/vendor/lenis-1.3.32.min.js + LICENSE-lenis.txt, dimuat malas
    saat browser idle sesudah render publik pertama (tidak masuk
@@ -516,7 +516,7 @@ function muatLenisLaluHidupkan() {
        jangan unduh vendor; segarkan berikutnya mencoba lagi. */
     if (!syaratGulirHalus()) { lenisMemuat = false; return; }
     const s = document.createElement('script');
-    s.src = './js/vendor/lenis-' + VERSI_LENIS + '.min.js?v=2.3.9';
+    s.src = './js/vendor/lenis-' + VERSI_LENIS + '.min.js?v=2.4.0';
     s.async = true;
     s.onload = () => { lenisMemuat = false; buatGulirHalus(); };
     s.onerror = () => { lenisMemuat = false; lenisGagal = true; };
@@ -1687,7 +1687,7 @@ function penandaDari(huruf, logoUrl, varian) {
   const ikutTema = varian !== 'gelap' && varian !== 'terang';
   const gelap = varian === 'gelap' || (ikutTema && temaAktif() === 'gelap');
   const berkas = gelap ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg';
-  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.3.9" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
+  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.4.0" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
 }
 function penanda(varian) {
   return penandaDari(headerAktif().logo, set_('LOGO_URL'), varian);
@@ -1708,7 +1708,7 @@ function tombolPetugasHeader() {
     : 'Masuk sebagai petugas POSBAKUM';
   return `<a class="tombol-petugas-header${masuk ? ' sudah-masuk' : ''}" href="#${ruteTujuan}" aria-label="${esc(keterangan)}" title="${esc(keterangan)}">${ikon(masuk ? 'kisi' : 'kunci')}<span class="label-penuh">${label}</span><span class="label-ringkas" aria-hidden="true">${ringkas}</span></a>`;
 }
-/* Ikon footer rapat v2.3.9: judul kolom memakai ikon tautan, tiap
+/* Ikon footer rapat v2.4.0: judul kolom memakai ikon tautan, tiap
    tautan memakai chevron di kiri label (pengganti ikon tautan luar
    lama), kontak memakai ikon lokasi/telepon/surat sejajar teks. */
 const ikonKaki = (nama, kelas) =>
@@ -1724,7 +1724,7 @@ function tautanCepatFooterHtml(daftar) {
   }).join('');
 }
 /* Render footer dari objek pengaturan (publik maupun pratinjau admin,
-   persis sama). v2.3.9: baris utama footer tiga kolom satu baris di
+   persis sama). v2.4.0: baris utama footer tiga kolom satu baris di
    desktop — kiri merek/kontak, tengah Tautan Resmi, kanan panel
    Statistik Pengunjung (publik) / penanda posisinya (pratinjau) — dengan
    tepi atas judul/teks segaris dan tepi bawah sama tinggi. Bagian
@@ -1850,7 +1850,7 @@ function kakiPublikDari(f, opsi) {
   return `<footer class="kaki-publik">${barisUtama}${barisTambahan}${barisBawah}</footer>`;
 }
 function kakiPublik() { return kakiPublikDari(footerAktif(), { statistik: true }); }
-/* Panel Statistik Pengunjung v2.3.9: kolom kanan baris utama footer
+/* Panel Statistik Pengunjung v2.4.0: kolom kanan baris utama footer
    tiga kolom (merek/kontak, Tautan Resmi, Statistik Pengunjung), pada
    semua halaman publik (kerangkaPublik). Bila kolom Tautan Resmi
    disembunyikan/kosong panel tetap rapi di baris utama; bila footer
@@ -2041,7 +2041,7 @@ function tautanWA() {
   const pesan = set_('WA_PESAN_PEMBUKA','Selamat pagi, saya ingin bertanya tentang layanan POSBAKUM.');
   return 'https://wa.me/' + n + '?text=' + encodeURIComponent(pesan);
 }
-/* Perangkat unik konsultasi WA v2.3.9 (kontrak backend v1.8.3):
+/* Perangkat unik konsultasi WA v2.4.0 (kontrak backend v1.8.3):
    klik konsultasi mengirim perangkatId acak persisten per perangkat
    (UUID acak di localStorage 'sipankum-perangkat-konsultasi'), BUKAN
    sidik jari perangkat dan tanpa nama/nomor WhatsApp, agar backend
@@ -2136,7 +2136,7 @@ function caraAktif(cara) {
     && !(S.boot && S.boot.layananStatus && S.boot.layananStatus[cara]
       && S.boot.layananStatus[cara].aktif === false);
 }
-/* ===== Status layanan SATU SUMBER v2.3.9 =====
+/* ===== Status layanan SATU SUMBER v2.4.0 =====
    Penyebab temuan live 25 Des 2026: badge kartu janji/WA Beranda dan
    Layanan hanya membaca saklar (caraAktif/waSiap) sehingga menulis
    "Dibuka/Dapat dibuat sekarang", sedangkan kartu Jam Layanan membaca
@@ -2591,8 +2591,8 @@ async function layarBeranda(seq) {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.3.9">
-        <img src="./assets/hero-posbakum.webp?v=2.3.9" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.4.0">
+        <img src="./assets/hero-posbakum.webp?v=2.4.0" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -3364,7 +3364,7 @@ async function layarLainnya(seq) {
 }
 
 /* ---------- Ruang staf ---------- */
-/* v2.3.9 shell Ruang Petugas: kepala sidebar seperti header depan
+/* v2.4.0 shell Ruang Petugas: kepala sidebar seperti header depan
    (logo + SI-PANKUM satu baris nowrap + subjudul ringkas + versi kecil
    di bawahnya, tanpa badge samping dan tanpa baris lembaga), sidebar
    272px desktop, 240px tablet, drawer HP; menu flex:1 overflow-y auto,
@@ -3414,7 +3414,7 @@ function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
       <div class="sisi-kop">${penanda('gelap')}<div class="sisi-kop-teks">
         <div class="nama">${esc(set_('NAMA_APLIKASI','SI-PANKUM'))}</div>
         <div class="unit">Ruang Petugas POSBAKUM</div>
-        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.3.9')}</div></div></div>
+        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.4.0')}</div></div></div>
       <nav class="sisi-nav" aria-label="Menu petugas">${menuHtml}</nav>
       <div class="sisi-bawah">
         <a class="profil-petugas${aktif==='akun'?' aktif':''}" href="#staf-akun" aria-label="Akun Saya: ${esc(nama)}" title="Akun Saya">
@@ -4712,7 +4712,7 @@ async function stafStatistik(seq) {
         <span class="rel"><i style="width:${Math.round(v/maks*100)}%"></i></span></div>`).join('') : '<p class="catatan">Belum ada data pada periode ini.</p>'}
     </div></section>`;
   };
-  /* Orang unik janji + perangkat unik konsultasi WA v2.3.9 (kontrak
+  /* Orang unik janji + perangkat unik konsultasi WA v2.4.0 (kontrak
      backend v1.8.3): statistik.data menambah janjiOrangUnik,
      konsultasiPerangkatUnik, konsultasiUnikMulaiDicatat (ISO/null).
      Backend lama yang belum mengirim field baru tampil tanda — dengan
@@ -4771,7 +4771,7 @@ async function stafStatistik(seq) {
   };
 }
 
-/* Statistik Pengunjung v2.3.9 khusus ADMIN: action
+/* Statistik Pengunjung v2.4.0 khusus ADMIN: action
    statistikPengunjung.data. Field kanonis backend dibaca lebih dulu
    (hariIni/tujuhHari/tigaPuluhHari/bulanIni/tahunIni/total, sama
    persis dengan panel Statistik Pengunjung publik agar angkanya konsisten;
@@ -5833,7 +5833,7 @@ function stafAkun(seq) {
 }
 
 
-/* Pencatatan kunjungan v2.3.9 (kontrak final backend v1.8.4):
+/* Pencatatan kunjungan v2.4.0 (kontrak final backend v1.8.4):
    action publik kunjungan.catat payload {halaman, perangkat, sesi,
    perangkatId}; perangkatId ID acak persisten yang sama dengan klik
    WA (kunci localStorage sama), balasan {tercatat, duplikat,
