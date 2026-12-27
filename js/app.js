@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v2.5.0 — Masuk dengan Google di halaman Masuk
+/* SIPANKUM Modern v2.5.1 — Masuk dengan Google di halaman Masuk
    Petugas (Google Identity Services dimuat malas hanya di
    halaman login; tombol resmi GIS di atas form nama pengguna/
    kata sandi lama dengan pemisah "atau", login lama tetap utuh;
@@ -180,7 +180,7 @@ const ikon = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg
 const S = { boot: null, pengguna: null, badge: {}, promptPasang: null };
 const set_ = (k, cadangan) => { const v = S.boot && S.boot.settings ? S.boot.settings[k] : ''; return (v == null || String(v).trim() === '') ? (cadangan || '') : String(v); };
 const aktifNilai = v => /^(1|ya|true|aktif|on)$/i.test(String(v == null ? '' : v).trim());
-/* Tema terang/gelap v2.5.0: pilihan pengguna disimpan di perangkat
+/* Tema terang/gelap v2.5.1: pilihan pengguna disimpan di perangkat
    (localStorage 'sipankum-tema'); bila belum pernah memilih, mengikuti
    preferensi sistem dan ikut berubah bila sistem berubah. Tema awal
    sudah diterapkan skrip kecil di index.html sebelum CSS dimuat,
@@ -209,7 +209,7 @@ function segarkanTombolTema() {
   if (document.getElementById('google-tombol') && clientIdGoogle()) pasangTombolGoogle();
   $$('img[data-logo-tema]').forEach(img => {
     img.src = './assets/' + (gelap
-      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.5.0';
+      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.5.1';
   });
 }
 function terapkanTema(tema, simpan) {
@@ -232,7 +232,7 @@ if (window.matchMedia) {
   else if (mqTema.addListener) mqTema.addListener(dengarTema);
 }
 
-/* Aksesibilitas v2.5.0: ukuran teks (normal/besar/sangat besar), kontras
+/* Aksesibilitas v2.5.1: ukuran teks (normal/besar/sangat besar), kontras
    tinggi, kurangi gerakan, garis bawah tautan, Baca Audio, atur ulang. Pilihan
    tersimpan di perangkat (localStorage 'sipankum-aksesibilitas') dan
    diterapkan sejak awal oleh skrip kecil di index.html sebelum CSS
@@ -241,7 +241,7 @@ if (window.matchMedia) {
    sesuai kebutuhannya; tidak mengklaim kepatuhan standar resmi. */
 const KUNCI_AKSES = 'sipankum-aksesibilitas';
 const AKSES_BAWAAN = { teks: 'normal', kontras: false, gerak: false, tautan: false, audio: false };
-/* Keadaan gulir halus Lenis v2.5.0 (kontroler lengkap sesudah
+/* Keadaan gulir halus Lenis v2.5.1 (kontroler lengkap sesudah
    perilakuGulir di bawah). Dideklarasikan di sini agar panggilan awal
    terapkanAksesibilitas aman: sebelum render publik pertama selesai
    (gulirHalusSiapRender false) Lenis tidak pernah dimuat. */
@@ -272,7 +272,7 @@ function terapkanAksesibilitas(a, simpan) {
      perubahan berlaku tepat saat panel ditutup). */
   segarkanGulirHalus();
 }
-/* Baca Audio v2.5.0 (menu Aksesibilitas): hanya bekerja sesudah pengguna
+/* Baca Audio v2.5.1 (menu Aksesibilitas): hanya bekerja sesudah pengguna
    mengaktifkan saklarnya (tersimpan di perangkat seperti pilihan
    aksesibilitas lain); tidak pernah membaca otomatis sebelum aktif.
    Teks yang ditunjuk kursor dibaca sesudah jeda 550 ms (batal bila
@@ -508,7 +508,7 @@ terapkanAksesibilitas(aksesTersimpan(), false);
 const gerakDikurangi = () => document.documentElement.dataset.kurangiGerak === '1'
   || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const perilakuGulir = () => gerakDikurangi() ? 'auto' : 'smooth';
-/* ---------- Gulir halus Lenis v2.5.0, hanya halaman publik ----------
+/* ---------- Gulir halus Lenis v2.5.1, hanya halaman publik ----------
    Lenis 1.3.32 (MIT © darkroom.engineering) di-self-host di
    js/vendor/lenis-1.3.32.min.js + LICENSE-lenis.txt, dimuat malas
    saat browser idle sesudah render publik pertama (tidak masuk
@@ -580,7 +580,7 @@ function muatLenisLaluHidupkan() {
        jangan unduh vendor; segarkan berikutnya mencoba lagi. */
     if (!syaratGulirHalus()) { lenisMemuat = false; return; }
     const s = document.createElement('script');
-    s.src = './js/vendor/lenis-' + VERSI_LENIS + '.min.js?v=2.5.0';
+    s.src = './js/vendor/lenis-' + VERSI_LENIS + '.min.js?v=2.5.1';
     s.async = true;
     s.onload = () => { lenisMemuat = false; buatGulirHalus(); };
     s.onerror = () => { lenisMemuat = false; lenisGagal = true; };
@@ -951,7 +951,7 @@ const HARI = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'
 const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 /* CARA hanya cara JANJI (slot, filter, formulir, statistik per cara):
    tetap tatap muka + online saja. WHATSAPP adalah cara JADWAL
-   konsultasi (v2.5.0/backend v1.8.5), hanya untuk aturan jadwal +
+   konsultasi (v2.5.1/backend v1.8.5), hanya untuk aturan jadwal +
    pengecualian admin dan label tanggal tutup; sengaja tidak masuk
    CARA agar tidak muncul sebagai opsi janji di mana pun. */
 const CARA = { TATAP_MUKA: 'Tatap muka', ONLINE: 'Online' };
@@ -1811,7 +1811,7 @@ function penandaDari(huruf, logoUrl, varian) {
   const ikutTema = varian !== 'gelap' && varian !== 'terang';
   const gelap = varian === 'gelap' || (ikutTema && temaAktif() === 'gelap');
   const berkas = gelap ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg';
-  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.5.0" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
+  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.5.1" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
 }
 function penanda(varian) {
   return penandaDari(headerAktif().logo, set_('LOGO_URL'), varian);
@@ -1832,7 +1832,7 @@ function tombolPetugasHeader() {
     : 'Masuk sebagai petugas POSBAKUM';
   return `<a class="tombol-petugas-header${masuk ? ' sudah-masuk' : ''}" href="#${ruteTujuan}" aria-label="${esc(keterangan)}" title="${esc(keterangan)}">${ikon(masuk ? 'kisi' : 'kunci')}<span class="label-penuh">${label}</span><span class="label-ringkas" aria-hidden="true">${ringkas}</span></a>`;
 }
-/* Ikon footer rapat v2.5.0: judul kolom memakai ikon tautan, tiap
+/* Ikon footer rapat v2.5.1: judul kolom memakai ikon tautan, tiap
    tautan memakai chevron di kiri label (pengganti ikon tautan luar
    lama), kontak memakai ikon lokasi/telepon/surat sejajar teks. */
 const ikonKaki = (nama, kelas) =>
@@ -1848,7 +1848,7 @@ function tautanCepatFooterHtml(daftar) {
   }).join('');
 }
 /* Render footer dari objek pengaturan (publik maupun pratinjau admin,
-   persis sama). v2.5.0: baris utama footer tiga kolom satu baris di
+   persis sama). v2.5.1: baris utama footer tiga kolom satu baris di
    desktop — kiri merek/kontak, tengah Tautan Resmi, kanan panel
    Statistik Pengunjung (publik) / penanda posisinya (pratinjau) — dengan
    tepi atas judul/teks segaris dan tepi bawah sama tinggi. Bagian
@@ -1877,7 +1877,7 @@ function kakiPublikDari(f, opsi) {
   const ruteMasuk = !opsi.pratinjau && S.pengguna ? 'staf-dashboard' : 'login';
   const stJamKaki = statusLayananSatu('JAM');
   const stWaKaki = statusLayananSatu('WHATSAPP');
-  /* Jam footer otomatis dua baris terpisah (v2.5.0): datang langsung
+  /* Jam footer otomatis dua baris terpisah (v2.5.1): datang langsung
      dan Konsultasi Via WhatsApp masing-masing jam + statusnya
      sendiri, agar jam tatap muka tidak terbaca berlaku juga untuk
      WA. Teks jam kustom admin tampil apa adanya satu baris seperti
@@ -1989,7 +1989,7 @@ function kakiPublikDari(f, opsi) {
   return `<footer class="kaki-publik">${barisUtama}${barisTambahan}${barisBawah}</footer>`;
 }
 function kakiPublik() { return kakiPublikDari(footerAktif(), { statistik: true }); }
-/* Panel Statistik Pengunjung v2.5.0: kolom kanan baris utama footer
+/* Panel Statistik Pengunjung v2.5.1: kolom kanan baris utama footer
    tiga kolom (merek/kontak, Tautan Resmi, Statistik Pengunjung), pada
    semua halaman publik (kerangkaPublik). Bila kolom Tautan Resmi
    disembunyikan/kosong panel tetap rapi di baris utama; bila footer
@@ -2200,7 +2200,7 @@ function tautanWA() {
   const pesan = set_('WA_PESAN_PEMBUKA','Selamat pagi, saya ingin bertanya tentang layanan POSBAKUM.');
   return 'https://wa.me/' + n + '?text=' + encodeURIComponent(pesan);
 }
-/* Perangkat unik konsultasi WA v2.5.0 (kontrak backend v1.8.3):
+/* Perangkat unik konsultasi WA v2.5.1 (kontrak backend v1.8.3):
    klik konsultasi mengirim perangkatId acak persisten per perangkat
    (UUID acak di localStorage 'sipankum-perangkat-konsultasi'), BUKAN
    sidik jari perangkat dan tanpa nama/nomor WhatsApp, agar backend
@@ -2285,7 +2285,7 @@ function jamAturan(cara) {
     return labelHari + ' · ' + String(a).replace(':','.') + '–' + String(b).replace(':','.') + ' WIB';
   }).join(' · ');
 }
-/* Jadwal konsultasi WhatsApp tampil (v2.5.0): utamakan aturan
+/* Jadwal konsultasi WhatsApp tampil (v2.5.1): utamakan aturan
    WHATSAPP aktif dari boot; backend v1.8.5 tanpa baris WHATSAPP
    mengirim jadwalRingkas bawaan pada status konsultasiWa (dipakai
    apa adanya, jam dinormalkan titik); backend lama yang belum
@@ -2326,7 +2326,7 @@ function caraAktif(cara) {
     && !(S.boot && S.boot.layananStatus && S.boot.layananStatus[cara]
       && S.boot.layananStatus[cara].aktif === false);
 }
-/* ===== Status layanan SATU SUMBER v2.5.0 =====
+/* ===== Status layanan SATU SUMBER v2.5.1 =====
    Penyebab temuan live 25 Des 2026: badge kartu janji/WA Beranda dan
    Layanan hanya membaca saklar (caraAktif/waSiap) sehingga menulis
    "Dibuka/Dapat dibuat sekarang", sedangkan kartu Jam Layanan membaca
@@ -2632,7 +2632,7 @@ function keteranganStatusKartu(status, keteranganBuka, keteranganBelum, keterang
       keteranganTutup].filter(Boolean).join(' '),
     status.keadaan);
 }
-/* Keterangan RINGKAS kartu layanan (v2.5.0, temuan screenshot
+/* Keterangan RINGKAS kartu layanan (v2.5.1, temuan screenshot
    Raihan empat card Beranda): badge sudah menyatakan Tutup hari
    ini / Di luar jam layanan, jadwal tampil sekali sebagai baris
    jadwal, jadi paragraf cukup nama libur (bila ada) + buka
@@ -2684,7 +2684,7 @@ function daftarPerubahanJadwal() {
 const JENIS_JADWAL_LABEL = { TUTUP: 'layanan tutup', JAM_KHUSUS: 'jam khusus', KAPASITAS_KHUSUS: 'kapasitas khusus' };
 const rincianPerubahanJadwal = (liburTampil, kelas, labelTombol) => `<details class="rincian-libur ${kelas || ''}"><summary>${esc(labelTombol || 'Lihat tanggal tutup')}</summary>
       <ul>${liburTampil.map(p => `<li>${tglTampil(p.Tanggal)}${p.sampai && p.sampai !== p.Tanggal ? ' \u2013 ' + tglTampil(p.sampai) : ''} \u2014 ${esc(saringKlaimLayanan(p.KeteranganPublik || '') || JENIS_JADWAL_LABEL[p.Jenis] || 'layanan tutup')}${p.Cara && p.Cara !== 'SEMUA' ? ' (' + esc(CARA_LABEL[p.Cara] || p.Cara) + ')' : ''}</li>`).join('')}</ul></details>`;
-/* ===== Bantuan Hukum Cuma-Cuma v2.5.0 (pasangan backend v1.8.6) =====
+/* ===== Bantuan Hukum Cuma-Cuma v2.5.1 (pasangan backend v1.8.6) =====
    Kontrak: publik.konten.bantuanHukum {periode:'2025-2027',
    daftar:[{nama,alamat,kota,akreditasi,kontak:[{jenis,nomor}]}]};
    konten.listStaf memuat bantuanHukum + bantuanHukumTersimpan;
@@ -3047,7 +3047,7 @@ function teksCMSHtml(teks, kelas) {
    baris jelas — Datang langsung Senin–Kamis 08.00–11.00 WIB dan
    Konsultasi Via WhatsApp Senin–Kamis 08.00–16.00 WIB — tiap baris
    cukup label + hari/jam. Badge status kecil di dalam baris
-   dihapus atas permintaan Raihan (v2.5.0): status cukup dibaca
+   dihapus atas permintaan Raihan (v2.5.1): status cukup dibaca
    dari badge utama di atas card, tidak diulang "Tutup hari ini"
    tiga kali. Badge utama mengikuti gabungan kedua layanan agar
    tidak bertentangan: ada yang buka = Buka sekarang; keduanya
@@ -3175,8 +3175,8 @@ async function layarBeranda(seq) {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.5.0">
-        <img src="./assets/hero-posbakum.webp?v=2.5.0" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.5.1">
+        <img src="./assets/hero-posbakum.webp?v=2.5.1" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -3962,7 +3962,7 @@ async function layarLainnya(seq) {
 }
 
 /* ---------- Ruang staf ---------- */
-/* v2.5.0 shell Ruang Petugas: kepala sidebar seperti header depan
+/* v2.5.1 shell Ruang Petugas: kepala sidebar seperti header depan
    (logo + SI-PANKUM satu baris nowrap + subjudul ringkas + versi kecil
    di bawahnya, tanpa badge samping dan tanpa baris lembaga), sidebar
    272px desktop, 240px tablet, drawer HP; menu flex:1 overflow-y auto,
@@ -4012,7 +4012,7 @@ function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
       <div class="sisi-kop">${penanda('gelap')}<div class="sisi-kop-teks">
         <div class="nama">${esc(set_('NAMA_APLIKASI','SI-PANKUM'))}</div>
         <div class="unit">Ruang Petugas POSBAKUM</div>
-        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.5.0')}</div></div></div>
+        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.5.1')}</div></div></div>
       <nav class="sisi-nav" aria-label="Menu petugas">${menuHtml}</nav>
       <div class="sisi-bawah">
         <a class="profil-petugas${aktif==='akun'?' aktif':''}" href="#staf-akun" aria-label="Akun Saya: ${esc(nama)}" title="Akun Saya">
@@ -4101,6 +4101,15 @@ const URL_GIS = 'https://accounts.google.com/gsi/client';
 let gisJanji = null;              // janji muat skrip GIS (sekali per sesi halaman)
 let gisClientIdTerpasang = '';    // initialize hanya bila Client ID berubah
 let tanganiCredentialGoogle = null; // penangan callback layar login terkini
+/* Keadaan render tombol Google v2.5.1: lebar + tema terakhir yang
+   benar-benar dirender, pengamat lebar wadah, dan nomor urut render
+   agar panggilan yang tumpang tindih (muat awal, ganti tema,
+   resize/rotasi) tidak menghasilkan iframe dobel atau loop. */
+let gisLebarTerpasang = 0;
+let gisTemaTerpasang = '';
+let gisPengamat = null;
+let gisJadwalRender = 0;
+let gisUrutanRender = 0;
 function clientIdGoogle() { return set_('GOOGLE_OAUTH_CLIENT_ID').trim(); }
 function logoGoogle() {
   return `<svg class="logo-google" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.15.56 4.32 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>`;
@@ -4118,34 +4127,106 @@ function muatGis() {
   });
   return gisJanji;
 }
+/* Lebar tombol Google = lebar wadah yang sebenarnya (selebar kotak
+   isian), dibulatkan ke bawah agar tidak pernah melebihi wadah.
+   GIS menerima lebar 200–400px; kartu login membatasi wadah
+   maksimal 382px sehingga batas atas tidak pernah tercapai, dan
+   batas bawah tidak dipaksakan agar tombol tidak meluber di layar
+   sangat sempit (varian personalized tetap tampil mulai 200px). */
+function lebarTombolGoogle(wadah) {
+  const lebar = Math.floor(wadah.getBoundingClientRect().width
+    || wadah.clientWidth || 320);
+  return Math.max(1, Math.min(400, lebar));
+}
+/* Tunggu layout stabil (dua frame) sebelum mengukur wadah: mengukur
+   terlalu dini membuat GIS merender tombol lebih lebar dari wadah
+   akhir, lalu CSS lama memotong tepi kanan pill personalized. */
+function tungguLayoutStabil() {
+  /* Cadangan timeout: tab latar/headless dapat menahan frame,
+     render tombol tidak boleh ikut tertahan selamanya. */
+  return Promise.race([
+    new Promise(selesai => {
+      requestAnimationFrame(() => requestAnimationFrame(selesai));
+    }),
+    new Promise(selesai => setTimeout(selesai, 120))
+  ]);
+}
+/* Awasi lebar wadah: resize jendela, rotasi HP, dan perubahan
+   ukuran teks aksesibilitas memicu render ulang ter-debounce hanya
+   bila lebar benar-benar berubah, sehingga tidak ada loop. */
+let gisPendengarResize = false;
+function awasiLebarTombolGoogle(wadah) {
+  /* Jalur cadangan resize/rotasi jendela (sekali per sesi halaman):
+     penjaga lebar+tema di pasangTombolGoogle mencegah render dobel
+     bila ResizeObserver juga memicu pada perubahan yang sama. */
+  if (!gisPendengarResize) {
+    gisPendengarResize = true;
+    const jadwalkan = () => {
+      if (!document.getElementById('google-tombol')) return;
+      clearTimeout(gisJadwalRender);
+      gisJadwalRender = setTimeout(() => pasangTombolGoogle(), 120);
+    };
+    window.addEventListener('resize', jadwalkan);
+    window.addEventListener('orientationchange', jadwalkan);
+  }
+  if (gisPengamat) gisPengamat.disconnect();
+  gisPengamat = null;
+  if (!window.ResizeObserver) return;
+  gisPengamat = new ResizeObserver(() => {
+    if (!wadah.isConnected) {
+      if (gisPengamat) gisPengamat.disconnect();
+      gisPengamat = null;
+      return;
+    }
+    if (Math.abs(lebarTombolGoogle(wadah) - gisLebarTerpasang) < 2) return;
+    clearTimeout(gisJadwalRender);
+    gisJadwalRender = setTimeout(() => pasangTombolGoogle(), 120);
+  });
+  gisPengamat.observe(wadah);
+}
 async function pasangTombolGoogle() {
   const wadah = document.getElementById('google-tombol');
   if (!wadah) return;
   const clientId = clientIdGoogle();
   if (!clientId) return; // nonaktif: keterangan sudah dirender layarLogin
   const status = document.getElementById('google-status');
+  const urutan = ++gisUrutanRender;
   try {
     await muatGis();
-    if (!wadah.isConnected) return;
+    await tungguLayoutStabil();
+    /* Panggilan yang lebih baru (ganti tema/resize) mengambil alih;
+       panggilan lama berhenti agar iframe tidak dobel. */
+    if (!wadah.isConnected || urutan !== gisUrutanRender) return;
     if (gisClientIdTerpasang !== clientId) {
       google.accounts.id.initialize({ client_id: clientId,
         callback: res => { if (tanganiCredentialGoogle) tanganiCredentialGoogle(res); },
         auto_select: false, cancel_on_tap_outside: true, ux_mode: 'popup' });
       gisClientIdTerpasang = clientId;
     }
+    const lebar = lebarTombolGoogle(wadah);
+    const tema = temaAktif();
+    /* Sudah dirender pada lebar + tema yang sama: jangan render
+       ulang (pengamat lebar dan ganti tema memanggil fungsi ini). */
+    if (wadah.dataset.googleSiap === '1'
+      && Math.abs(lebar - gisLebarTerpasang) < 2
+      && tema === gisTemaTerpasang) return;
     wadah.innerHTML = '';
     google.accounts.id.renderButton(wadah, { type: 'standard',
-      theme: temaAktif() === 'gelap' ? 'filled_black' : 'outline',
+      theme: tema === 'gelap' ? 'filled_black' : 'outline',
       size: 'large', text: 'signin_with', shape: 'pill',
-      logo_alignment: 'left', locale: 'id',
-      width: Math.max(240, Math.min(400, wadah.clientWidth || 320)) });
+      logo_alignment: 'left', locale: 'id', width: lebar });
+    gisLebarTerpasang = lebar;
+    gisTemaTerpasang = tema;
     wadah.dataset.googleSiap = '1';
     if (status) status.textContent = '';
+    awasiLebarTombolGoogle(wadah);
   } catch (e) {
     /* GIS terblokir/offline: login lama tetap jalan; tombol cadangan
        mencoba memuat GIS lagi saat diklik. */
-    if (!wadah.isConnected) return;
+    if (!wadah.isConnected || urutan !== gisUrutanRender) return;
     delete wadah.dataset.googleSiap;
+    gisLebarTerpasang = 0;
+    gisTemaTerpasang = '';
     wadah.innerHTML = `<button type="button" class="btn btn-garis tombol-google-cadangan" id="google-coba-lagi">${logoGoogle()}Masuk dengan Google</button>`;
     if (status) status.textContent = 'Tombol Google belum dapat dimuat. Periksa sambungan internet, atau masuk dengan nama pengguna di bawah.';
     const coba = document.getElementById('google-coba-lagi');
@@ -5506,7 +5587,7 @@ async function stafStatistik(seq) {
         <span class="rel"><i style="width:${Math.round(v/maks*100)}%"></i></span></div>`).join('') : '<p class="catatan">Belum ada data pada periode ini.</p>'}
     </div></section>`;
   };
-  /* Orang unik janji + perangkat unik konsultasi WA v2.5.0 (kontrak
+  /* Orang unik janji + perangkat unik konsultasi WA v2.5.1 (kontrak
      backend v1.8.3): statistik.data menambah janjiOrangUnik,
      konsultasiPerangkatUnik, konsultasiUnikMulaiDicatat (ISO/null).
      Backend lama yang belum mengirim field baru tampil tanda — dengan
@@ -5565,7 +5646,7 @@ async function stafStatistik(seq) {
   };
 }
 
-/* Statistik Pengunjung v2.5.0 khusus ADMIN: action
+/* Statistik Pengunjung v2.5.1 khusus ADMIN: action
    statistikPengunjung.data. Field kanonis backend dibaca lebih dulu
    (hariIni/tujuhHari/tigaPuluhHari/bulanIni/tahunIni/total, sama
    persis dengan panel Statistik Pengunjung publik agar angkanya konsisten;
@@ -6631,7 +6712,7 @@ function stafAkun(seq) {
 }
 
 
-/* Pencatatan kunjungan v2.5.0 (kontrak final backend v1.8.4):
+/* Pencatatan kunjungan v2.5.1 (kontrak final backend v1.8.4):
    action publik kunjungan.catat payload {halaman, perangkat, sesi,
    perangkatId}; perangkatId ID acak persisten yang sama dengan klik
    WA (kunci localStorage sama), balasan {tercatat, duplikat,
