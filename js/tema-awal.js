@@ -1,4 +1,4 @@
-/* Tema terang/gelap + aksesibilitas SIPANKUM v2.5.4 diterapkan
+/* Tema terang/gelap + aksesibilitas SIPANKUM v2.5.5 diterapkan
    sebelum CSS dimuat agar tidak ada kedip: pilihan tersimpan di
    perangkat menang, tema awal mengikuti preferensi sistem bila
    belum pernah memilih. Berkas luar (bukan skrip inline) agar

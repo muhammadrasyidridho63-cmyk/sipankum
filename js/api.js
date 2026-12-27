@@ -1,4 +1,4 @@
-/* API SIPANKUM Modern v2.5.4 — pengerasan keamanan P1 (pasangan
+/* API SIPANKUM Modern v2.5.5 — pengerasan keamanan P1 (pasangan
    backend v1.8.8): cache sessionStorage ber-allowlist ketat —
    hanya token sesi tab, uid, boot staf tereduksi (nama/peran/
    hitungan badge), penanda hangatkan, dan ID sesi kunjungan

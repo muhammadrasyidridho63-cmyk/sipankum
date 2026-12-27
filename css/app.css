@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v2.5.4 — pengerasan keamanan P1 (blok Turnstile di akhir berkas). Sebelumnya v2.5.3 — Masuk dengan Google di halaman Masuk
+/* SIPANKUM Modern v2.5.5 — menu desktop satu baris + Aksesibilitas ikon saja (blok header di akhir berkas); sebelumnya v2.5.4 pengerasan keamanan P1. Sebelumnya v2.5.3 — Masuk dengan Google di halaman Masuk
    Petugas: tombol resmi GIS di atas form lama dengan pemisah
    "atau", keadaan nonaktif/belum termuat/sibuk terang-gelap-HP
    (blok akhir berkas). Sebelumnya Bantuan Hukum Cuma-Cuma: card lebar
@@ -4221,3 +4221,62 @@ body[data-rute="login"] .kaki-publik{margin-top:0}
 .turnstile-wadah iframe{max-width:100%}
 .turnstile-wadah:focus-visible{outline:3px solid var(--emas);outline-offset:3px;border-radius:8px}
 #status-turnstile{margin-top:10px}
+
+/* ================= v2.5.5: menu desktop satu baris + Aksesibilitas ikon saja =================
+   Temuan screenshot live Raihan: label "Struktur Organisasi"
+   membungkus dua baris karena pill menu lama berlebar tetap dan
+   tiap menu dibagi sama rata (flex:1) dengan white-space:normal,
+   sedangkan label lain satu baris. Arahan Raihan: semua menu
+   satu baris, dan tombol Aksesibilitas desktop cukup tanda/ikon
+   saja tanpa tulisan seperti versi mobile.
+   Sekarang lebar pill mengikuti isi menu sebenarnya, tiap menu
+   selebar teksnya (tidak dibagi sama rata) dan tidak membungkus;
+   ruang yang dibebaskan tombol Aksesibilitas berlabel membuat
+   pill lega di semua lebar desktop/tablet. Bila label menu
+   diganti admin menjadi jauh lebih panjang, menu menyusut dengan
+   elipsis rapi, bukan membungkus atau menimpa logo/aksi.
+   Tombol Aksesibilitas header publik desktop menjadi lingkaran
+   ikon 48px satu gaya dengan tombol tema di sebelahnya; label
+   aksesibel dan tooltip tetap "Aksesibilitas" (aria-label/title
+   di app.js tidak berubah). Tombol Aksesibilitas Ruang Petugas
+   tidak diubah. */
+@media (min-width:901px){
+  .kop .header-in .nav-atas{width:max-content;max-width:100%}
+  .kop .header-in .nav-atas a{flex:0 1 auto;min-width:0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    line-height:1.2}
+  .kop .header-aksi .tombol-akses{width:48px;height:48px;
+    min-width:48px;min-height:48px;padding:0;border-radius:50%;
+    border:2px solid rgba(180,132,24,.85);
+    background:linear-gradient(135deg,#fff8df,#f7e7b8);
+    box-shadow:0 8px 20px rgba(124,82,0,.16),inset 0 1px 0 #fff;
+    color:#075c38}
+  .kop .header-aksi .tombol-akses .label-penuh,
+  .kop .header-aksi .tombol-akses .label-ringkas{display:none}
+  .kop .header-aksi .tombol-akses .ic{width:21px;height:21px;flex:none;
+    color:var(--emas-tua)}
+  .kop .header-aksi .tombol-akses:hover{
+    background:linear-gradient(135deg,#fff3cf,#f2cd67);
+    border-color:var(--emas)}
+  .kop .header-aksi .tombol-akses:focus-visible{
+    outline:3px solid rgba(217,169,47,.65);outline-offset:2px}
+  .kop .header-aksi .tombol-tema{width:48px;height:48px;
+    min-width:48px;min-height:48px}
+  html[data-tema="gelap"] .kop .header-aksi .tombol-akses{
+    background:rgba(227,179,65,.12);
+    border-color:rgba(227,179,65,.55);color:var(--emas-terang);
+    box-shadow:0 8px 20px rgba(0,0,0,.30),
+      inset 0 1px 0 rgba(242,205,103,.25)}
+  html[data-tema="gelap"] .kop .header-aksi .tombol-akses .ic{
+    color:var(--emas-terang)}
+  html[data-tema="gelap"] .kop .header-aksi .tombol-akses:hover{
+    background:rgba(227,179,65,.22)}
+}
+@media (min-width:1440px){
+  .kop .header-in .nav-atas a{padding-inline:13px;
+    font-size:calc(15.5px * var(--skala-teks))}
+}
+@media (min-width:901px) and (max-width:1439px){
+  .kop .header-in .nav-atas a{padding-inline:10px;
+    font-size:calc(14.5px * var(--skala-teks))}
+}
