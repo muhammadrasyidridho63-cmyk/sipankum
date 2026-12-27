@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v2.5.5 — menu desktop satu baris + Aksesibilitas ikon saja (blok header di akhir berkas); sebelumnya v2.5.4 pengerasan keamanan P1. Sebelumnya v2.5.3 — Masuk dengan Google di halaman Masuk
+/* SIPANKUM Modern v2.5.6 — keamanan lanjutan: kelas utilitas pengganti style inline, sesi perangkat, Keamanan & Backup, CRM massal/paginasi (blok akhir berkas). Sebelumnya v2.5.5 — menu desktop satu baris + Aksesibilitas ikon saja; sebelumnya v2.5.4 pengerasan keamanan P1. Sebelumnya v2.5.3 — Masuk dengan Google di halaman Masuk
    Petugas: tombol resmi GIS di atas form lama dengan pemisah
    "atau", keadaan nonaktif/belum termuat/sibuk terang-gelap-HP
    (blok akhir berkas). Sebelumnya Bantuan Hukum Cuma-Cuma: card lebar
@@ -4280,3 +4280,64 @@ body[data-rute="login"] .kaki-publik{margin-top:0}
   .kop .header-in .nav-atas a{padding-inline:10px;
     font-size:calc(14.5px * var(--skala-teks))}
 }
+
+/* ================= v2.5.6: kelas utilitas pengganti style inline =================
+   Seluruh atribut style="" statis di app.js/index.html diganti kelas
+   utilitas ini agar style-src CSP tidak lagi memuat
+   'unsafe-inline' (yang tersisa hanya style-src-attr untuk
+   atribut gaya yang disisipkan tombol Google/Turnstile).
+   Nilai persis sama dengan style inline lama.
+   Lebar/kiri/tinggi batang dinamis memakai data-*-persen yang
+   diterapkan lewat CSSOM oleh observer di app.js. */
+.u-align-self-end{align-self:end;}
+.u-color-var-redup-line-height-1-9{color:var(--redup);line-height:1.9;}
+.u-display-block{display:block;}
+.u-font-size-21px{font-size:21px;}
+.u-font-size-26px{font-size:26px;}
+.u-font-size-28px{font-size:28px;}
+.u-justify-content-center-mt-22px{justify-content:center;margin-top:22px;}
+.u-mb-10px{margin-bottom:10px;}
+.u-mb-14px{margin-bottom:14px;}
+.u-mb-16px{margin-bottom:16px;}
+.u-mt-0{margin-top:0;}
+.u-mt-10px{margin-top:10px;}
+.u-mt-12px{margin-top:12px;}
+.u-mt-14px{margin-top:14px;}
+.u-mt-16px{margin-top:16px;}
+.u-mt-18px{margin-top:18px;}
+.u-mt-20px{margin-top:20px;}
+.u-mt-24px{margin-top:24px;}
+.u-mt-6px{margin-top:6px;}
+.u-margin-0{margin:0;}
+.u-margin-0-0-14px{margin:0 0 14px;}
+.u-margin-0-0-16px{margin:0 0 16px;}
+.u-margin-0-flex-1-min-width-240px{margin:0;flex:1;min-width:240px;}
+.u-margin-12px-0-0{margin:12px 0 0;}
+.u-margin-16px-0-0{margin:16px 0 0;}
+.u-margin-18px-0-8px{margin:18px 0 8px;}
+.u-margin-20px-0-12px{margin:20px 0 12px;}
+.u-margin-20px-0-8px{margin:20px 0 8px;}
+.u-margin-6px-0-12px{margin:6px 0 12px;}
+.u-margin-8px-0-12px{margin:8px 0 12px;}
+.u-max-width-560px{max-width:560px;}
+.u-max-width-640px-margin-26px-auto-0{max-width:640px;margin:26px auto 0;}
+.u-max-width-680px{max-width:680px;}
+.u-min-height-24px{min-height:24px;}
+.u-padding-16px-display-flex-gap-12px-flex-wrap-wrap{padding:16px;display:flex;gap:12px;flex-wrap:wrap;}
+.u-padding-16px-display-flex-gap-12px-flex-wrap-wrap-align-items-end{padding:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:end;}
+.u-padding-16px-mb-12px{padding:16px;margin-bottom:12px;}
+.u-padding-16px-overflow-auto-font-size-13px-white-space-pre-wrap{padding:16px;overflow:auto;font-size:13px;white-space:pre-wrap;}
+.u-padding-18px-mt-16px{padding:18px;margin-top:16px;}
+.u-padding-18px-mt-18px{padding:18px;margin-top:18px;}
+.u-text-align-left-mt-22px{text-align:left;margin-top:22px;}
+.u-text-transform-uppercase{text-transform:uppercase;}
+.u-width-100{width:100%;}
+.svg-sembunyi{position:absolute}
+.u-noscript{padding:24px}
+
+/* v2.5.6: sesi perangkat, keamanan & backup, CRM massal */
+.u-max-width-720px{max-width:720px}
+.daftar-sesi{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.daftar-sesi li{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  border:1px solid var(--garis);border-radius:12px;padding:12px 14px}
+.daftar-sesi .janji-teks{flex:1;min-width:200px}

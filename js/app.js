@@ -1,5 +1,26 @@
-/* SIPANKUM Modern v2.5.5 — menu desktop satu baris + Aksesibilitas ikon saja (pasangan
-   backend v1.8.8, deploy frontend sesudah backend): cache sesi
+/* SIPANKUM Modern v2.5.6 — keamanan lanjutan (pasangan backend
+   v1.8.9, deploy frontend sesudah backend; kontrak action persis
+   backend, tanpa action cadangan/tebakan): nonce kriptografis
+   sekali pakai per render tombol Google dikirim bersama
+   credential + label perangkat ke auth.googleLogin (tidak
+   disimpan); sesi idle 60 menit/absolut 12 jam dengan pesan
+   awam + cache bersih; Akun Saya memuat auth.sesiList +
+   auth.sesiCabut {idSesi}/auth.sesiCabutLain/auth.sesiCabutSemua;
+   RBAC petugas dipersempit di UI (CatatanInternal khusus admin,
+   CRM paginasi + field petugas backend + ekspor/hapus khusus
+   admin, pengecualian jadwal khusus admin, transisi status
+   terbatas); menu admin Keamanan & Backup (backup.status/buat/
+   pasangTrigger/hapusTrigger/validasiRestore {nama} yang TIDAK
+   menimpa data, retensi.laporan + retensi.purge berpayload hari
+   eksplisit dan mati bawaan di backend, audit.verifikasi,
+   sistem.statusKeamanan, token Fonnte hanya terisi/tidak); CSP tanpa unsafe-inline
+   pada style-src dan tanpa img http (style inline diganti
+   kelas utilitas, batang dinamis data-persen via CSSOM);
+   unggahan dicek ukurannya sebelum dibaca/base64; galat
+   generik tersanitasi; lookup peta hasOwnProperty. Menu satu
+   baris, login, janji, WA, template, mobile tanpa melayang
+   dipertahankan. Sebelumnya v2.5.5 — menu desktop satu baris
+   + Aksesibilitas ikon saja (pasangan backend v1.8.8): cache sesi
    ber-allowlist (data staf sensitif hanya memori, lihat api.js),
    CSP meta + header Vercel tanpa mematahkan GIS/font/aset/API
    GAS/Lenis/Baca Audio (skrip tema awal jadi berkas luar,
@@ -192,6 +213,31 @@ const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ikon = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const S = { boot: null, pengguna: null, badge: {}, promptPasang: null };
+/* Lookup peta aman: kunci 'constructor'/'__proto__' dari server atau
+   pengguna tidak pernah lolos sebagai nilai peta (hasOwnProperty). */
+const ambilPeta = (peta, kunci) =>
+  (peta && Object.prototype.hasOwnProperty.call(peta, kunci)) ? peta[kunci] : undefined;
+/* Batang dinamis (kapasitas/statistik) tanpa style inline agar CSP
+   dapat melarang style inline: data-*-persen diterapkan lewat CSSOM
+   oleh observer ini, termasuk isi modal/render susulan. */
+function terapkanPersen(akar) {
+  const daftar = [];
+  if (akar && akar.nodeType === 1) {
+    if (akar.matches('[data-lebar-persen],[data-kiri-persen],[data-tinggi-persen]')) daftar.push(akar);
+    daftar.push(...akar.querySelectorAll('[data-lebar-persen],[data-kiri-persen],[data-tinggi-persen]'));
+  }
+  daftar.forEach(el => {
+    const jepit = v => Math.max(0, Math.min(100, Number(v) || 0)) + '%';
+    if (el.dataset.lebarPersen != null) el.style.width = jepit(el.dataset.lebarPersen);
+    if (el.dataset.kiriPersen != null) el.style.left = jepit(el.dataset.kiriPersen);
+    if (el.dataset.tinggiPersen != null) el.style.height = jepit(el.dataset.tinggiPersen);
+  });
+}
+if (window.MutationObserver) {
+  new MutationObserver(mutasi => mutasi.forEach(m =>
+    m.addedNodes.forEach(n => terapkanPersen(n))))
+    .observe(document.documentElement, { childList: true, subtree: true });
+}
 const set_ = (k, cadangan) => { const v = S.boot && S.boot.settings ? S.boot.settings[k] : ''; return (v == null || String(v).trim() === '') ? (cadangan || '') : String(v); };
 const aktifNilai = v => /^(1|ya|true|aktif|on)$/i.test(String(v == null ? '' : v).trim());
 /* Tema terang/gelap v2.5.3: pilihan pengguna disimpan di perangkat
@@ -223,7 +269,7 @@ function segarkanTombolTema() {
   if (document.getElementById('google-tombol') && clientIdGoogle()) pasangTombolGoogle();
   $$('img[data-logo-tema]').forEach(img => {
     img.src = './assets/' + (gelap
-      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.5.5';
+      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.5.6';
   });
 }
 function terapkanTema(tema, simpan) {
@@ -594,7 +640,7 @@ function muatLenisLaluHidupkan() {
        jangan unduh vendor; segarkan berikutnya mencoba lagi. */
     if (!syaratGulirHalus()) { lenisMemuat = false; return; }
     const s = document.createElement('script');
-    s.src = './js/vendor/lenis-' + VERSI_LENIS + '.min.js?v=2.5.5';
+    s.src = './js/vendor/lenis-' + VERSI_LENIS + '.min.js?v=2.5.6';
     s.async = true;
     s.onload = () => { lenisMemuat = false; buatGulirHalus(); };
     s.onerror = () => { lenisMemuat = false; lenisGagal = true; };
@@ -654,7 +700,7 @@ function bukaPanelAksesibilitas() {
     <input type="checkbox" id="${id}" ${a[kunci] ? 'checked' : ''} ${nonaktif ? 'disabled' : ''}>
     <span><b>${label}</b><small>${keterangan}</small></span></label>`;
   modal('Aksesibilitas', `
-    <p class="catatan" style="margin-bottom:16px">Atur tampilan sesuai kebutuhan Anda. Pilihan langsung berlaku dan tersimpan di perangkat ini, jadi tetap dipakai saat halaman dibuka lagi.</p>
+    <p class="catatan u-mb-16px" >Atur tampilan sesuai kebutuhan Anda. Pilihan langsung berlaku dan tersimpan di perangkat ini, jadi tetap dipakai saat halaman dibuka lagi.</p>
     <fieldset class="akses-grup"><legend>Ukuran teks</legend>
       ${radioTeks('normal', 'Normal', 'akses-contoh-normal')}
       ${radioTeks('besar', 'Besar', 'akses-contoh-besar')}
@@ -672,7 +718,7 @@ function bukaPanelAksesibilitas() {
       <p class="catatan" id="akses-suara-ket">${esc(keteranganSuaraBacaAudio())}</p>
       <button type="button" class="btn btn-garis btn-kecil" id="akses-berhenti" ${bacaAudioSedang ? '' : 'disabled'}>${ikon('berhenti')}Berhenti Membaca</button>
     </fieldset>
-    <p class="catatan" id="akses-status" role="status" aria-live="polite" style="min-height:24px"></p>
+    <p class="catatan u-min-height-24px" id="akses-status" role="status" aria-live="polite" ></p>
     <div class="aksi">
       <button type="button" class="btn btn-garis" id="akses-atur-ulang">Atur ulang</button>
       <button type="button" class="btn btn-hijau" data-aksi="tutup-modal">Selesai</button>
@@ -891,7 +937,7 @@ function urlUnduhanTemplateAman(nilai) {
   try {
     const u = new URL(teks);
     return u.protocol === 'https:' && !u.username && !u.password
-      && HOST_UNDUHAN_TEMPLATE[u.hostname.toLowerCase()] ? u.href : '';
+      && ambilPeta(HOST_UNDUHAN_TEMPLATE, u.hostname.toLowerCase()) ? u.href : '';
   } catch (e) { return ''; }
 }
 const emailFooterSah = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
@@ -1003,7 +1049,7 @@ const STATUS_JELAS = { MENUNGGU: 'Petugas akan memeriksa permohonan Anda. Periks
   TIDAK_HADIR: 'Anda tercatat tidak hadir pada janji ini. Silakan buat janji baru bila masih memerlukan.',
   DIBATALKAN_PEMOHON: 'Janji ini sudah dibatalkan. Silakan buat janji baru bila masih memerlukan.',
   DIBATALKAN_PETUGAS: 'Silakan buat janji baru bila masih memerlukan.', TIDAK_DAPAT_DILAYANI: '' };
-const pilStatus = s => { const x = STATUS[s] || [s || '—', 'st-selesai']; return `<span class="status-pil ${x[1]}">${esc(x[0])}</span>`; };
+const pilStatus = s => { const x = ambilPeta(STATUS, s) || [s || '—', 'st-selesai']; return `<span class="status-pil ${x[1]}">${esc(x[0])}</span>`; };
 function tglPendek(t){ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(t||''));
   return m ? (+m[3])+' '+BULAN[+m[2]-1].slice(0,3)+' '+m[1] : esc(t||'—'); }
 const jamTampil = j => j ? esc(String(j).replace(':', '.')) : '—';
@@ -1037,7 +1083,9 @@ function urlGambarAman(nilai) {
   if (!teks) return '';
   try {
     const u = new URL(teks);
-    return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : '';
+    /* https saja (v2.5.6, selaras img-src CSP tanpa http:): gambar
+       http lama tidak dimuat; URL Drive/lh3 backend memang https. */
+    return u.protocol === 'https:' && !u.username && !u.password ? u.href : '';
   } catch (e) { return ''; }
 }
 const ID_DRIVE_SAH = /^[A-Za-z0-9_-]{10,200}$/;
@@ -1246,6 +1294,8 @@ function ukuranHasilCropFotoProfil(lebarCrop, tinggiCrop) {
   };
 }
 function muatGambarFotoProfil(berkas) {
+  if (!berkas || berkas.size > BATAS_FOTO_PROFIL)
+    return Promise.reject(new Error('Berkas melebihi 5 MB. Kecilkan gambarnya, lalu coba lagi.'));
   return new Promise((ok, no) => {
     const url = URL.createObjectURL(berkas);
     const gambar = new Image();
@@ -1433,24 +1483,68 @@ function pesanRamah(e, konteks) {
   if ((konteks === 'masuk' || konteks === 'masuk-google') && kode === 'JARINGAN')
     return 'Belum dapat masuk. Periksa sambungan internet Anda, lalu coba lagi.';
   if (konteks === 'masuk-google') {
-    /* Pesan server yang ramah (mis. email Google belum terdaftar)
-       ditampilkan apa adanya; pesan teknis/panjang diganti kalimat
-       umum. Credential tidak pernah ikut ditampilkan. */
+    /* Pesan server tidak diteruskan apa adanya (v2.5.6): hanya
+       keadaan yang dikenal dipetakan ke kalimat awam. Credential
+       dan nonce tidak pernah ikut ditampilkan. */
     const pesan = String((e && e.message) || '').trim();
-    if (/action tidak dikenal|unknown action/i.test(pesan))
+    if (galatActionTidakDikenal(e))
       return 'Masuk Google belum didukung backend yang terpasang. Masuk dengan nama pengguna, atau hubungi admin.';
-    if (pesan && pesan.length <= 220 && !/[A-Za-z0-9_-]{32,}/.test(pesan)) return pesan;
+    if (/belum terdaftar|tidak terdaftar|tidak dikenal|nonaktif|belum diaktifkan/i.test(pesan))
+      return 'Akun Google ini belum terdaftar sebagai petugas. Hubungi admin, atau masuk dengan nama pengguna.';
+    if (kode === 'FORBIDDEN')
+      return 'Akun Google ini belum berhak masuk Ruang Petugas. Hubungi admin POSBAKUM.';
     return 'Masuk dengan Google belum berhasil. Coba lagi, atau masuk dengan nama pengguna.';
   }
   if (konteks === 'masuk') return 'Nama pengguna atau kata sandi belum benar. Periksa kembali.';
   if (kode === 'JARINGAN') return 'Informasi belum dapat dimuat. Periksa sambungan internet Anda, lalu coba lagi.';
   if (kode === 'BELUM_SETUP') return 'Layanan belum dapat dibuka. Silakan periksa kembali beberapa saat lagi.';
-  if (/action tidak dikenal|unknown action/i.test(String((e && e.message) || '')))
+  if (galatActionTidakDikenal(e))
     return 'Fitur ini belum didukung backend yang terpasang. Perbarui backend ke versi terbaru, lalu coba lagi.';
   return 'Informasi belum dapat dimuat. Periksa sambungan internet Anda, lalu coba lagi.';
 }
-const galatKotak = (e, cobaLagi, konteks) => `<div class="galat-kotak" role="alert"><b>Belum berhasil.</b> ${esc(konteks ? pesanRamah(e, konteks) : (e && e.message || e))}
-  ${cobaLagi === false ? '' : '<div style="margin-top:12px"><button class="btn btn-garis btn-kecil" data-aksi="muat-ulang">' + ikon('segar') + 'Coba Lagi</button></div>'}</div>`;
+/* Galat generik aman tampil (v2.5.6): pesan validasi/izin awam dari
+   server (sudah disanitasi api.js) boleh tampil; galat server/jaringan
+   dan pesan berisi nama internal diganti kalimat umum. */
+function pesanGalatAman(e, cadangan) {
+  const kode = String((e && e.code) || '');
+  const pesan = String((e && e.message) || '').replace(/\s+/g, ' ').trim();
+  if (galatActionTidakDikenal(e))
+    return 'Fitur ini belum tersedia pada backend yang terpasang. Perbarui backend, lalu coba lagi.';
+  if (kode === 'FORBIDDEN')
+    return 'Tindakan ini tidak diizinkan untuk peran Anda. Hubungi admin bila ini keliru.';
+  if (kode === 'JARINGAN')
+    return 'Server tidak terjangkau. Periksa sambungan internet Anda, lalu coba lagi.';
+  if (pesan && pesan.length <= 240
+      && !/script properties|spreadsheet|apps script|stack|exception|https?:\/\//i.test(pesan)
+      && !/[A-Za-z0-9_-]{32,}/.test(pesan)
+      && ['VALIDATION', 'NOT_FOUND', 'CONFLICT', 'RATE_LIMITED'].includes(kode))
+    return pesan;
+  if (pesan && !kode && pesan.length <= 240) return pesan; // galat validasi klien sendiri
+  return cadangan || 'Permintaan belum berhasil. Coba lagi, atau hubungi admin bila berulang.';
+}
+function galatActionTidakDikenal(e) {
+  const kode = String((e && e.code) || '').toUpperCase();
+  return kode === 'UNKNOWN_ACTION' || kode === 'ACTION_TIDAK_DIKENAL'
+    || /action tidak dikenal|unknown action|aksi tidak dikenal/i.test(String((e && e.message) || ''));
+}
+/* Baca berkas menjadi base64 DENGAN batas ukuran diperiksa sebelum
+   FileReader membaca apa pun (v2.5.6); dipakai semua unggahan. */
+function bacaBase64Aman(berkas, maksByte, pesanBesar) {
+  return new Promise((ok, no) => {
+    if (!berkas) { no(new Error('Pilih berkas dulu.')); return; }
+    if (!berkas.size) { no(new Error('Berkas kosong. Pilih berkas lain.')); return; }
+    if (maksByte && berkas.size > maksByte) {
+      no(new Error(pesanBesar || 'Berkas melebihi batas ukuran. Kecilkan berkasnya, lalu coba lagi.'));
+      return;
+    }
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).split(',')[1] || '');
+    r.onerror = () => no(new Error('Berkas tidak dapat dibaca. Pilih berkas lain.'));
+    r.readAsDataURL(berkas);
+  });
+}
+const galatKotak = (e, cobaLagi, konteks) => `<div class="galat-kotak" role="alert"><b>Belum berhasil.</b> ${esc(konteks ? pesanRamah(e, konteks) : pesanGalatAman(e))}
+  ${cobaLagi === false ? '' : '<div class="u-mt-12px"><button class="btn btn-garis btn-kecil" data-aksi="muat-ulang">' + ikon('segar') + 'Coba Lagi</button></div>'}</div>`;
 const kosongKotak = (judul, teks, aksiHtml) => `<div class="kartu kosong"><div class="ikon-lengkung" aria-hidden="true">${ikon('info')}</div><b>${esc(judul)}</b><p>${esc(teks)}</p>${aksiHtml || ''}</div>`;
 /* ---------- Notifikasi WA: error jujur, kesiapan, uji kirim ----------
    Kontrak backend v1.5.1: action ADMIN notif.ujiKirim {nomor} dan status
@@ -1539,7 +1633,7 @@ function galatNotifKotak(e, cobaLagi, action) {
   return `<div class="galat-kotak" role="alert" data-jenis-galat="${esc(g.jenis)}"><b>${esc(g.judul)}.</b> ${esc(g.pesan)}
     ${fieldTeks ? `<br><span class="kecil" data-galat-fields>${esc(fieldTeks)}</span>` : ''}
     <br><span class="kecil">${esc(g.langkah)}${g.server ? ' ' + esc(g.server) : ''}</span>
-    ${cobaLagi === false ? '' : '<div style="margin-top:12px"><button class="btn btn-garis btn-kecil" data-aksi="muat-ulang">' + ikon('segar') + 'Coba Lagi</button></div>'}</div>`;
+    ${cobaLagi === false ? '' : '<div class="u-mt-12px"><button class="btn btn-garis btn-kecil" data-aksi="muat-ulang">' + ikon('segar') + 'Coba Lagi</button></div>'}</div>`;
 }
 /* Normalisasi status kesiapan dari notif.status, perluasan
    matriks/pengaturan, atau turunan data lama. null = tidak diketahui,
@@ -1554,8 +1648,11 @@ function normalisasiKesiapanNotif(status, matriks, pengaturan) {
   const pertama = (...xs) => xs.find(x => x !== undefined && x !== null);
   const saklarAktif = boolAtauNull(pertama(s.saklarAktif, s.globalAktif, s.aktif,
     matriks && matriks.globalAktif, matriks && matriks.saklarAktif, settings.NOTIF_WA_AKTIF));
+  /* Token Fonnte hanya boolean terisi/tidak (v2.5.6): nilai dan
+     bentuk tersamarnya tidak pernah ditampilkan, walau backend
+     lama masih mengirimkannya. */
   const tokenTerisi = boolAtauNull(pertama(s.tokenTerisi, s.token && s.token.terisi, rahasia.terisi));
-  const tokenTersamar = String(pertama(s.tokenTersamar, s.token && s.token.tersamar, rahasia.tersamar) || (tokenTerisi ? '••••••' : ''));
+  const tokenTersamar = '';
   const nomorMentah = typeof s.nomorPetugas === 'string' ? s.nomorPetugas
     : typeof settings.WA_PETUGAS_NOMOR === 'string' ? settings.WA_PETUGAS_NOMOR : '';
   const nomorPetugasTerisi = boolAtauNull(pertama(s.nomorPetugasTerisi,
@@ -1619,22 +1716,22 @@ function panelKesiapanNotifHtml(k) {
       ${detail ? `<span class="kecil">${esc(detail)}</span>` : ''}</div>`;
   const semuaSiap = [k.saklarAktif, k.tokenTerisi, k.nomorPetugasTerisi, k.triggerTerpasang].every(v => v === true);
   return `<section class="kartu panel grup-atur" id="panel-kesiapan-notif"><div class="panel-kepala"><h2>Status Kesiapan Notifikasi WhatsApp</h2></div>
-    <div class="panel-isi" style="display:block">
+    <div class="panel-isi u-display-block" >
       ${k.galatStatus ? galatNotifKotak(k.galatStatus, false, 'notif.status') +
-        '<p class="catatan" style="margin-top:12px">Keadaan di bawah diturunkan dari matriks/pengaturan yang dapat dibaca; yang tidak dilaporkan backend ditandai Tidak diketahui.</p>' : ''}
+        '<p class="catatan u-mt-12px" >Keadaan di bawah diturunkan dari matriks/pengaturan yang dapat dibaca; yang tidak dilaporkan backend ditandai Tidak diketahui.</p>' : ''}
       <div class="kesiapan-kisi">
         ${item('saklar', 'Saklar global', k.saklarAktif, 'Aktif', 'Mati', k.saklarAktif === false ? 'Pesan tidak diantrekan selama saklar mati.' : '')}
-        ${item('token', 'Token gateway', k.tokenTerisi, 'Terisi', 'Kosong', k.tokenTerisi ? 'Tersamar: ' + (k.tokenTersamar || '••••••') : 'Isi di panel Rahasia Gateway WhatsApp.')}
+        ${item('token', 'Token gateway', k.tokenTerisi, 'Terisi', 'Kosong', k.tokenTerisi ? 'Terisi di backend; nilainya tidak ditampilkan.' : 'Isi di panel Rahasia Gateway WhatsApp.')}
         ${item('nomor-petugas', 'Nomor WhatsApp admin/petugas penerima notifikasi janji baru', k.nomorPetugasTerisi, 'Terisi', 'Kosong', k.nomorPetugasTerisi ? 'Tujuan janji baru: ' + (k.nomorPetugasTersamar || 'tersamar') : 'Tanpa nomor ini, notifikasi janji baru ke admin/petugas tidak terkirim. Isi pada grup WhatsApp di Pengaturan.')}
         ${item('trigger', 'Trigger pengurasan antrean', k.triggerTerpasang, 'Terpasang', 'Belum terpasang', k.triggerTerpasang === null ? 'Backend belum melaporkannya; periksa editor Apps Script.' : '')}
         ${k.siapKirim === null ? '' : item('siap-kirim', 'Siap kirim (saklar + token)', k.siapKirim, 'Siap', 'Belum siap', 'Menurut backend; nomor petugas dan trigger tetap diperiksa terpisah di atas.')}
       </div>
-      <h3 style="margin:18px 0 8px">Langkah belum selesai</h3>
+      <h3 class="u-margin-18px-0-8px">Langkah belum selesai</h3>
       ${k.langkah.length ? `<ol class="langkah-kesiapan">${k.langkah.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`
         : semuaSiap ? '<p class="catatan">Semua langkah kesiapan terpenuhi menurut data terakhir. Gunakan Uji Kirim untuk membuktikan pengiriman sungguhan.</p>'
         : '<p class="catatan">Belum ada langkah yang dilaporkan backend, tetapi kesiapan belum dapat dipastikan dari data yang tersedia.</p>'}
-      <div id="status-kuras-notif" style="margin-top:14px" aria-live="polite">${isiStatusKurasHtml()}</div>
-      <div class="deret" style="margin-top:12px"><button type="button" class="btn btn-garis btn-kecil" id="btn-kuras-notif">${ikon('segar')}Proses antrean sekarang</button>
+      <div id="status-kuras-notif" class="u-mt-14px" aria-live="polite">${isiStatusKurasHtml()}</div>
+      <div class="deret u-mt-12px" ><button type="button" class="btn btn-garis btn-kecil" id="btn-kuras-notif">${ikon('segar')}Proses antrean sekarang</button>
       <span class="kecil">Memproses antrean yang sudah ada (notif.kuras); bukan mengirim pesan uji baru.</span></div>
       <div id="kuras-galat"></div>
     </div></section>`;
@@ -1691,13 +1788,13 @@ function hasilUjiKirimHtml(data, nomor) {
 }
 function panelUjiKirimNotifHtml() {
   return `<section class="kartu panel grup-atur" id="panel-uji-kirim"><div class="panel-kepala"><h2>Uji Kirim WhatsApp (khusus admin)</h2></div>
-    <div class="panel-isi" style="display:block">
-      <p class="catatan" style="margin:0 0 14px">Kirim satu pesan uji sungguhan hanya ke nomor yang Anda isi sendiri di bawah ini, sesudah konfirmasi. Tidak ada pengiriman otomatis dan nomor pemohon tidak dipakai untuk uji.</p>
+    <div class="panel-isi u-display-block" >
+      <p class="catatan u-margin-0-0-14px" >Kirim satu pesan uji sungguhan hanya ke nomor yang Anda isi sendiri di bawah ini, sesudah konfirmasi. Tidak ada pengiriman otomatis dan nomor pemohon tidak dipakai untuk uji.</p>
       <form id="form-uji-kirim" class="deret" novalidate>
-        <div class="field" style="margin:0;flex:1;min-width:240px"><label for="uji-nomor">Nomor WhatsApp uji Anda sendiri</label>
+        <div class="field u-margin-0-flex-1-min-width-240px" ><label for="uji-nomor">Nomor WhatsApp uji Anda sendiri</label>
           <input id="uji-nomor" type="tel" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" value="${esc(nomorUjiTerakhir)}">
           <p class="bantu">Contoh format 08… atau +62…. Nomor tampil tersamar pada konfirmasi dan hasil.</p></div>
-        <button class="btn btn-hijau" id="btn-uji-kirim" style="align-self:end">Uji Kirim WhatsApp</button>
+        <button class="btn btn-hijau u-align-self-end" id="btn-uji-kirim" >Uji Kirim WhatsApp</button>
       </form>
       <div id="hasil-uji-kirim" aria-live="polite">${hasilUjiTerakhirHtml}</div>
     </div></section>`;
@@ -1846,7 +1943,39 @@ document.addEventListener('click', e => {
   if (t.dataset.aksi === 'tutup-modal') tutupModal();
   if (t.dataset.aksi === 'tutup-modal-latar' && e.target === t) tutupModal();
 });
-document.addEventListener('sipankum:sesi-habis', () => { S.pengguna = null; S.badge = {}; if (/^#staf/.test(location.hash)) location.hash = '#login'; });
+/* Sesi berakhir (idle 60 menit / absolut 12 jam, ditegakkan
+   server; penghitung idle klien di bawah hanya mendahului agar
+   layar tidak menampilkan data basi): token + cache sesi sudah
+   dibersihkan api.js, di sini keadaan layar dibersihkan dan
+   petugas diarahkan ke login dengan pesan awam. */
+let pesanSesiHabis = '';
+let aktivitasTerakhir = Date.now();
+function akhiriSesiLokal(alasan) {
+  const sedangLogin = !!S.pengguna || /^#staf/.test(location.hash);
+  S.pengguna = null; S.badge = {};
+  KEADAAN_STAF.cari = ''; KEADAAN_STAF.laciTerbuka = false;
+  document.body.classList.remove('laci-terbuka');
+  if ($('#lapis-modal').innerHTML) tutupModal();
+  if (!sedangLogin) return;
+  pesanSesiHabis = alasan === 'idle'
+    ? 'Sesi Anda berakhir karena tidak ada aktivitas selama 60 menit. Silakan masuk lagi untuk melanjutkan.'
+    : 'Sesi Anda telah berakhir. Silakan masuk lagi untuk melanjutkan.';
+  if (location.hash === '#login') rute();
+  else location.hash = '#login';
+  toast(pesanSesiHabis, true);
+}
+document.addEventListener('sipankum:sesi-habis', e =>
+  akhiriSesiLokal(e.detail && e.detail.alasan));
+['pointerdown', 'keydown', 'touchstart'].forEach(ev =>
+  document.addEventListener(ev, () => { aktivitasTerakhir = Date.now(); },
+    { passive: true, capture: true }));
+setInterval(() => {
+  if (!S.pengguna) { aktivitasTerakhir = Date.now(); return; }
+  if (Date.now() - aktivitasTerakhir >= 60 * 60 * 1000) {
+    API.bersihkanSesiTotal();
+    akhiriSesiLokal('idle');
+  }
+}, 30000);
 
 /* ---------- Kerangka publik (B berpagar A) ---------- */
 /* Header desktop: logo SI-PANKUM, judul, dan subjudul di kiri; lima menu
@@ -1860,12 +1989,13 @@ document.addEventListener('sipankum:sesi-habis', () => { S.pengguna = null; S.ba
    latar hijau tua (bilah identitas, footer, login). Huruf logo lama
    tetap tersimpan di HEADER_JSON sebagai cadangan, tidak ditampilkan. */
 function penandaDari(huruf, logoUrl, varian) {
-  const url = String(logoUrl == null ? '' : logoUrl).trim();
+  const mentah = String(logoUrl == null ? '' : logoUrl).trim();
+  const url = /^\.\.?\//.test(mentah) ? mentah : urlGambarAman(mentah);
   if (url) return `<div class="penanda" aria-hidden="true"><img src="${esc(url)}" alt=""></div>`;
   const ikutTema = varian !== 'gelap' && varian !== 'terang';
   const gelap = varian === 'gelap' || (ikutTema && temaAktif() === 'gelap');
   const berkas = gelap ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg';
-  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.5.5" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
+  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.5.6" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
 }
 function penanda(varian) {
   return penandaDari(headerAktif().logo, set_('LOGO_URL'), varian);
@@ -2234,7 +2364,7 @@ function kerangkaPublik(aktif, isi, opsi) {
   <header class="kepala kop"><div class="wrap header-in">
     <a class="merek" href="#beranda" aria-label="${esc(hd.judul)} — kembali ke Beranda">${penanda()}<span class="merek-teks"><span class="merek-nama">${esc(hd.judul)}</span><span class="merek-sub2">${esc(hd.subjudul)}</span></span></a>
     <nav class="nav-atas" aria-label="Menu utama">
-      ${hd.menu.filter(m => m.tampil).map(m => { const k = RUTE_MENU_HEADER[m.id];
+      ${hd.menu.filter(m => m.tampil).map(m => { const k = ambilPeta(RUTE_MENU_HEADER, m.id);
         return `<a href="#${k}" class="${aktif===k?'aktif':''}" ${aktif===k?'aria-current="page"':''}>${esc(m.label)}</a>`; }).join('')}
     </nav>
     <div class="header-aksi">${tombolAksesibilitas()}${tombolTema()}${tombolPetugasHeader()}</div>
@@ -2435,7 +2565,7 @@ function entriStatusServer(kunci) {
     boot.layananStatusBaru, boot.statusLayananHariIni]
     .find(v => v && typeof v === 'object' && !Array.isArray(v));
   if (!wadah) return null;
-  for (const k of KUNCI_STATUS_SERVER[kunci] || [])
+  for (const k of ambilPeta(KUNCI_STATUS_SERVER, kunci) || [])
     if (wadah[k] && typeof wadah[k] === 'object') return wadah[k];
   /* Bentuk datar satu status untuk semua layanan juga diterima. */
   if (ambilFieldStatus(wadah, ['buka', 'terbuka', 'status', 'keadaan']) != null)
@@ -2737,7 +2867,7 @@ function daftarPerubahanJadwal() {
 }
 const JENIS_JADWAL_LABEL = { TUTUP: 'layanan tutup', JAM_KHUSUS: 'jam khusus', KAPASITAS_KHUSUS: 'kapasitas khusus' };
 const rincianPerubahanJadwal = (liburTampil, kelas, labelTombol) => `<details class="rincian-libur ${kelas || ''}"><summary>${esc(labelTombol || 'Lihat tanggal tutup')}</summary>
-      <ul>${liburTampil.map(p => `<li>${tglTampil(p.Tanggal)}${p.sampai && p.sampai !== p.Tanggal ? ' \u2013 ' + tglTampil(p.sampai) : ''} \u2014 ${esc(saringKlaimLayanan(p.KeteranganPublik || '') || JENIS_JADWAL_LABEL[p.Jenis] || 'layanan tutup')}${p.Cara && p.Cara !== 'SEMUA' ? ' (' + esc(CARA_LABEL[p.Cara] || p.Cara) + ')' : ''}</li>`).join('')}</ul></details>`;
+      <ul>${liburTampil.map(p => `<li>${tglTampil(p.Tanggal)}${p.sampai && p.sampai !== p.Tanggal ? ' \u2013 ' + tglTampil(p.sampai) : ''} \u2014 ${esc(saringKlaimLayanan(p.KeteranganPublik || '') || ambilPeta(JENIS_JADWAL_LABEL, p.Jenis) || 'layanan tutup')}${p.Cara && p.Cara !== 'SEMUA' ? ' (' + esc(ambilPeta(CARA_LABEL, p.Cara) || p.Cara) + ')' : ''}</li>`).join('')}</ul></details>`;
 /* ===== Bantuan Hukum Cuma-Cuma v2.5.3 (pasangan backend v1.8.6) =====
    Kontrak: publik.konten.bantuanHukum {periode:'2025-2027',
    daftar:[{nama,alamat,kota,akreditasi,kontak:[{jenis,nomor}]}]};
@@ -3239,8 +3369,8 @@ async function layarBeranda(seq) {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.5.5">
-        <img src="./assets/hero-posbakum.webp?v=2.5.5" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.5.6">
+        <img src="./assets/hero-posbakum.webp?v=2.5.6" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -3321,12 +3451,12 @@ async function ambilSlot(cara, tanggal, wadah, pilih, terpilihJam) {
     const slots = d.slots || [];
     wadah.removeAttribute('aria-busy');
     if (!slots.length) {
-      wadah.innerHTML = `<div class="info-kotak" style="margin-top:0">${esc(d.keterangan || 'Tidak ada jam yang dibuka pada hari ini. Silakan pilih hari layanan lain.')}</div>`;
+      wadah.innerHTML = `<div class="info-kotak u-mt-0" >${esc(d.keterangan || 'Tidak ada jam yang dibuka pada hari ini. Silakan pilih hari layanan lain.')}</div>`;
       return { kosong: true };
     }
     const adaTersedia = slots.some(x => x.tersedia);
-    wadah.innerHTML = `${d.keterangan ? `<p class="catatan" style="margin-bottom:10px">${esc(d.keterangan)}</p>` : ''}
-      ${!adaTersedia ? '<p class="catatan" style="margin-bottom:10px">Semua jam pada hari ini sudah penuh. Silakan pilih hari layanan lain.</p>' : ''}
+    wadah.innerHTML = `${d.keterangan ? `<p class="catatan u-mb-10px" >${esc(d.keterangan)}</p>` : ''}
+      ${!adaTersedia ? '<p class="catatan u-mb-10px" >Semua jam pada hari ini sudah penuh. Silakan pilih hari layanan lain.</p>' : ''}
       <div class="slot-kisi" role="group" aria-label="Pilih jam">${slots.map(x => {
         const penuh = !x.tersedia && (+x.sisa || 0) <= 0;
         const label = x.tersedia ? 'Masih ada ' + esc(x.sisa) + ' tempat' : penuh ? 'Sudah penuh' : 'Tidak dibuka';
@@ -3347,7 +3477,7 @@ async function ambilSlot(cara, tanggal, wadah, pilih, terpilihJam) {
   } catch (e) {
     wadah.removeAttribute('aria-busy');
     wadah.innerHTML = `<div class="galat" role="alert">Jam yang tersedia belum dapat dimuat. Periksa sambungan internet Anda, lalu coba lagi.</div>
-      <div style="margin-top:10px"><button type="button" class="btn btn-garis btn-kecil" id="slot-ulang">Coba Lagi</button></div>`;
+      <div class="u-mt-10px"><button type="button" class="btn btn-garis btn-kecil" id="slot-ulang">Coba Lagi</button></div>`;
     const u = $('#slot-ulang', wadah);
     if (u) u.onclick = () => ambilSlot(cara, tanggal, wadah, pilih, terpilihJam);
     return { galat: true };
@@ -3393,7 +3523,7 @@ function layarJanji(seq) {
         (stJanji.keterangan ? stJanji.keterangan + ' ' : '')
           + 'Silakan periksa kembali pada jam layanan.',
         `<div data-layanan="janji" data-status-layanan="${stJanji.keadaan}"><span class="pil ${kelasPilStatus(stJanji)}">${esc(label)}</span></div>`
-          + '<div style="margin-top:12px"><a class="btn btn-garis" href="#beranda">Kembali ke Beranda</a></div>')
+          + '<div class="u-mt-12px"><a class="btn btn-garis" href="#beranda">Kembali ke Beranda</a></div>')
       + '</div>' + blokKontak() + '</div>', { bleed: true });
     return;
   }
@@ -3440,14 +3570,14 @@ function layarJanji(seq) {
           <div class="pilihan-cara">${caraTersedia.map(kartuCara).join('')}</div>
           <div id="galat-cara"></div>
         </fieldset>
-        <fieldset class="blok-form kartu-langkah-janji" id="blok-tanggal" style="margin-top:20px" aria-describedby="bantuan-tanggal galat-tanggal">
+        <fieldset class="blok-form kartu-langkah-janji u-mt-20px" id="blok-tanggal"  aria-describedby="bantuan-tanggal galat-tanggal">
           <legend class="sr-saja">Pilih hari</legend>
           <h2 class="judul-blok"><span class="langkah-nomor" aria-hidden="true">2</span> Pilih hari</h2>
           <p class="bantuan" id="bantuan-tanggal">Hari tutup ditandai kata “Tutup” dan tidak dapat dipilih. Pemesanan dibuka ${esc(set_('BATAS_HARI_PEMESANAN','14'))} hari ke depan.</p>
           <div class="tanggal-deret" id="deret-tanggal" role="group" aria-label="Pilih hari">${chipTanggalHtml(J.cara, '')}</div>
           <div id="galat-tanggal"></div>
         </fieldset>
-        <fieldset class="blok-form kartu-langkah-janji" id="blok-jam" style="margin-top:20px" aria-describedby="bantuan-jam galat-jam">
+        <fieldset class="blok-form kartu-langkah-janji u-mt-20px" id="blok-jam"  aria-describedby="bantuan-jam galat-jam">
           <legend class="sr-saja">Pilih jam</legend>
           <h2 class="judul-blok"><span class="langkah-nomor" aria-hidden="true">3</span> Pilih jam</h2>
           <p class="bantuan" id="bantuan-jam">Jam yang tersedia, sudah penuh, dan tidak dibuka dibedakan dengan kata dan tanda, bukan warna saja. Jam belum terkunci sampai permohonan terkirim.</p>
@@ -3458,7 +3588,7 @@ function layarJanji(seq) {
       <div class="panel-langkah" data-panel="2" hidden>
         <div class="blok-form">
           <h2 class="judul-blok" id="judul-langkah-2" tabindex="-1">Isi data Anda</h2>
-          <p class="bantuan" style="margin-bottom:16px">Isian bertanda * wajib diisi.</p>
+          <p class="bantuan u-mb-16px" >Isian bertanda * wajib diisi.</p>
           <div class="field"><label for="j-nama">Nama Anda *</label>
             <input id="j-nama" autocomplete="name" maxlength="100" aria-describedby="bantuan-nama galat-nama">
             <p class="bantuan" id="bantuan-nama">Tulis nama Anda. Jangan menulis NIK.</p><div id="galat-nama"></div></div>
@@ -3484,8 +3614,8 @@ function layarJanji(seq) {
         <div class="blok-form">
           <h2 class="judul-blok" id="judul-langkah-3" tabindex="-1">Periksa sebelum mengirim</h2>
           <p>Periksa dulu sebelum mengirim. Pastikan nomor WhatsApp benar, karena empat digit terakhirnya dipakai untuk melihat status janji.</p>
-          <div id="periksa-isi" style="margin-top:16px"></div>
-          <div class="deret" style="margin-top:14px">
+          <div id="periksa-isi" class="u-mt-16px"></div>
+          <div class="deret u-mt-14px" >
             <button type="button" class="btn btn-garis btn-kecil" id="ubah-waktu">Ubah cara, hari, dan jam</button>
             <button type="button" class="btn btn-garis btn-kecil" id="ubah-data">Ubah data Anda</button>
           </div>
@@ -3497,7 +3627,7 @@ function layarJanji(seq) {
             <div id="galat-turnstile"></div>
           </div>` : ''}
           <div id="janji-galat"></div>
-          <p class="bantuan" style="margin-top:14px">Sesudah terkirim, Anda menerima kode permohonan. Simpan kode itu dan jangan dibagikan kepada orang lain.</p>
+          <p class="bantuan u-mt-14px" >Sesudah terkirim, Anda menerima kode permohonan. Simpan kode itu dan jangan dibagikan kepada orang lain.</p>
         </div>
       </div>
     </form>
@@ -3528,7 +3658,7 @@ function layarJanji(seq) {
     const nama = $id('j-nama').value.trim();
     const katEl = $id('j-kategori');
     const katNama = katEl.value ? katEl.options[katEl.selectedIndex].textContent : '—';
-    $id('r-cara').textContent = CARA_LABEL[J.cara];
+    $id('r-cara').textContent = ambilPeta(CARA_LABEL, J.cara);
     $id('r-tanggal').textContent = J.tanggal ? tglTampil(J.tanggal) : 'Belum dipilih';
     $id('r-jam').textContent = J.jamMulai ? String(J.jamMulai).replace(':','.') + ' WIB' : 'Belum dipilih';
     $id('r-nama').textContent = nama || '—';
@@ -3538,7 +3668,7 @@ function layarJanji(seq) {
       : 'Pilih cara bertemu, hari, dan jam yang tersedia. Permohonan akan diperiksa petugas terlebih dahulu.';
     $id('periksa-isi').innerHTML = `<p class="kalimat-ringkasan">${$id('kalimat-ringkasan').innerHTML}</p>
       <dl class="daftar-ringkasan">
-        <div><dt>Cara bertemu</dt><dd>${esc(CARA_LABEL[J.cara])}</dd></div>
+        <div><dt>Cara bertemu</dt><dd>${esc(ambilPeta(CARA_LABEL, J.cara))}</dd></div>
         <div><dt>Hari</dt><dd>${J.tanggal ? tglTampil(J.tanggal) : 'Belum dipilih'}</dd></div>
         <div><dt>Jam</dt><dd>${J.jamMulai ? String(J.jamMulai).replace(':','.') + ' WIB' : 'Belum dipilih'}</dd></div>
         <div><dt>Nama</dt><dd>${esc(nama || '—')}</dd></div>
@@ -3744,22 +3874,22 @@ function layarJanji(seq) {
       resetTurnstile(); // token sekali pakai: reset juga sesudah berhasil
       document.body.dataset.rute = 'janji-sukses';
       if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('janji', `
-        <div class="kartu sukses" style="max-width:640px;margin:26px auto 0">
+        <div class="kartu sukses u-max-width-640px-margin-26px-auto-0" >
           <div class="centang" aria-hidden="true">${ikon('centang')}</div>
-          <h1 tabindex="-1" style="font-size:28px">Permohonan Diterima</h1>
-          <p class="catatan" style="margin-top:10px">Permohonan janji temu Anda sudah diterima dan menunggu diperiksa petugas. Janji belum terkonfirmasi.</p>
-          <p style="margin-top:18px"><strong>Kode permohonan Anda</strong></p>
+          <h1 tabindex="-1" class="u-font-size-28px">Permohonan Diterima</h1>
+          <p class="catatan u-mt-10px" >Permohonan janji temu Anda sudah diterima dan menunggu diperiksa petugas. Janji belum terkonfirmasi.</p>
+          <p class="u-mt-18px"><strong>Kode permohonan Anda</strong></p>
           <div class="kode-besar" id="kode-janji">${esc(d.kode)}</div>
           <button class="btn btn-garis" id="btn-salin">${ikon('salin')}Salin Kode Permohonan</button>
-          <p class="catatan" id="hasil-salin" aria-live="polite" style="margin-top:10px"></p>
+          <p class="catatan u-mt-10px" id="hasil-salin" aria-live="polite" ></p>
           <p class="catatan">Simpan kode ini. Kode dan empat digit terakhir nomor WhatsApp Anda dipakai untuk melihat status janji. Jangan bagikan kode ini kepada orang lain.</p>
-          <dl class="rincian" style="text-align:left;margin-top:22px">
+          <dl class="rincian u-text-align-left-mt-22px" >
             <dt>Status</dt><dd>${pilStatus(d.status)}</dd>
-            <dt>Cara bertemu</dt><dd>${esc(CARA_LABEL[d.cara] || d.cara)}</dd>
+            <dt>Cara bertemu</dt><dd>${esc(ambilPeta(CARA_LABEL, d.cara) || d.cara)}</dd>
             <dt>Hari</dt><dd>${tglTampil(d.tanggal)}</dd>
             <dt>Jam</dt><dd>${jamTampil(d.jamMulai)}${d.jamSelesai ? '–' + jamTampil(d.jamSelesai) : ''} WIB</dd>
           </dl>
-          <div class="deret" style="justify-content:center;margin-top:22px">
+          <div class="deret u-justify-content-center-mt-22px" >
             <a class="btn btn-hijau" href="#status">Lihat Status Janji</a><a class="btn btn-garis" href="#beranda">Kembali ke Beranda</a></div>
         </div>`);
       document.title = 'Permohonan Diterima — SIPANKUM';
@@ -3816,13 +3946,13 @@ function layarStatus(seq) {
     <div class="wrap isi-halaman"><div class="status-kisi overlap-atas">
       <form class="kartu formulir" id="form-status" novalidate>
         <div class="field"><label for="s-kode">Kode permohonan *</label>
-          <input id="s-kode" autocomplete="off" style="text-transform:uppercase" aria-describedby="bantuan-kode galat-kode">
+          <input id="s-kode" autocomplete="off" class="u-text-transform-uppercase" aria-describedby="bantuan-kode galat-kode">
           <p class="bantuan" id="bantuan-kode">Kode yang Anda terima sesudah mengirim permohonan janji.</p><div id="galat-kode"></div></div>
         <div class="field"><label for="s-digit">Empat digit terakhir nomor WhatsApp *</label>
           <input id="s-digit" inputmode="numeric" maxlength="4" aria-describedby="bantuan-digit galat-digit">
           <p class="bantuan" id="bantuan-digit">Empat digit terakhir nomor WhatsApp yang dipakai saat membuat janji.</p><div id="galat-digit"></div></div>
         <div id="status-galat"></div>
-        <button class="btn btn-hijau" id="s-kirim" data-label-proses="Memeriksa status…" style="width:100%">${ikon('cari')}Periksa Status Janji</button>
+        <button class="btn btn-hijau u-width-100" id="s-kirim" data-label-proses="Memeriksa status…" >${ikon('cari')}Periksa Status Janji</button>
       </form>
       <div id="hasil-status" aria-live="polite"><div class="kartu kosong">Status janji Anda akan tampil di sini sesudah diperiksa.</div></div>
     </div></div>`, { bleed: true });
@@ -3838,25 +3968,25 @@ function layarStatus(seq) {
     const t = d.tindakan || {};
     const jelas = STATUS_JELAS[d.status] || '';
     $('#hasil-status').innerHTML = `<div class="kartu panel-info">
-      <h2 id="judul-hasil-status" tabindex="-1" style="font-size:21px">Permohonan ${esc(d.kodeTersamar || '')}</h2>
-      <div style="margin-top:12px">${pilStatus(d.status)}</div>
-      ${jelas ? `<p style="margin-top:10px">${esc(jelas)}</p>` : ''}
-      <dl class="rincian" style="margin-top:14px">
-        <dt>Cara bertemu</dt><dd>${esc(CARA_LABEL[d.cara] || d.cara || '—')}</dd>
+      <h2 id="judul-hasil-status" tabindex="-1" class="u-font-size-21px">Permohonan ${esc(d.kodeTersamar || '')}</h2>
+      <div class="u-mt-12px">${pilStatus(d.status)}</div>
+      ${jelas ? `<p class="u-mt-10px">${esc(jelas)}</p>` : ''}
+      <dl class="rincian u-mt-14px" >
+        <dt>Cara bertemu</dt><dd>${esc(ambilPeta(CARA_LABEL, d.cara) || d.cara || '—')}</dd>
         <dt>Hari dan jam</dt><dd>${tglTampil(d.tanggal)}, ${jamTampil(d.jamMulai)}${d.jamSelesai ? '–' + jamTampil(d.jamSelesai) : ''} WIB</dd>
         ${d.kategori ? `<dt>Keperluan</dt><dd>${esc(d.kategori)}</dd>` : ''}
       </dl>
-      ${d.pesanPublik ? `<div class="pesan-petugas"><strong>Pesan dari petugas</strong><p class="teks-isi" style="margin-top:6px">${esc(d.pesanPublik)}</p></div>` : ''}
+      ${d.pesanPublik ? `<div class="pesan-petugas"><strong>Pesan dari petugas</strong><p class="teks-isi u-mt-6px" >${esc(d.pesanPublik)}</p></div>` : ''}
       ${d.usulan ? `<div class="info-kotak"><strong>Usulan jadwal dari petugas</strong>
-        <p style="margin-top:6px">${tglTampil(d.usulan.tanggal)} pukul ${jamTampil(d.usulan.jamMulai)}${d.usulan.jamSelesai ? '–' + jamTampil(d.usulan.jamSelesai) : ''} WIB</p>
-        ${t.tanggapiUsulan ? `<div class="deret" style="margin-top:12px"><button class="btn btn-hijau" id="a-terima">Terima Jadwal Baru</button>
+        <p class="u-mt-6px">${tglTampil(d.usulan.tanggal)} pukul ${jamTampil(d.usulan.jamMulai)}${d.usulan.jamSelesai ? '–' + jamTampil(d.usulan.jamSelesai) : ''} WIB</p>
+        ${t.tanggapiUsulan ? `<div class="deret u-mt-12px" ><button class="btn btn-hijau" id="a-terima">Terima Jadwal Baru</button>
         <button class="btn btn-garis" id="a-tolak">Tidak Bisa pada Jadwal Itu</button></div>` : ''}</div>` : ''}
-      ${(d.riwayat || []).length ? `<h3 style="margin-top:24px">Riwayat</h3><ol class="garis-waktu">
+      ${(d.riwayat || []).length ? `<h3 class="u-mt-24px">Riwayat</h3><ol class="garis-waktu">
         ${d.riwayat.map((r,i,a) => `<li class="${i===a.length-1?'kini':'beres'}"><span class="simpul" aria-hidden="true">${ikon('centang')}</span>
-          <div><b>${esc((STATUS[r.status]||[r.status])[0])}</b><span>${waktuTampil(r.waktu)}${r.pesanPublik ? ' — ' + esc(r.pesanPublik) : ''}</span></div></li>`).join('')}
+          <div><b>${esc((ambilPeta(STATUS, r.status)||[r.status])[0])}</b><span>${waktuTampil(r.waktu)}${r.pesanPublik ? ' — ' + esc(r.pesanPublik) : ''}</span></div></li>`).join('')}
       </ol>` : ''}
       <div id="wadah-aksi-status"></div>
-      <div class="deret" style="margin-top:20px">
+      <div class="deret u-mt-20px" >
         ${t.jadwalUlang ? '<button class="btn btn-garis" id="a-jadwal-ulang">Minta Jadwal Lain</button>' : ''}
         ${t.batal ? '<button class="btn btn-merah" id="a-batal">Batalkan Janji</button>' : ''}
       </div></div>`;
@@ -3876,12 +4006,12 @@ function layarStatus(seq) {
     };
     if ($('#a-jadwal-ulang')) $('#a-jadwal-ulang').onclick = () => {
       let tanggal = '', jamMulai = '';
-      $('#wadah-aksi-status').innerHTML = `<div class="kartu" style="padding:18px;margin-top:18px"><h3>Pilih hari dan jam lain</h3>
-        <p class="bantuan" style="margin:8px 0 12px">Pilih hari dan jam yang tersedia. Jadwal baru tetap menunggu konfirmasi petugas. Hari tutup ditandai kata “Tutup” dan tidak dapat dipilih.</p>
+      $('#wadah-aksi-status').innerHTML = `<div class="kartu u-padding-18px-mt-18px" ><h3>Pilih hari dan jam lain</h3>
+        <p class="bantuan u-margin-8px-0-12px" >Pilih hari dan jam yang tersedia. Jadwal baru tetap menunggu konfirmasi petugas. Hari tutup ditandai kata “Tutup” dan tidak dapat dipilih.</p>
         <div class="tanggal-deret" id="u-tanggal" role="group" aria-label="Pilih hari lain">${chipTanggalHtml(d.cara, '')}</div>
-        <div id="u-slot" aria-live="polite" style="margin-top:14px"><p class="catatan">Pilih hari terlebih dahulu untuk melihat jam yang tersedia.</p></div>
+        <div id="u-slot" aria-live="polite" class="u-mt-14px"><p class="catatan">Pilih hari terlebih dahulu untuk melihat jam yang tersedia.</p></div>
         <div id="u-galat"></div>
-        <button class="btn btn-hijau" id="u-kirim" style="margin-top:16px">Kirim Permintaan Jadwal Lain</button></div>`;
+        <button class="btn btn-hijau u-mt-16px" id="u-kirim" >Kirim Permintaan Jadwal Lain</button></div>`;
       $$('#u-tanggal .tgl').forEach(b => b.onclick = () => {
         if (b.disabled) return;
         $$('#u-tanggal .tgl').forEach(x => { x.setAttribute('aria-pressed','false');
@@ -3936,7 +4066,7 @@ async function layarTemplate(seq) {
     </div>
     <div class="saringan" id="t-saringan" role="group" aria-label="Saring kategori"><button aria-pressed="true" data-kat="">Semua</button>
       ${kategori.map(k => `<button aria-pressed="false" data-kat="${esc(k.KategoriID)}">${esc(saringJudul(k.Nama, 'Kategori lain'))}</button>`).join('')}</div>
-    <p class="catatan" id="t-jumlah" aria-live="polite" style="margin-top:14px"></p>
+    <p class="catatan u-mt-14px" id="t-jumlah" aria-live="polite" ></p>
     <div id="t-hasil"></div></div>`, { bleed: true });
   let kat = '';
   const render = () => {
@@ -3997,14 +4127,14 @@ async function layarInformasi(seq) {
     <div class="kepala-seksi"><p class="label-seksi">TENTANG POSBAKUM</p>
     <h2 id="judul-tentang-informasi" tabindex="-1">${esc(tentang ? saringJudul(tentang.Judul, 'Tentang POSBAKUM') : 'Tentang POSBAKUM')}</h2></div>
     ${tentangRingkasan ? teksCMSHtml(tentangRingkasan, 'teks-cms-antar') : ''}
-    <div class="kartu panel-info" style="margin-top:16px">${teksCMSHtml(tentangIsi || 'Pos Bantuan Hukum (POSBAKUM) adalah layanan bantuan hukum di Pengadilan Tata Usaha Negara Palembang. Melalui SIPANKUM, Anda dapat membuat janji temu dan melihat status permohonan.')}</div>
+    <div class="kartu panel-info u-mt-16px" >${teksCMSHtml(tentangIsi || 'Pos Bantuan Hukum (POSBAKUM) adalah layanan bantuan hukum di Pengadilan Tata Usaha Negara Palembang. Melalui SIPANKUM, Anda dapat membuat janji temu dan melihat status permohonan.')}</div>
   </section>`;
   const blokKonten = daftar => daftar.map(k => {
     const ringkasan = saringKlaimLayanan(k.Ringkasan || ''), isi = saringKlaimLayanan(k.Isi || '');
     if (!ringkasan && !isi) return '';
     return `<section class="seksi"><div class="kepala-seksi"><p class="label-seksi">INFORMASI POSBAKUM</p><h2>${esc(saringJudul(k.Judul, 'Informasi POSBAKUM'))}</h2></div>
       ${ringkasan ? teksCMSHtml(ringkasan, 'teks-cms-antar') : ''}
-      ${isi ? `<div class="kartu panel-info" style="margin-top:16px">${teksCMSHtml(isi)}</div>` : ''}</section>`;
+      ${isi ? `<div class="kartu panel-info u-mt-16px" >${teksCMSHtml(isi)}</div>` : ''}</section>`;
   }).join('');
   /* Bagian Bantuan Hukum Cuma-Cuma selalu tampil (data server atau
      cadangan bawaan), jadi halaman Informasi tidak pernah kosong. */
@@ -4022,7 +4152,7 @@ async function layarInformasi(seq) {
     ${faq.length ? `<section class="seksi" aria-labelledby="judul-faq2"><div class="kepala-seksi"><p class="label-seksi">PERTANYAAN UMUM</p><h2 id="judul-faq2">Pertanyaan yang Sering Ditanyakan</h2></div>
       <div class="alat-cari"><div class="kotak-cari"><label for="f-cari">Cari pertanyaan</label>
         <div class="dalam">${ikon('cari')}<input id="f-cari" type="search" placeholder="Cari pertanyaan…"></div></div></div>
-      <p class="catatan" id="f-jumlah" aria-live="polite" style="margin-top:14px"></p>
+      <p class="catatan u-mt-14px" id="f-jumlah" aria-live="polite" ></p>
       <div id="f-hasil"></div></section>` : ''}
     ${blokKontak()}
     </div>
@@ -4034,7 +4164,7 @@ async function layarInformasi(seq) {
     const items = faq.filter(f => !q || [f.Pertanyaan,f.Jawaban,f.Kategori].join(' ').toLowerCase().includes(q));
     $('#f-jumlah').textContent = items.length ? items.length + ' pertanyaan ditemukan.' : '';
     $('#f-hasil').innerHTML = items.length
-      ? `<div class="faq" style="margin-top:14px">${items.map(f => `<details><summary>${esc(saringJudul(f.Pertanyaan, 'Pertanyaan umum'))}</summary><div class="teks-cms teks-cms-faq">${saringKlaimLayanan(f.Kategori || '') ? '<p class="faq-kategori"><b>' + esc(saringKlaimLayanan(f.Kategori)) + '</b></p>' : ''}${teksCMSHtml(saringKlaimLayanan(f.Jawaban))}</div></details>`).join('')}</div>`
+      ? `<div class="faq u-mt-14px" >${items.map(f => `<details><summary>${esc(saringJudul(f.Pertanyaan, 'Pertanyaan umum'))}</summary><div class="teks-cms teks-cms-faq">${saringKlaimLayanan(f.Kategori || '') ? '<p class="faq-kategori"><b>' + esc(saringKlaimLayanan(f.Kategori)) + '</b></p>' : ''}${teksCMSHtml(saringKlaimLayanan(f.Jawaban))}</div></details>`).join('')}</div>`
       : kosongKotak('Pertanyaan tidak ditemukan', 'Coba kata lain yang lebih sederhana.');
   };
   $('#f-cari').oninput = renderFaq; renderFaq();
@@ -4079,7 +4209,7 @@ function blokStrukturOrganisasi(d) {
     </figure>`;
   /* Belum ada gambar: data struktur lama tetap ditampilkan apa adanya. */
   const struktur = ((d && d.struktur) || []).slice().sort((a,b) => (+a.Urutan||0) - (+b.Urutan||0));
-  if (struktur.length) return `<div class="struktur" style="margin-top:0">
+  if (struktur.length) return `<div class="struktur u-mt-0" >
       ${struktur.map(x => `<div class="kartu jabatan"><div class="inisial" aria-hidden="true">${esc(String(x.Jabatan||'?').trim().charAt(0))}</div>
         <b>${esc(saringJudul(x.Jabatan, 'Petugas POSBAKUM'))}</b><span>${esc([x.NamaTampil, saringKlaimLayanan(x.Kelompok || '')].filter(Boolean).join(' · '))}</span></div>`).join('')}</div>`;
   return kosongKotak('Struktur organisasi belum ditampilkan', 'Struktur organisasi POSBAKUM belum ditampilkan di aplikasi ini.');
@@ -4107,7 +4237,7 @@ async function layarLainnya(seq) {
     struktur: 'Susunan petugas POSBAKUM', profil: 'Petugas yang melayani di POSBAKUM' };
   const ikonMenu = { beranda: 'rumah', layanan: 'timbangan', informasi: 'info', struktur: 'buku', profil: 'orang' };
   const menuHeader = headerAktif().menu.filter(m => m.tampil)
-    .map(m => [RUTE_MENU_HEADER[m.id], m.label, keteranganMenu[m.id], ikonMenu[m.id]]);
+    .map(m => [ambilPeta(RUTE_MENU_HEADER, m.id), m.label, keteranganMenu[m.id], ikonMenu[m.id]]);
   const menu = [['janji','Janji Temu','Buat janji temu dengan petugas POSBAKUM','kalender'],
     ['status','Status Janji','Lihat status janji dengan kode Anda','status'],
     ['template','Contoh Dokumen','Lihat contoh format dokumen','dokumen'],
@@ -4158,6 +4288,7 @@ const MENU_STAF = [
   ['header','Pengaturan Header','menu','ADMIN','sistem'],
   ['footer','Pengaturan Footer','dokumen','ADMIN','sistem'],
   ['migrasi','Migrasi Data','segar','ADMIN','sistem'], ['audit','Audit','status','ADMIN','sistem'],
+  ['keamanan','Keamanan & Backup','kunci','ADMIN','sistem'],
   ['akun','Akun Saya','orang','SEMUA','sistem']];
 const admin_ = () => S.pengguna && String(S.pengguna.peran).toUpperCase() === 'ADMIN';
 const inisialNama = nama => String(nama || '?').trim().split(/\s+/).filter(Boolean)
@@ -4186,7 +4317,7 @@ function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
       <div class="sisi-kop">${penanda('gelap')}<div class="sisi-kop-teks">
         <div class="nama">${esc(set_('NAMA_APLIKASI','SI-PANKUM'))}</div>
         <div class="unit">Ruang Petugas POSBAKUM</div>
-        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.5.5')}</div></div></div>
+        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.5.6')}</div></div></div>
       <nav class="sisi-nav" aria-label="Menu petugas">${menuHtml}</nav>
       <div class="sisi-bawah">
         <a class="profil-petugas${aktif==='akun'?' aktif':''}" href="#staf-akun" aria-label="Akun Saya: ${esc(nama)}" title="Akun Saya">
@@ -4281,10 +4412,29 @@ let tanganiCredentialGoogle = null; // penangan callback layar login terkini
    resize/rotasi) tidak menghasilkan iframe dobel atau loop. */
 let gisLebarTerpasang = 0;
 let gisTemaTerpasang = '';
+let gisNonceAktif = ''; // nonce render terkini; hanya memori, tidak pernah disimpan
 let gisPengamat = null;
 let gisJadwalRender = 0;
 let gisUrutanRender = 0;
 function clientIdGoogle() { return set_('GOOGLE_OAUTH_CLIENT_ID').trim(); }
+/* Nonce kriptografis sekali pakai per render tombol Google
+   (v2.5.6): 32 byte acak crypto.getRandomValues, dikirim ke GIS
+   lewat initialize({nonce}) dan bersama credential + label
+   perangkat ke backend auth.googleLogin untuk dicocokkan server
+   (anti replay ID token).
+   Nonce tidak disimpan di storage mana pun dan dibuang sesudah
+   satu percobaan masuk; render berikutnya membuat nonce baru.
+   Tanpa crypto aman, tombol Google tidak dirender (login nama
+   pengguna tetap jalan) — Math.random tidak dipakai untuk nonce. */
+function buatNonceGoogle() {
+  const c = window.crypto;
+  if (!c || !c.getRandomValues) return '';
+  const byte = new Uint8Array(32);
+  c.getRandomValues(byte);
+  let biner = '';
+  byte.forEach(b => { biner += String.fromCharCode(b); });
+  return btoa(biner).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
 function logoGoogle() {
   return `<svg class="logo-google" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.15.56 4.32 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>`;
 }
@@ -4371,19 +4521,24 @@ async function pasangTombolGoogle() {
     /* Panggilan yang lebih baru (ganti tema/resize) mengambil alih;
        panggilan lama berhenti agar iframe tidak dobel. */
     if (!wadah.isConnected || urutan !== gisUrutanRender) return;
-    if (gisClientIdTerpasang !== clientId) {
-      google.accounts.id.initialize({ client_id: clientId,
-        callback: res => { if (tanganiCredentialGoogle) tanganiCredentialGoogle(res); },
-        auto_select: false, cancel_on_tap_outside: true, ux_mode: 'popup' });
-      gisClientIdTerpasang = clientId;
-    }
     const lebar = lebarTombolGoogle(wadah);
     const tema = temaAktif();
     /* Sudah dirender pada lebar + tema yang sama: jangan render
-       ulang (pengamat lebar dan ganti tema memanggil fungsi ini). */
-    if (wadah.dataset.googleSiap === '1'
+       ulang (pengamat lebar dan ganti tema memanggil fungsi ini);
+       nonce render itu belum terpakai dan tetap berlaku. */
+    if (wadah.dataset.googleSiap === '1' && gisNonceAktif
       && Math.abs(lebar - gisLebarTerpasang) < 2
       && tema === gisTemaTerpasang) return;
+    const nonce = buatNonceGoogle();
+    if (!nonce) throw new Error('nonce tidak tersedia');
+    gisNonceAktif = nonce;
+    /* initialize ulang tiap render agar nonce yang tertanam pada
+       credential persis nonce render ini; callback menangkap
+       nonce-nya sendiri, bukan variabel yang bisa berganti. */
+    google.accounts.id.initialize({ client_id: clientId, nonce,
+      callback: res => { if (tanganiCredentialGoogle) tanganiCredentialGoogle(res, nonce); },
+      auto_select: false, cancel_on_tap_outside: true, ux_mode: 'popup' });
+    gisClientIdTerpasang = clientId;
     wadah.innerHTML = '';
     google.accounts.id.renderButton(wadah, { type: 'standard',
       theme: tema === 'gelap' ? 'filled_black' : 'outline',
@@ -4440,6 +4595,14 @@ function layarLogin(seq) {
       <p class="login-lupa">Lupa kata sandi? Hubungi admin POSBAKUM untuk diatur ulang.</p>
       <p class="login-kembali"><a class="tautan-aksi" href="#beranda">Kembali ke Beranda</a></p>
       </div></form>`);
+  /* Pesan tidak dibuang di render pertama: router dapat merender
+     login dua kali (hashchange + rute) dan pesan harus tetap ada.
+     Dibuang sesudah berhasil masuk (selesaiMasuk). */
+  if (pesanSesiHabis) {
+    const wadahGalatAwal = $('#login-galat');
+    if (wadahGalatAwal) wadahGalatAwal.innerHTML =
+      `<div class="peringatan-kotak" role="alert" data-sesi-habis="1"><b>Sesi berakhir.</b> ${esc(pesanSesiHabis)}</div>`;
+  }
   const tandai = (id, galatId, pesan) => {
     const f = document.getElementById(id);
     if (pesan) { f.setAttribute('aria-invalid','true');
@@ -4459,6 +4622,7 @@ function layarLogin(seq) {
      ada (backend lama: boot + dash sejajar), lalu Ruang Petugas. */
   const selesaiMasuk = async d => {
     API.setToken(d.token); S.pengguna = d.pengguna; API.setPengguna(d.pengguna);
+    aktivitasTerakhir = Date.now(); pesanSesiHabis = '';
     let b = API.dariCache('auth.boot', {});
     if (!b) { // backend lama tanpa _sesudah: boot + dash sejajar, bukan berurutan
       API.prefetch([['dash.data', {}]], true);
@@ -4468,10 +4632,10 @@ function layarLogin(seq) {
     location.hash = '#staf-dashboard';
     prefetchPeran();
   };
-  tanganiCredentialGoogle = async res => {
+  tanganiCredentialGoogle = async (res, nonce) => {
     if (sedangMasuk) return;
-    const credential = res && res.credential;
-    if (!credential) {
+    let credential = res && res.credential;
+    if (!credential || !nonce) {
       tampilGalatMasuk(new Error('Masuk dengan Google belum berhasil. Coba lagi, atau masuk dengan nama pengguna.'), 'masuk-google');
       return;
     }
@@ -4482,13 +4646,28 @@ function layarLogin(seq) {
     if (wadah) { wadah.classList.add('google-sibuk'); wadah.setAttribute('aria-busy','true'); }
     if (status) status.textContent = 'Memproses masuk Google…';
     try {
-      // Turbo2: googleLogin + auth.boot + dash.data dalam 1 panggilan lewat _sesudah.
-      const d = await API.panggil('auth.googleLogin', { credential },
+      /* auth.googleLogin {credential, nonce, perangkat} +
+         auth.boot + dash.data dalam 1 panggilan lewat _sesudah
+         (kontrak persis backend v1.8.9, tanpa action cadangan).
+         Credential/nonce hanya hidup di variabel ini, tidak disimpan. */
+      const d = await API.panggil('auth.googleLogin',
+        { credential, nonce, perangkat: perangkatKunjungan() },
         { sesudah: [['auth.boot', {}], ['dash.data', {}]] });
+      credential = '';
       await selesaiMasuk(d);
     } catch (err) { tampilGalatMasuk(err, 'masuk-google'); }
     finally {
+      credential = '';
       sedangMasuk = false;
+      /* Nonce sekali pakai dibuang; render ulang tombol dengan
+         nonce baru bila masih di halaman login dan belum masuk. */
+      gisNonceAktif = '';
+      const wadahNonce = document.getElementById('google-tombol');
+      if (wadahNonce && location.hash === '#login' && !S.pengguna) {
+        delete wadahNonce.dataset.googleSiap;
+        gisLebarTerpasang = 0; gisTemaTerpasang = '';
+        pasangTombolGoogle();
+      }
       if (wadah && wadah.isConnected) { wadah.classList.remove('google-sibuk'); wadah.removeAttribute('aria-busy'); }
       if (status && status.isConnected && location.hash === '#login') status.textContent = '';
     }
@@ -4520,7 +4699,8 @@ function layarLogin(seq) {
     try {
       // Turbo2: login + auth.boot + dash.data dalam 1 panggilan lewat _sesudah.
       const d = await sibuk($('#l-kirim'), () => API.panggil('auth.login',
-        { username: $('#l-user').value.trim(), sandi: $('#l-sandi').value },
+        { username: $('#l-user').value.trim(), sandi: $('#l-sandi').value,
+          perangkat: perangkatKunjungan() },
         { sesudah: [['auth.boot', {}], ['dash.data', {}]] }));
       await selesaiMasuk(d);
     } catch (err) { tampilGalatMasuk(err, 'masuk'); }
@@ -4567,7 +4747,7 @@ function formModal(judul, fields, asli, simpan, ekstraHtml, galatKhusus) {
 function panelCrud(cfg) {
   const id = cfg.id;
   const tombolTambah = cfg.tambah === false ? '' : `<button class="btn btn-hijau btn-kecil${cfg.tombolEkstra ? '' : ' kanan-auto'}" data-tambah="${id}">${ikon('tambah')}Tambah</button>`;
-  return `<section class="kartu panel" style="margin-top:16px">
+  return `<section class="kartu panel u-mt-16px" >
     <div class="panel-kepala"><h2>${esc(cfg.judul)}</h2>
       ${cfg.tombolEkstra ? `<div class="panel-aksi">${cfg.tombolEkstra}${tombolTambah}</div>` : tombolTambah}</div>
     ${cfg.catatan ? `<p class="catatan">${esc(cfg.catatan)}</p>` : ''}
@@ -4611,7 +4791,7 @@ const STATUS_PENDEK = { MENUNGGU: 'Menunggu konfirmasi', TERKONFIRMASI: 'Terkonf
   JADWAL_BARU_DIAJUKAN: 'Jadwal baru diajukan', SELESAI: 'Selesai', TIDAK_HADIR: 'Tidak hadir',
   DIBATALKAN_PEMOHON: 'Dibatalkan pemohon', DIBATALKAN_PETUGAS: 'Dibatalkan petugas',
   TIDAK_DAPAT_DILAYANI: 'Belum dapat dilayani' };
-const pilStatusPetugas = st => `<span class="status-pil ${(STATUS[st] || [st, 'st-selesai'])[1]}">${esc(STATUS_PENDEK[st] || st || '—')}</span>`;
+const pilStatusPetugas = st => `<span class="status-pil ${(ambilPeta(STATUS, st) || [st, 'st-selesai'])[1]}">${esc(ambilPeta(STATUS_PENDEK, st) || st || '—')}</span>`;
 async function stafDashboard(seq) {
   const d = await API.panggil('dash.data', {});
   const k = d.kpi || {};
@@ -4678,17 +4858,17 @@ async function stafDashboard(seq) {
         <section class="kartu panel panel-grafik"><div class="panel-kepala"><h2>Kapasitas Hari Ini</h2>
           <a class="btn btn-garis btn-kecil kanan-auto" href="#staf-jadwal">Jadwal &amp; libur</a></div>
           <div class="panel-isi">
-          ${kapasitas.length ? `<p class="catatan" style="margin-bottom:14px">Terisi ${totalTerisi} dari ${totalKapasitas} tempat pada ${kapasitas.length} jam layanan ${esc(tglTampil(hariIniIso))}, dari data server.</p>
+          ${kapasitas.length ? `<p class="catatan u-mb-14px" >Terisi ${totalTerisi} dari ${totalKapasitas} tempat pada ${kapasitas.length} jam layanan ${esc(tglTampil(hariIniIso))}, dari data server.</p>
             <div class="grafik-kapasitas" aria-hidden="true">${kapasitas.map(s => `
-              <div class="kap-baris"><span class="kap-jam"><b>${jamTampil(s.jamMulai)}</b><small>${esc(CARA[s.cara]||s.cara||'')}</small></span>
-              <span class="kap-rel"><i class="${(+s.sisa||0)<=0?'penuh':''}" style="width:${Math.round((+s.terisi||0)/maksKapasitas*100)}%"></i>
-              <em style="left:${Math.round((+s.kapasitas||0)/maksKapasitas*100)}%"></em></span>
+              <div class="kap-baris"><span class="kap-jam"><b>${jamTampil(s.jamMulai)}</b><small>${esc(ambilPeta(CARA, s.cara)||s.cara||'')}</small></span>
+              <span class="kap-rel"><i class="${(+s.sisa||0)<=0?'penuh':''}" data-lebar-persen="${Math.round((+s.terisi||0)/maksKapasitas*100)}"></i>
+              <em data-kiri-persen="${Math.round((+s.kapasitas||0)/maksKapasitas*100)}"></em></span>
               <span class="kap-nilai angka">${esc(s.terisi)} dari ${esc(s.kapasitas)}${(+s.sisa||0)<=0?' · penuh':''}</span></div>`).join('')}</div>
             <p class="catatan">Batang hijau = terisi; garis emas = batas kapasitas jam tersebut.</p>
             <details class="tabel-alternatif"><summary>Lihat kapasitas sebagai tabel</summary>
               <div class="tabel-gulir"><table><thead><tr><th>Jam</th><th>Cara</th><th>Terisi</th><th>Kapasitas</th><th>Sisa</th></tr></thead>
               <tbody>${kapasitas.map(s => `<tr><td data-label="Jam">${jamTampil(s.jamMulai)}–${jamTampil(s.jamSelesai)} WIB</td>
-                <td data-label="Cara">${esc(CARA[s.cara]||s.cara||'')}</td><td class="angka" data-label="Terisi">${esc(s.terisi)}</td>
+                <td data-label="Cara">${esc(ambilPeta(CARA, s.cara)||s.cara||'')}</td><td class="angka" data-label="Terisi">${esc(s.terisi)}</td>
                 <td class="angka" data-label="Kapasitas">${esc(s.kapasitas)}</td><td class="angka" data-label="Sisa">${esc(s.sisa)}</td></tr>`).join('')}</tbody></table></div>
             </details>`
             : '<p class="catatan">Tidak ada jam layanan hari ini.</p>'}
@@ -4698,7 +4878,7 @@ async function stafDashboard(seq) {
           ${terdekat.length ? `<ul class="daftar-janji">${terdekat.map(j => `<li>
             <span class="avatar-petugas" aria-hidden="true">${esc(inisialNama(j.Nama))}</span>
             <span class="janji-teks"><b>${esc(j.Nama)}</b>
-              <small><span class="kode">${esc(j.Kode)}</span> · ${tglPendek(j.Tanggal)}, ${jamTampil(j.JamMulai)} WIB · ${esc(CARA_LABEL[j.Cara]||j.Cara)}</small></span>
+              <small><span class="kode">${esc(j.Kode)}</span> · ${tglPendek(j.Tanggal)}, ${jamTampil(j.JamMulai)} WIB · ${esc(ambilPeta(CARA_LABEL, j.Cara)||j.Cara)}</small></span>
             ${pilStatusPetugas(j.Status)}
             <button class="btn btn-garis btn-kecil" data-detail="${esc(j.JanjiID)}">Tinjau</button></li>`).join('')}</ul>`
             : '<p class="catatan">Belum ada janji mendatang.</p>'}
@@ -4724,7 +4904,7 @@ async function stafDashboard(seq) {
           <div class="panel-isi">
             <div class="kal-kepala" aria-hidden="true">${['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(h => `<span>${h}</span>`).join('')}</div>
             <div class="kal-kisi">${selKalender.join('')}</div>
-            <p class="catatan" style="margin-top:12px">Cincin emas = hari ini (WIB). Klik tanggal untuk melihat janji pada tanggal itu.</p>
+            <p class="catatan u-mt-12px" >Cincin emas = hari ini (WIB). Klik tanggal untuk melihat janji pada tanggal itu.</p>
           </div></section>
       </div>
     </div>`, '<button class="btn btn-hijau" id="btn-manual">Catat janji manual</button>');
@@ -4784,46 +4964,70 @@ async function detailJanji(janjiId) {
   try { d = await API.panggil('janji.detail', { janjiId }); }
   catch (e) { modal('Detail Janji', galatKotak(e, false)); return; }
   const j = d.janji || {};
-  const transisi = Object.keys(STATUS).filter(s => s !== j.Status);
+  /* Transisi status terbatas (v2.5.6): daftar dari server
+     (transisiDiizinkan) menang bila dikirim; selain itu peta
+     peran ini. Status akhir tidak dibuka lagi oleh PETUGAS;
+     ADMIN membuka status akhir hanya dengan alasan koreksi.
+     Server tetap penjaga akhir transisi. */
+  const TRANSISI_PETUGAS = {
+    MENUNGGU: ['TERKONFIRMASI', 'TIDAK_DAPAT_DILAYANI', 'DIBATALKAN_PETUGAS'],
+    TERKONFIRMASI: ['SELESAI', 'TIDAK_HADIR', 'DIBATALKAN_PETUGAS'],
+    JADWAL_BARU_DIAJUKAN: ['DIBATALKAN_PETUGAS'] };
+  const dariServer = Array.isArray(d.transisiDiizinkan) ? d.transisiDiizinkan
+    : Array.isArray(j.transisiDiizinkan) ? j.transisiDiizinkan : null;
+  const transisi = (dariServer || (admin_()
+      ? Object.keys(STATUS).filter(x => x !== j.Status)
+      : (ambilPeta(TRANSISI_PETUGAS, j.Status) || [])))
+    .filter(x => ambilPeta(STATUS, x) && x !== j.Status);
+  const bolehUsulJadwal = ['MENUNGGU', 'TERKONFIRMASI'].includes(j.Status);
   modal('Janji ' + (j.Kode || ''), `
     <div class="deret">${pilStatus(j.Status)}<span class="kecil">Sumber: ${esc(j.Sumber || '—')}</span></div>
-    <dl class="rincian" style="margin-top:12px">
+    <dl class="rincian u-mt-12px" >
       <dt>Nama</dt><dd>${esc(j.Nama)}</dd><dt>Nomor WhatsApp</dt><dd>${esc(j.NoWA)}</dd>
-      <dt>Cara</dt><dd>${esc(CARA[j.Cara]||j.Cara)}</dd>
+      <dt>Cara</dt><dd>${esc(ambilPeta(CARA, j.Cara)||j.Cara)}</dd>
       <dt>Kategori</dt><dd>${esc(((S.boot.kategoriKebutuhan||[]).find(k => k.KategoriID===j.KategoriID)||{}).Nama || j.KategoriID || '—')}</dd>
       <dt>Waktu</dt><dd>${tglTampil(j.Tanggal)}, ${jamTampil(j.JamMulai)}–${jamTampil(j.JamSelesai)} WIB</dd>
       ${j.UsulanTanggal ? `<dt>Usulan</dt><dd>${tglTampil(j.UsulanTanggal)}, ${jamTampil(j.UsulanJamMulai)}–${jamTampil(j.UsulanJamSelesai)} WIB</dd>` : ''}
       <dt>Ringkasan</dt><dd>${esc(j.Ringkasan || '—')}</dd>
       <dt>Pesan publik</dt><dd>${esc(j.PesanPublik || '—')}</dd>
-      <dt>Catatan internal</dt><dd>${esc(j.CatatanInternal || '—')}</dd>
+      ${admin_() ? `<dt>Catatan internal</dt><dd>${esc(j.CatatanInternal || '—')}</dd>` : ''}
       <dt>Dibuat</dt><dd>${waktuTampil(j.DibuatPada)}</dd>
     </dl>
-    ${(d.riwayat||[]).length ? `<h3 style="margin:20px 0 8px">Riwayat</h3><ol class="garis-waktu">
+    ${(d.riwayat||[]).length ? `<h3 class="u-margin-20px-0-8px">Riwayat</h3><ol class="garis-waktu">
       ${d.riwayat.map(r => `<li class="beres"><span class="simpul">${ikon('centang')}</span><div>
-        <b>${esc((STATUS[r.StatusBaru]||[r.StatusBaru||'—'])[0])}</b>
+        <b>${esc((ambilPeta(STATUS, r.StatusBaru)||[r.StatusBaru||'—'])[0])}</b>
         <span>${waktuTampil(r.DibuatPada)} · ${esc(r.PelakuJenis||'')}${r.PesanPublik ? ' — ' + esc(r.PesanPublik) : ''}</span></div></li>`).join('')}</ol>` : ''}
-    <h3 style="margin:20px 0 12px">Tindakan</h3>
-    <div class="field"><label for="d-status">Ubah status (server memeriksa transisi yang sah)</label>
-      <select id="d-status">${transisi.map(s => `<option value="${s}">${STATUS[s][0]}</option>`).join('')}</select></div>
+    <h3 class="u-margin-20px-0-12px">Tindakan</h3>
+    ${transisi.length ? `<div class="field"><label for="d-status">Ubah status</label>
+      <select id="d-status">${transisi.map(x => `<option value="${x}">${ambilPeta(STATUS, x)[0]}</option>`).join('')}</select>
+      <p class="bantu">Hanya perubahan status yang diizinkan untuk peran Anda yang ditampilkan.</p></div>
     <div class="field"><label for="d-pesan">Pesan publik untuk pemohon</label><textarea id="d-pesan"></textarea>
       <p class="bantu">Wajib sopan untuk pembatalan petugas / tidak dapat dilayani. Tanpa penilaian sensitif.</p></div>
-    <div class="field"><label for="d-catatan">Catatan internal (tidak pernah ke publik)</label><textarea id="d-catatan">${esc(j.CatatanInternal||'')}</textarea></div>
-    ${admin_() ? '<div class="field"><label for="d-koreksi">Alasan koreksi admin (bila membuka status akhir)</label><input id="d-koreksi"></div>' : ''}
+    ${admin_() ? `<div class="field"><label for="d-catatan">Catatan internal (khusus admin, tidak pernah ke publik)</label><textarea id="d-catatan">${esc(j.CatatanInternal||'')}</textarea></div>
+    <div class="field"><label for="d-koreksi">Alasan koreksi admin (bila membuka status akhir)</label><input id="d-koreksi"></div>` : ''}
     <div id="d-galat"></div>
     <div class="aksi"><button class="btn btn-hijau" id="d-simpan-status">Simpan status</button>
-      <button class="btn btn-garis" id="d-usul">Usulkan jadwal baru…</button>
-      <button class="btn btn-garis" data-aksi="tutup-modal">Tutup</button></div>
+      ${bolehUsulJadwal ? '<button class="btn btn-garis" id="d-usul">Usulkan jadwal baru…</button>' : ''}
+      <button class="btn btn-garis" data-aksi="tutup-modal">Tutup</button></div>`
+    : `<p class="catatan">Status janji ini sudah akhir dan tidak dapat diubah dari peran Anda.${admin_() ? '' : ' Bila perlu koreksi, sampaikan kepada admin.'}</p>
+    <div class="aksi"><button class="btn btn-garis" data-aksi="tutup-modal">Tutup</button></div>`}
     <div id="d-wadah-usul"></div>`);
-  $('#d-simpan-status').onclick = async e => {
-    try { await sibuk(e.currentTarget, () => API.panggil('janji.ubahStatus', { janjiId, status: $('#d-status').value,
-      pesanPublik: $('#d-pesan').value.trim(), catatanInternal: $('#d-catatan').value.trim(),
-      alasanKoreksi: $('#d-koreksi') ? $('#d-koreksi').value.trim() : '' }));
+  const btnSimpanStatus = $('#d-simpan-status');
+  if (btnSimpanStatus) btnSimpanStatus.onclick = async e => {
+    const muatan = { janjiId, status: $('#d-status').value,
+      pesanPublik: $('#d-pesan').value.trim() };
+    if (admin_()) { // CatatanInternal hanya dikirim admin
+      muatan.catatanInternal = $('#d-catatan') ? $('#d-catatan').value.trim() : '';
+      muatan.alasanKoreksi = $('#d-koreksi') ? $('#d-koreksi').value.trim() : '';
+    }
+    try { await sibuk(e.currentTarget, () => API.panggil('janji.ubahStatus', muatan));
       tutupModal(); toast('Status janji diperbarui.'); rute();
     } catch (err) { $('#d-galat').innerHTML = galatKotak(err, false); }
   };
-  $('#d-usul').onclick = () => {
-    $('#d-wadah-usul').innerHTML = `<div class="kartu" style="padding:18px;margin-top:16px"><b>Usulan jadwal baru</b>
-      <p class="catatan" style="margin:6px 0 12px">Jam usulan ditahan server sampai pemohon menerima atau menolaknya.</p>
+  const btnUsul = $('#d-usul');
+  if (btnUsul) btnUsul.onclick = () => {
+    $('#d-wadah-usul').innerHTML = `<div class="kartu u-padding-18px-mt-16px" ><b>Usulan jadwal baru</b>
+      <p class="catatan u-margin-6px-0-12px" >Jam usulan ditahan server sampai pemohon menerima atau menolaknya.</p>
       <div class="field-dua"><div class="field"><label for="d-tanggal">Tanggal</label><input id="d-tanggal" type="date"></div>
       <div class="field"><label for="d-jam">Jam mulai</label><input id="d-jam" type="time"></div></div>
       <div class="field"><label for="d-pesan-usul">Pesan publik</label><textarea id="d-pesan-usul"></textarea></div>
@@ -4841,7 +5045,7 @@ async function stafJanji(seq) {
   const F = stafJanji._f || (stafJanji._f = { q:'', status:'', cara:'', tanggalDari:'', tanggalSampai:'', kategoriId:'', halaman:1, perHalaman:20 });
   const d = await API.panggil('janji.list', F);
   const totalHal = Math.max(1, Math.ceil((d.total||0) / (d.perHalaman || F.perHalaman)));
-  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('janji','Janji Temu','Antrean kerja petugas. Detail memuat nomor WhatsApp dan catatan internal.', `
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('janji','Janji Temu','Antrean kerja petugas. Detail memuat nomor WhatsApp pemohon.', `
     <div class="isi-pad"><section class="kartu panel">
       <form class="saringan-form" id="form-saring-janji">
         <div class="field"><label for="fj-q">Cari kode/nama</label><input id="fj-q" value="${esc(F.q)}"></div>
@@ -4857,7 +5061,7 @@ async function stafJanji(seq) {
       </form>
       ${(d.items||[]).length ? `<div class="tabel-gulir"><table><thead><tr><th>Kode</th><th>Pemohon</th><th>Waktu</th><th>Cara</th><th>Status</th><th></th></tr></thead>
         <tbody>${d.items.map(j => `<tr><td class="kode" data-label="Kode">${esc(j.Kode)}</td><td data-label="Pemohon"><b>${esc(j.Nama)}</b></td>
-          <td class="angka" data-label="Waktu">${tglPendek(j.Tanggal)}<br>${jamTampil(j.JamMulai)} WIB</td><td data-label="Cara">${esc(CARA_LABEL[j.Cara]||j.Cara)}</td>
+          <td class="angka" data-label="Waktu">${tglPendek(j.Tanggal)}<br>${jamTampil(j.JamMulai)} WIB</td><td data-label="Cara">${esc(ambilPeta(CARA_LABEL, j.Cara)||j.Cara)}</td>
           <td data-label="Status">${pilStatus(j.Status)}</td><td class="tanpa-label"><button class="btn btn-garis btn-kecil" data-detail="${esc(j.JanjiID)}">Detail</button></td></tr>`).join('')}</tbody></table></div>`
         : '<p class="catatan">Tidak ada janji yang cocok dengan saringan.</p>'}
       <div class="halaman-nav"><span class="kecil">${esc(d.total ?? 0)} janji · halaman ${esc(d.halaman || F.halaman)} dari ${totalHal}</span>
@@ -4876,9 +5080,9 @@ async function stafJanji(seq) {
 async function stafJadwal(seq) {
   const d = await API.panggil('jadwal.list', {});
   const aturan = { id:'aturan', judul:'Aturan Jadwal Mingguan', items:d.aturan || [],
-    catatan: admin_() ? 'Hari 1=Senin sampai 7=Minggu. Jam janji yang tersedia dibentuk server dari aturan tatap muka/online; aturan Konsultasi WhatsApp adalah jam konsultasi WA sendiri (bawaan Senin–Kamis 08.00–16.00 WIB bila belum ada barisnya) dan tidak membuat slot janji.' : 'Aturan mingguan hanya diubah admin; petugas mengelola libur/pengecualian.',
+    catatan: admin_() ? 'Hari 1=Senin sampai 7=Minggu. Jam janji yang tersedia dibentuk server dari aturan tatap muka/online; aturan Konsultasi WhatsApp adalah jam konsultasi WA sendiri (bawaan Senin–Kamis 08.00–16.00 WIB bila belum ada barisnya) dan tidak membuat slot janji.' : 'Aturan mingguan dan hari libur/pengecualian hanya diubah admin; petugas dapat melihat jadwal di sini.',
     tambah: admin_(), ubah: admin_(),
-    kolom: [['Cara','Cara',r=>esc(CARA_JADWAL[r.Cara]||r.Cara)],['Hari','Hari',r=>esc(HARI[+r.Hari]||r.Hari)],
+    kolom: [['Cara','Cara',r=>esc(ambilPeta(CARA_JADWAL, r.Cara)||r.Cara)],['Hari','Hari',r=>esc(HARI[+r.Hari]||r.Hari)],
       ['JamMulai','Jam',r=>jamTampil(r.JamMulai)+'–'+jamTampil(r.JamSelesai)],['DurasiMenit','Durasi (mnt)'],
       ['JedaMenit','Jeda'],['Kapasitas','Kapasitas'],['Status','Status']],
     fields: [ {k:'Cara',label:'Cara layanan',jenis:'select',opsi:Object.entries(CARA_JADWAL)},
@@ -4889,9 +5093,11 @@ async function stafJadwal(seq) {
       {k:'Status',label:'Status',jenis:'select',opsi:OPSI_STATUS_AKTIF} ],
     simpan: data => API.panggil('jadwal.simpanAturan', { data }) };
   const pengecualian = { id:'pengecualian', judul:'Hari Libur & Pengecualian', items:d.pengecualian || [],
-    catatan:'Pengecualian Semua cara dan Konsultasi WhatsApp berlaku untuk konsultasi WA; pengecualian tatap muka tidak menutup WA. Tanggal Idul Fitri dan Idul Adha mengikuti SKB 3 Menteri dan dapat bergeser mengikuti sidang isbat; admin dapat mengubahnya bila ada perubahan.',
-    tombolEkstra:`<button type="button" class="btn btn-impor-libur btn-kecil" id="btn-impor-libur-2027" data-label-proses="Mengimpor\u2026">${ikon('kalender')}Impor Libur 2027</button>`,
-    kolom: [['Tanggal','Tanggal',r=>tglTampil(r.Tanggal)],['Cara','Cara',r=>esc(r.Cara==='SEMUA'?'Semua':CARA_JADWAL[r.Cara]||r.Cara)],
+    tambah: admin_(), ubah: admin_(), tanpaTindakan: !admin_(),
+    catatan: (admin_() ? '' : 'Menambah, mengubah, menghapus, dan mengimpor hari libur/pengecualian hanya dapat dilakukan admin. ')
+      + 'Pengecualian Semua cara dan Konsultasi WhatsApp berlaku untuk konsultasi WA; pengecualian tatap muka tidak menutup WA. Tanggal Idul Fitri dan Idul Adha mengikuti SKB 3 Menteri dan dapat bergeser mengikuti sidang isbat; admin dapat mengubahnya bila ada perubahan.',
+    tombolEkstra: admin_() ? `<button type="button" class="btn btn-impor-libur btn-kecil" id="btn-impor-libur-2027" data-label-proses="Mengimpor\u2026">${ikon('kalender')}Impor Libur 2027</button>` : '',
+    kolom: [['Tanggal','Tanggal',r=>tglTampil(r.Tanggal)],['Cara','Cara',r=>esc(r.Cara==='SEMUA'?'Semua':ambilPeta(CARA_JADWAL, r.Cara)||r.Cara)],
       ['Jenis','Jenis'],['KeteranganPublik','Keterangan publik'],['Status','Status']],
     fields: [ {k:'Tanggal',label:'Tanggal',jenis:'date',wajib:true},
       {k:'Cara',label:'Cara',jenis:'select',opsi:[['SEMUA','Semua cara']].concat(Object.entries(CARA_JADWAL))},
@@ -4900,15 +5106,18 @@ async function stafJadwal(seq) {
       {k:'Kapasitas',label:'Kapasitas (bila khusus)',jenis:'number'},
       {k:'KeteranganPublik',label:'Keterangan publik',jenis:'textarea'},
       {k:'Status',label:'Status',jenis:'select',opsi:OPSI_STATUS_AKTIF} ],
-    simpan: data => API.panggil('jadwal.simpanPengecualian', { data }),
-    aksi: [{ label:'Hapus', merah:true, jalan: async (r,b) => {
+    simpan: data => admin_()
+      ? API.panggil('jadwal.simpanPengecualian', { data })
+      : Promise.reject(new Error('Mengubah hari libur/pengecualian hanya dapat dilakukan admin.')),
+    aksi: admin_() ? [{ label:'Hapus', merah:true, jalan: async (r,b) => {
       if (!await konfirmasi('Hapus pengecualian?', tglTampil(r.Tanggal) + ' — ' + (r.KeteranganPublik || r.Jenis), 'Ya, hapus')) return;
       try { await API.panggil('jadwal.hapusPengecualian', { id: r.PengecualianID }); toast('Pengecualian dihapus.'); rute(); }
-      catch (e) { toast(e.message, true); } } }] };
+      catch (e) { toast(pesanGalatAman(e), true); } } }] : [] };
   if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('jadwal','Jadwal & Hari Libur','Aturan mingguan membentuk jam yang tersedia; pengecualian menutup atau mengubah hari tertentu.',
     `<div class="isi-pad">${panelCrud(aturan)}${panelCrud(pengecualian)}</div>`);
   pasangKeluar(); pasangCrud([aturan, pengecualian]);
-  $('#btn-impor-libur-2027').onclick = async e => {
+  const btnImporLibur = $('#btn-impor-libur-2027');
+  if (btnImporLibur) btnImporLibur.onclick = async e => {
     const tombol = e.currentTarget;
     const setuju = await konfirmasi('Impor Libur 2027?',
       '26 tanggal libur nasional dan cuti bersama tahun 2027 menurut SKB 3 Menteri akan dimasukkan ke daftar Hari Libur & Pengecualian. Tanggal yang sudah ada tidak akan diduplikat; keterangan yang masih kosong akan dilengkapi. Catatan: tanggal Idul Fitri dan Idul Adha mengikuti SKB dan dapat bergeser mengikuti sidang isbat, dan dapat diubah admin bila ada perubahan.',
@@ -4921,11 +5130,11 @@ async function stafJadwal(seq) {
       await rute(); // tabel Hari Libur & Pengecualian termuat ulang
       if (namaRute() === 'staf-jadwal') {
         modal('Impor Libur 2027 Selesai', `<p>${esc(ringkasan)}</p>
-          <p class="catatan" style="margin-top:10px">Tanggal yang dilewati berarti sudah ada di daftar dan tidak diduplikat.</p>
+          <p class="catatan u-mt-10px" >Tanggal yang dilewati berarti sudah ada di daftar dan tidak diduplikat.</p>
           <div class="aksi"><button class="btn btn-hijau" data-aksi="tutup-modal">Tutup</button></div>`);
       } else toast(ringkasan);
     } catch (err) {
-      toast('Impor Libur 2027 gagal: ' + ((err && err.message) || 'terjadi kesalahan. Silakan coba lagi.'), true);
+      toast('Impor Libur 2027 gagal: ' + pesanGalatAman(err), true);
     }
   };
 }
@@ -4978,6 +5187,21 @@ function formUnggahTemplate(kategori, lama) {
     <div id="modal-galat"></div>
     <div class="aksi"><button class="btn btn-hijau" id="u-simpan">Unggah ke server</button>
     <button type="button" class="btn btn-garis" data-aksi="tutup-modal">Batal</button></div></form>`);
+  /* Ukuran/jenis diperiksa saat berkas dipilih, sebelum dibaca. */
+  $('#u-berkas').onchange = () => {
+    const f = $('#u-berkas').files[0];
+    const galatEl = $('#modal-galat');
+    if (!f) { galatEl.innerHTML = ''; return; }
+    if (!/\.(pdf|docx|xlsx)$/i.test(f.name)) {
+      $('#u-berkas').value = '';
+      galatEl.innerHTML = galatKotak(new Error('Hanya PDF, DOCX, atau XLSX yang diterima.'), false);
+    } else if (!f.size || f.size > 5 * 1024 * 1024) {
+      $('#u-berkas').value = '';
+      galatEl.innerHTML = galatKotak(new Error(f.size
+        ? 'Berkas melebihi 5 MB. Kecilkan berkasnya, lalu coba lagi.'
+        : 'Berkas kosong. Pilih berkas lain.'), false);
+    } else galatEl.innerHTML = '';
+  };
   $('#form-unggah').onsubmit = async e => {
     e.preventDefault();
     const f = $('#u-berkas').files[0];
@@ -4986,8 +5210,8 @@ function formUnggahTemplate(kategori, lama) {
     if (!/\.(pdf|docx|xlsx)$/i.test(f.name)) return galat('Hanya PDF, DOCX, atau XLSX yang diterima.');
     if (f.size > 5 * 1024 * 1024) return galat('Berkas melebihi 5 MB.');
     try {
-      const base64 = await new Promise((ok, no) => { const r = new FileReader();
-        r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = no; r.readAsDataURL(f); });
+      const base64 = await bacaBase64Aman(f, 5 * 1024 * 1024,
+        'Berkas melebihi 5 MB. Kecilkan berkasnya, lalu coba lagi.');
       await sibuk($('#u-simpan'), () => API.panggil('template.unggah', {
         templateId: lama ? lama.TemplateID : '', judul: $('#f-judul').value.trim(),
         kategoriId: $('#f-kategoriId').value, keterangan: $('#f-keterangan').value.trim(),
@@ -4995,7 +5219,7 @@ function formUnggahTemplate(kategori, lama) {
         mime: f.type || 'application/octet-stream', base64,
         unggulan: nilaiSaklar(lama && lama.Unggulan, $('#f-unggulan').checked) }));
       tutupModal(); toast('Contoh dokumen terunggah ke server.'); rute();
-    } catch (err) { galat(err.message); }
+    } catch (err) { galat(pesanGalatAman(err)); }
   };
 }
 async function stafKategori(seq) {
@@ -5073,7 +5297,7 @@ async function stafKonten(seq) {
       try { const i = daftarBh.indexOf(r);
         await simpanDaftarBh(bh.daftar.filter((x, j) => j !== i));
         toast('Lembaga dihapus.'); rute(); }
-      catch (e) { toast(e.message, true); } } }] };
+      catch (e) { toast(pesanGalatAman(e), true); } } }] };
   if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('konten','Konten & FAQ','Isi halaman Informasi yang dapat diubah admin.',
     `<div class="isi-pad">${panelCrud(konten)}${panelCrud(faq)}${panelCrud(bantuanHukumPanel)}</div>`);
   pasangKeluar(); pasangCrud([konten, faq, bantuanHukumPanel]);
@@ -5085,19 +5309,19 @@ async function stafKonten(seq) {
       'Ya, reset')) return;
     try { await sibuk(tombol, () => API.panggil('bantuanHukum.reset', {}));
       toast('Daftar dikembalikan ke bawaan.'); rute(); }
-    catch (err) { toast(err.message, true); }
+    catch (err) { toast(pesanGalatAman(err), true); }
   };
 }
 /* Panel Struktur Organisasi khusus ADMIN: cukup upload satu gambar.
    PETUGAS tidak diberi kontrol apa pun di sini (menu Profil & Struktur
    sendiri juga khusus admin lewat MENU_STAF + HANYA_ADMIN). */
 function panelStrukturGambar(mentah) {
-  if (!admin_()) return `<section class="kartu panel panel-struktur-gambar" style="margin-top:16px">
+  if (!admin_()) return `<section class="kartu panel panel-struktur-gambar u-mt-16px" >
     <div class="panel-kepala"><h2>Struktur Organisasi</h2></div>
     <div class="panel-isi"><p class="catatan">Pengaturan gambar struktur organisasi khusus admin.</p></div>
   </section>`;
   const g = strukturGambarDari(mentah);
-  return `<section class="kartu panel panel-struktur-gambar" id="panel-struktur-gambar" style="margin-top:16px">
+  return `<section class="kartu panel panel-struktur-gambar u-mt-16px" id="panel-struktur-gambar" >
     <div class="panel-kepala"><h2>Struktur Organisasi</h2></div>
     <div class="panel-isi">
       <p class="catatan">Cukup unggah satu gambar struktur organisasi (JPG, PNG, atau WebP, maks 5 MB) untuk ditampilkan di halaman publik. Data struktur lama tidak dihapus; bila gambar dihapus, halaman publik kembali menampilkan data lama bila masih ada.</p>
@@ -5188,14 +5412,12 @@ function pasangPanelStrukturGambar(mentah) {
     const teks = teksSah(); if (!teks) return;
     tampilGalat('');
     try {
-      const base64 = await new Promise((ok, no) => { const r = new FileReader();
-        r.onload = () => ok(String(r.result).split(',')[1] || '');
-        r.onerror = () => no(new Error('Berkas gambar tidak dapat dibaca. Pilih berkas lain.'));
-        r.readAsDataURL(f); });
+      const base64 = await bacaBase64Aman(f, BATAS_GAMBAR_STRUKTUR.ukuran,
+        'Berkas melebihi 5 MB. Kecilkan gambarnya, lalu coba lagi.');
       const hasil = await sibuk(tombolUpload, () => API.panggil('struktur.gambarUpload',
         { namaFile: f.name, mime: v.mime, base64, alt: teks.alt, judul: teks.judul }));
       terapkanHasil(hasil, 'Gambar struktur organisasi terunggah.');
-    } catch (e) { tampilGalat((e && e.message) || 'Gambar belum dapat diunggah. Coba lagi.'); }
+    } catch (e) { tampilGalat(pesanGalatAman(e, 'Gambar belum dapat diunggah. Coba lagi.')); }
   };
   tombolSimpan.onclick = async () => {
     const teks = teksSah(); if (!teks) return;
@@ -5203,7 +5425,7 @@ function pasangPanelStrukturGambar(mentah) {
     try {
       const hasil = await sibuk(tombolSimpan, () => API.panggil('struktur.gambarSimpan', teks));
       terapkanHasil(hasil, 'Judul dan teks alternatif tersimpan.');
-    } catch (e) { tampilGalat((e && e.message) || 'Teks belum dapat disimpan. Coba lagi.'); }
+    } catch (e) { tampilGalat(pesanGalatAman(e, 'Teks belum dapat disimpan. Coba lagi.')); }
   };
   tombolHapus.onclick = async () => {
     if (!gambar.url) return;
@@ -5215,7 +5437,7 @@ function pasangPanelStrukturGambar(mentah) {
     try {
       const hasil = await sibuk(tombolHapus, () => API.panggil('struktur.gambarHapus', {}));
       terapkanHasil(hasil, 'Gambar struktur organisasi dihapus.');
-    } catch (e) { tampilGalat((e && e.message) || 'Gambar belum dapat dihapus. Coba lagi.'); }
+    } catch (e) { tampilGalat(pesanGalatAman(e, 'Gambar belum dapat dihapus. Coba lagi.')); }
   };
   segarkanKontrol(); renderPratinjau();
 }
@@ -5224,11 +5446,11 @@ function pasangPanelStrukturGambar(mentah) {
    hapus foto profil, dan hapus petugas. Bukan CRUD generik; admin tidak
    lagi mengisi ID foto Drive manual. */
 function panelProfilPetugas() {
-  if (!admin_()) return `<section class="kartu panel panel-profil-petugas" style="margin-top:16px">
+  if (!admin_()) return `<section class="kartu panel panel-profil-petugas u-mt-16px" >
     <div class="panel-kepala"><h2>Profil Petugas</h2></div>
     <div class="panel-isi"><p class="catatan">Pengaturan profil dan foto petugas khusus admin.</p></div>
   </section>`;
-  return `<section class="kartu panel panel-profil-petugas" id="panel-profil-petugas" style="margin-top:16px">
+  return `<section class="kartu panel panel-profil-petugas u-mt-16px" id="panel-profil-petugas" >
     <div class="panel-kepala"><h2>Profil Petugas</h2>
       <button type="button" class="btn btn-hijau btn-kecil kanan-auto" id="pp-tambah">${ikon('tambah')}Tambah Petugas</button></div>
     <div class="panel-isi">
@@ -5312,15 +5534,11 @@ function pasangPanelProfilPetugas(awal) {
       renderDaftar();
       toast('Profil ' + nama + ' dihapus.');
     } catch (e) {
-      tampilGalatDaftar((e && e.message) || 'Profil petugas belum dapat dihapus. Coba lagi.');
+      tampilGalatDaftar(pesanGalatAman(e, 'Profil petugas belum dapat dihapus. Coba lagi.'));
     }
   }
-  const bacaBase64 = berkas => new Promise((ok, no) => {
-    const r = new FileReader();
-    r.onload = () => ok(String(r.result).split(',')[1] || '');
-    r.onerror = () => no(new Error('Berkas foto tidak dapat dibaca. Pilih berkas lain.'));
-    r.readAsDataURL(berkas);
-  });
+  const bacaBase64 = berkas => bacaBase64Aman(berkas, BATAS_FOTO_PROFIL,
+    'Berkas foto melebihi 5 MB. Kecilkan fotonya, lalu coba lagi.');
   async function unggahFotoProfil(profilId, berkas, mime) {
     const base64 = await bacaBase64(berkas);
     return API.panggil('profil.fotoUpload',
@@ -5501,7 +5719,7 @@ function pasangPanelProfilPetugas(awal) {
         if (token !== tokenPilihFoto) return;
         berkasEl.value = ''; cropFotoForm = null; infoEl.textContent = infoBawaan;
         renderPratinjauForm();
-        tampilGalatForm((e && e.message) || 'Foto tidak dapat dibaca. Pilih berkas lain.');
+        tampilGalatForm(pesanGalatAman(e, 'Foto tidak dapat dibaca. Pilih berkas lain.'));
       }
     };
     hapusFotoEl.onclick = async () => {
@@ -5525,7 +5743,7 @@ function pasangPanelProfilPetugas(awal) {
         toast('Foto profil dihapus.');
       } catch (e) {
         yakinHapusFoto = false; segarkanTombolHapusFoto();
-        tampilGalatForm((e && e.message) || 'Foto profil belum dapat dihapus. Coba lagi.');
+        tampilGalatForm(pesanGalatAman(e, 'Foto profil belum dapat dihapus. Coba lagi.'));
       }
     };
     batalHapusFotoEl.onclick = () => {
@@ -5642,10 +5860,10 @@ function pasangPanelProfilPetugas(awal) {
         }
       } catch (err) {
         if (modeUlangFoto) {
-          tampilGalatForm('Foto belum terunggah: ' + ((err && err.message) || 'unggahan gagal') +
+          tampilGalatForm('Foto belum terunggah: ' + pesanGalatAman(err, 'unggahan gagal') +
             ' Profil tetap tersimpan; klik “Coba Unggah Foto Lagi” untuk mencoba lagi.');
         } else {
-          tampilGalatForm((err && err.message) || 'Profil petugas belum dapat disimpan. Coba lagi.');
+          tampilGalatForm(pesanGalatAman(err, 'Profil petugas belum dapat disimpan. Coba lagi.'));
         }
       } finally {
         if (simpanEl.isConnected) {
@@ -5667,38 +5885,125 @@ async function stafProfil(seq) {
 }
 
 async function stafCrm(seq) {
-  const F = stafCrm._f || (stafCrm._f = { q:'' });
+  const F = stafCrm._f || (stafCrm._f = { q:'', halaman:1, perHalaman:20 });
+  if (!F.perHalaman) { F.halaman = 1; F.perHalaman = 20; }
   let d;
-  try { d = await API.panggil('crm.list', { q: F.q }); }
+  try { d = await API.panggil('crm.list',
+    { q: F.q, halaman: F.halaman, perHalaman: F.perHalaman }); }
   catch (e) {
     if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('crm','CRM Kontak','Kontak dan riwayat interaksi layanan, tanpa blast.',
       `<div class="isi-pad">${galatNotifKotak(e, true, 'crm.list')}</div>`);
     pasangKeluar(); return;
   }
-  const cfg = { id:'crm', judul:'Kontak Layanan', items:d.items || [],
-    catatan:'Kontak hanya untuk keperluan permohonan mereka. Tidak ada blast/pesan massal. Opt-out di sini adalah opt-out promosi/manual: menghentikan pesan promosi dan hubungi-manual di luar permohonan, tetapi TIDAK menghentikan notifikasi transaksional janji penting (janji diterima, terkonfirmasi, perubahan jadwal, pembatalan) — notifikasi janji penting itu tetap berjalan selama saklar notifikasi aktif.',
-    kolom: [['Nama','Nama',r=>'<b>'+esc(r.Nama||'—')+'</b>'],['NoWA','WhatsApp'],['Email','Email'],
-      ['Segmen','Segmen'],['Sumber','Sumber'],['Tag','Tag'],
-      ['OptOut','Opt-out promosi',r=>r.OptOut==='YA'?'<span class="status-pil st-menunggu">Opt-out promosi/manual</span>':'—'],
-      ['StatusPromosi','Promosi',r=>r.StatusPromosi==='YA'?'Ya (persetujuan terpisah)':'Tidak'],
-      ['TerakhirDihubungi','Terakhir dihubungi',r=>waktuTampil(r.TerakhirDihubungi)]],
-    fields: [ {k:'Nama',label:'Nama',wajib:true},{k:'NoWA',label:'Nomor WhatsApp'},
-      {k:'Email',label:'Email'},{k:'Segmen',label:'Segmen (mis. Pemohon janji)'},{k:'Tag',label:'Tag'},
-      {k:'OptOut',label:'Opt-out promosi/manual (tidak mau dihubungi di luar permohonannya)',jenis:'select',
-        opsi:[['TIDAK','Tidak'],['YA','Ya — berhenti promosi/manual']],
-        bantu:'Opt-out menghentikan pesan promosi/manual. Notifikasi transaksional janji penting tetap berjalan selama saklar notifikasi aktif.'},
-      {k:'StatusPromosi',label:'Persetujuan promosi terpisah (janji bukan promosi; tidak ada blast)',jenis:'select',opsi:[['TIDAK','Tidak'],['YA','Ya, tercatat terpisah']],
-        bantu:'Persetujuan janji temu bukan persetujuan promosi. Opt-out promosi/manual mengalahkan persetujuan promosi.'},
-      {k:'Catatan',label:'Catatan operasional singkat (tanpa uraian perkara)',jenis:'textarea'} ],
-    simpan: data => API.panggil('crm.simpan', { data }),
+  const adminCrm = admin_();
+  const items = d.items || [];
+  const total = d.total != null ? +d.total : null;
+  const perHalaman = +d.perHalaman || F.perHalaman;
+  const halaman = +d.halaman || F.halaman;
+  const totalHal = total != null ? Math.max(1, Math.ceil(total / perHalaman)) : null;
+  const adaBerikut = totalHal != null ? halaman < totalHal : items.length >= perHalaman;
+  /* Kontrak persis backend v1.8.9: petugas menerima field kerja
+     harian (KontakID, Nama, NoWA, Segmen, Tag, OptOut,
+     StatusPromosi, Verifikasi, TerakhirDihubungi) tanpa
+     Email/Catatan/RefID; admin menerima semuanya. Aksi nyata:
+     crm.list, crm.simpan, crm.interaksiList, crm.interaksiSimpan,
+     dan khusus admin crm.eksporCsv + crm.hapus {kontakId,
+     konfirmasi:"HAPUS-KONTAK"}. Tidak ada aksi massal/blast di
+     backend, jadi UI tidak menawarkannya. Persetujuan promosi
+     (StatusPromosi=YA) hanya dicatat admin. */
+  const pilOptOut = r => r.OptOut==='YA'
+    ? '<span class="status-pil st-menunggu">Opt-out promosi/manual</span>' : '—';
+  const kolomPetugas = [['Nama','Nama',r=>'<b>'+esc(r.Nama||'—')+'</b>'],['NoWA','WhatsApp'],
+    ['Segmen','Segmen'],['Tag','Tag'],
+    ['OptOut','Opt-out promosi',pilOptOut],
+    ['StatusPromosi','Promosi',r=>r.StatusPromosi==='YA'?'Ya (persetujuan terpisah)':'Tidak'],
+    ['Verifikasi','Verifikasi',r=>r.Verifikasi==='TERVERIFIKASI'?'Terverifikasi':'Belum terverifikasi'],
+    ['TerakhirDihubungi','Terakhir dihubungi',r=>waktuTampil(r.TerakhirDihubungi)]];
+  const kolomAdmin = [['Nama','Nama',r=>'<b>'+esc(r.Nama||'—')+'</b>'],['NoWA','WhatsApp'],['Email','Email'],
+    ['Segmen','Segmen'],['Sumber','Sumber'],['Tag','Tag'],
+    ['OptOut','Opt-out promosi',pilOptOut],
+    ['StatusPromosi','Promosi',r=>r.StatusPromosi==='YA'?'Ya (persetujuan terpisah)':'Tidak'],
+    ['Verifikasi','Verifikasi',r=>r.Verifikasi==='TERVERIFIKASI'?'Terverifikasi':'Belum terverifikasi'],
+    ['Catatan','Catatan'],
+    ['TerakhirDihubungi','Terakhir dihubungi',r=>waktuTampil(r.TerakhirDihubungi)]];
+  const fieldOptOut = {k:'OptOut',label:'Opt-out promosi/manual (tidak mau dihubungi di luar permohonannya)',jenis:'select',
+    opsi:[['TIDAK','Tidak'],['YA','Ya — berhenti promosi/manual']],
+    bantu:'Opt-out menghentikan pesan promosi/manual. Notifikasi transaksional janji penting tetap berjalan selama saklar notifikasi aktif.'};
+  const fieldVerifikasi = {k:'Verifikasi',label:'Verifikasi kontak',jenis:'select',
+    opsi:[['TERVERIFIKASI','Terverifikasi (staf mengonfirmasi)'],['BELUM_TERVERIFIKASI','Belum terverifikasi']],
+    bantu:'Kontak belum terverifikasi tidak dapat disetujui promosinya.'};
+  const aksiCrm = [{ label:'Interaksi', jalan: r => interaksiCrm(r) }];
+  if (adminCrm) aksiCrm.push({ label:'Hapus', jalan: async r => {
+    const setuju = await konfirmasiKetik('Hapus kontak CRM?',
+      'Kontak "' + (r.Nama || '') + '" akan dihapus permanen dari CRM. '
+      + 'Tindakan ini khusus admin dan tercatat di audit.',
+      'HAPUS-KONTAK', 'Ya, Hapus Kontak');
+    if (!setuju) return;
+    try {
+      await API.panggil('crm.hapus',
+        { kontakId: r.KontakID, konfirmasi: 'HAPUS-KONTAK' });
+      toast('Kontak CRM dihapus.');
+      rute();
+    } catch (err) { toast(pesanGalatAman(err, 'Kontak belum dapat dihapus.'), true); }
+  } });
+  const cfg = { id:'crm', judul:'Kontak Layanan', items,
+    catatan:'Kontak hanya untuk keperluan permohonan mereka. Tidak ada blast/pesan massal. Opt-out di sini adalah opt-out promosi/manual: menghentikan pesan promosi dan hubungi-manual di luar permohonan, tetapi TIDAK menghentikan notifikasi transaksional janji penting (janji diterima, terkonfirmasi, perubahan jadwal, pembatalan) — notifikasi janji penting itu tetap berjalan selama saklar notifikasi aktif.'
+      + (adminCrm ? ' Ekspor CSV dan hapus kontak khusus admin dan tercatat di audit.'
+        : ' Email, catatan, dan persetujuan promosi khusus admin.'),
+    kolom: adminCrm ? kolomAdmin : kolomPetugas,
+    fields: adminCrm
+      ? [ {k:'Nama',label:'Nama',wajib:true},{k:'NoWA',label:'Nomor WhatsApp'},
+        {k:'Email',label:'Email'},{k:'Segmen',label:'Segmen (mis. Pemohon janji)'},{k:'Tag',label:'Tag'},
+        fieldOptOut,
+        {k:'StatusPromosi',label:'Persetujuan promosi terpisah (janji bukan promosi; tidak ada blast)',jenis:'select',opsi:[['TIDAK','Tidak'],['YA','Ya, tercatat terpisah']],
+          bantu:'Persetujuan janji temu bukan persetujuan promosi. Opt-out promosi/manual mengalahkan persetujuan promosi.'},
+        fieldVerifikasi,
+        {k:'Catatan',label:'Catatan operasional singkat (tanpa uraian perkara)',jenis:'textarea'} ]
+      : [ {k:'Nama',label:'Nama',wajib:true},{k:'NoWA',label:'Nomor WhatsApp'},
+        {k:'Segmen',label:'Segmen (mis. Pemohon janji)'},{k:'Tag',label:'Tag'},
+        fieldOptOut, fieldVerifikasi ],
+    simpan: data => {
+      if (!adminCrm) { // jangan kirim field khusus admin dari UI petugas
+        const bersih = { Nama: data.Nama, NoWA: data.NoWA, Segmen: data.Segmen,
+          Tag: data.Tag, OptOut: data.OptOut, Verifikasi: data.Verifikasi };
+        if (data.KontakID) bersih.KontakID = data.KontakID;
+        data = bersih;
+      }
+      return API.panggil('crm.simpan', { data });
+    },
     galatKhusus: e => galatNotifKotak(e, false, 'crm.simpan'),
-    aksi: [{ label:'Interaksi', jalan: r => interaksiCrm(r) }] };
+    aksi: aksiCrm };
   if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('crm','CRM Kontak','Kontak dan riwayat interaksi layanan, tanpa blast.', `
-    <div class="isi-pad"><form class="kartu" id="form-crm-cari" style="padding:16px;display:flex;gap:12px;flex-wrap:wrap">
+    <div class="isi-pad"><form class="kartu u-padding-16px-display-flex-gap-12px-flex-wrap-wrap" id="form-crm-cari">
       <div class="kotak-cari">${ikon('cari')}<input id="crm-q" type="search" placeholder="Cari nama atau nomor…" value="${esc(F.q)}"></div>
-      <button class="btn btn-hijau">Cari</button></form>${panelCrud(cfg)}</div>`);
+      <button class="btn btn-hijau">Cari</button>
+      ${adminCrm ? '<button type="button" class="btn btn-garis" id="crm-ekspor" data-label-proses="Menyiapkan CSV…">Ekspor CSV (Admin)</button>' : ''}</form>
+      <div id="crm-galat"></div>
+      ${panelCrud(cfg)}
+      <div class="halaman-nav"><span class="kecil">${total != null ? esc(total) + ' kontak · ' : ''}halaman ${esc(halaman)}${totalHal != null ? ' dari ' + totalHal : ''} · ${esc(perHalaman)} per halaman</span>
+        <button class="btn btn-garis btn-kecil kanan-auto" id="crm-sebelum" ${halaman<=1?'disabled':''}>Sebelumnya</button>
+        <button class="btn btn-garis btn-kecil" id="crm-berikut" ${adaBerikut?'':'disabled'}>Berikutnya</button></div>
+    </div>`);
   pasangKeluar(); pasangCrud([cfg]);
-  $('#form-crm-cari').onsubmit = e => { e.preventDefault(); F.q = $('#crm-q').value.trim(); rute(); };
+  $('#form-crm-cari').onsubmit = e => { e.preventDefault();
+    F.q = $('#crm-q').value.trim(); F.halaman = 1; rute(); };
+  $('#crm-sebelum').onclick = () => { if (F.halaman > 1) { F.halaman--; rute(); } };
+  $('#crm-berikut').onclick = () => { if (adaBerikut) { F.halaman++; rute(); } };
+  if (adminCrm) $('#crm-ekspor').onclick = async e => {
+    const galatEl = $('#crm-galat');
+    try {
+      const hasil = await sibuk(e.currentTarget,
+        () => API.panggil('crm.eksporCsv', {})) || {};
+      const blob = new Blob([String(hasil.csv || '')],
+        { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = hasil.namaBerkas || 'crm-posbakum.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast('CSV CRM diunduh. Ekspor ini tercatat di audit.');
+    } catch (err) { if (galatEl) galatEl.innerHTML = galatKotak(err, false); }
+  };
 }
 async function interaksiCrm(kontak) {
   modal('Interaksi — ' + (kontak.Nama || ''), '<div class="memuat"><div class="spin"></div>Memuat…</div>');
@@ -5709,7 +6014,7 @@ async function interaksiCrm(kontak) {
     ${(d.items||[]).length ? `<ol class="garis-waktu">${d.items.map(i => `<li class="beres"><span class="simpul">${ikon('chat')}</span>
       <div><b>${esc([i.Kanal,i.Arah].filter(Boolean).join(' · ') || 'Interaksi')}</b><span>${waktuTampil(i.Tanggal)}${i.Oleh ? ' · ' + esc(i.Oleh) : ''}<br>${esc(i.Ringkasan || '')}</span></div></li>`).join('')}</ol>`
       : '<p class="catatan">Belum ada interaksi tercatat.</p>'}
-    <form id="form-interaksi" style="margin-top:18px">
+    <form id="form-interaksi" class="u-mt-18px">
       ${fieldHtml({k:'Kanal',label:'Kanal',jenis:'select',opsi:[['WHATSAPP','WhatsApp'],['TELEPON','Telepon'],['KUNJUNGAN','Kunjungan'],['EMAIL','Email'],['LAINNYA','Lainnya']]}, 'WHATSAPP')}
       ${fieldHtml({k:'Arah',label:'Arah',jenis:'select',opsi:[['KELUAR','Keluar (petugas menghubungi)'],['MASUK','Masuk (pemohon menghubungi)'],['INTERNAL','Catatan internal']]}, 'KELUAR')}
       ${fieldHtml({k:'Ringkasan',label:'Ringkasan operasional singkat (maks 300, tanpa uraian perkara)',jenis:'textarea',wajib:true}, '')}
@@ -5761,7 +6066,7 @@ async function stafStatistik(seq) {
         Bila backend belum diperbarui ke versi terbaru (v1.8.3 atau lebih baru),
         perbarui backend, deploy ulang Web App, lalu coba lagi.${server
           ? ' Server yang terdeteksi: v' + esc(server) + '.' : ''}
-        <div style="margin-top:12px"><button class="btn btn-garis btn-kecil" data-aksi="coba-lagi-statistik">${ikon('segar')}Coba Lagi</button></div>
+        <div class="u-mt-12px"><button class="btn btn-garis btn-kecil" data-aksi="coba-lagi-statistik">${ikon('segar')}Coba Lagi</button></div>
       </div></div>`);
     pasangKeluar();
     const tombol = document.querySelector('[data-aksi="coba-lagi-statistik"]');
@@ -5774,7 +6079,7 @@ async function stafStatistik(seq) {
     const rows = normalisasiAgregat(data), maks = Math.max(1, ...rows.map(r => r[1]));
     return `<section class="kartu panel"><div class="panel-kepala"><h2>${esc(judul)}</h2></div><div class="panel-isi">
       ${rows.length ? rows.map(([k,v]) => `<div class="bar-stat"><span>${esc(labeler ? labeler(k) : k)}</span><b>${v}</b>
-        <span class="rel"><i style="width:${Math.round(v/maks*100)}%"></i></span></div>`).join('') : '<p class="catatan">Belum ada data pada periode ini.</p>'}
+        <span class="rel"><i data-lebar-persen="${Math.round(v/maks*100)}"></i></span></div>`).join('') : '<p class="catatan">Belum ada data pada periode ini.</p>'}
     </div></section>`;
   };
   /* Orang unik janji + perangkat unik konsultasi WA v2.5.3 (kontrak
@@ -5799,15 +6104,15 @@ async function stafStatistik(seq) {
   const adaAngkaUnikBelumDikirim = orangUnikJanji == null || perangkatUnikWa == null;
   if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('statistik','Statistik & Laporan','Agregat operasional. Ekspor CSV berisi data pemohon hanya admin dan teraudit.', `
     <div class="isi-pad">
-      <form class="kartu" id="form-stat" style="padding:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:end">
-        <div class="field" style="margin:0"><label for="st-dari">Dari</label><input id="st-dari" type="date" value="${esc(F.dari)}"></div>
-        <div class="field" style="margin:0"><label for="st-sampai">Sampai</label><input id="st-sampai" type="date" value="${esc(F.sampai)}"></div>
+      <form class="kartu u-padding-16px-display-flex-gap-12px-flex-wrap-wrap-align-items-end" id="form-stat" >
+        <div class="field u-margin-0" ><label for="st-dari">Dari</label><input id="st-dari" type="date" value="${esc(F.dari)}"></div>
+        <div class="field u-margin-0" ><label for="st-sampai">Sampai</label><input id="st-sampai" type="date" value="${esc(F.sampai)}"></div>
         <button class="btn btn-hijau">Tampilkan</button>
-        ${admin_() ? `<div class="field" style="margin:0"><label for="st-status">Status CSV</label><select id="st-status"><option value="">Semua</option>
+        ${admin_() ? `<div class="field u-margin-0" ><label for="st-status">Status CSV</label><select id="st-status"><option value="">Semua</option>
           ${Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></div>
           <button type="button" class="btn btn-garis" id="btn-csv">${ikon('unduh')}Ekspor CSV janji</button>` : ''}
       </form>
-      <div class="kpi kpi-statistik" style="margin:16px 0 0">
+      <div class="kpi kpi-statistik u-margin-16px-0-0" >
         <div class="kartu sorot" data-kpi="total-janji"><div class="label">Total permohonan janji</div><div class="nilai">${formatAngkaID(+d.total || 0)}</div><div class="ket">${tglTampil(d.dari)} – ${tglTampil(d.sampai)}</div></div>
         <div class="kartu" data-kpi="orang-unik-janji"><div class="label">Orang unik janji</div><div class="nilai">${orangUnikJanji == null ? '—' : formatAngkaID(orangUnikJanji)}</div><div class="ket">Satu nomor WhatsApp dihitung satu orang; nomor tidak ditampilkan.</div></div>
         <div class="kartu" data-kpi="klik-konsultasi-wa"><div class="label">Klik konsultasi WhatsApp</div><div class="nilai">${formatAngkaID(+d.konsultasiKlik || 0)}</div><div class="ket">Total klik tombol konsultasi WhatsApp pada periode ini.</div></div>
@@ -5817,8 +6122,8 @@ async function stafStatistik(seq) {
       </div>
       ${adaAngkaUnikBelumDikirim ? `<p class="catatan-backend-statistik" role="note" data-catatan-backend-lama>Angka bertanda — belum dikirim backend. Perbarui backend ke <b>v1.8.3 atau lebih baru</b>, deploy ulang Web App, lalu muat ulang halaman ini. Angka lain pada periode ini tetap ditampilkan apa adanya.</p>` : ''}
       <div class="stat-kisi">
-        ${panel('Per Status', d.perStatus, k => (STATUS[k]||[k])[0])}
-        ${panel('Per Cara Layanan', d.perCara, k => CARA[k] || k)}
+        ${panel('Per Status', d.perStatus, k => (ambilPeta(STATUS, k)||[k])[0])}
+        ${panel('Per Cara Layanan', d.perCara, k => ambilPeta(CARA, k) || k)}
         ${panel('Per Kategori', d.perKategori, k => ((S.boot.kategoriKebutuhan||[]).find(x => x.KategoriID===k)||{}).Nama || k)}
       </div>
     </div>`);
@@ -5832,7 +6137,7 @@ async function stafStatistik(seq) {
       a.href = URL.createObjectURL(new Blob([h.csv || ''], { type:'text/csv;charset=utf-8' }));
       a.download = h.namaBerkas || 'janji.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       toast('CSV dibuat dan tercatat di audit server.');
-    } catch (err) { toast(err.message, true); }
+    } catch (err) { toast(pesanGalatAman(err), true); }
   };
 }
 
@@ -5940,7 +6245,7 @@ function gambarGalatStatistikPengunjung(e) {
     <div class="isi-pad"><div class="galat-kotak" role="alert" data-galat-statistik-pengunjung>
       <b>${esc(g.judul)}.</b> ${esc(g.isi)}
       Halaman publik dan layanan janji tidak terpengaruh.
-      <div style="margin-top:12px"><button class="btn btn-garis btn-kecil" data-aksi="coba-lagi-statistik-pengunjung">${ikon('segar')}Coba Lagi</button></div>
+      <div class="u-mt-12px"><button class="btn btn-garis btn-kecil" data-aksi="coba-lagi-statistik-pengunjung">${ikon('segar')}Coba Lagi</button></div>
     </div></div>`);
   pasangKeluar();
   const tombol = document.querySelector('[data-aksi="coba-lagi-statistik-pengunjung"]');
@@ -5981,7 +6286,7 @@ async function stafStatistikPengunjung(seq) {
      backend v1.8.1/terbaru, tidak dikarang dari 30 hari. */
   const backendLama = bulanIni == null || tahunIni == null || totalPengunjung == null;
   const serverTerdeteksi = API.versiServer();
-  const bannerBackendLama = backendLama ? `<div class="peringatan-kotak" role="status" data-backend-lama="1" style="margin:0 0 16px">
+  const bannerBackendLama = backendLama ? `<div class="peringatan-kotak u-margin-0-0-16px" role="status" data-backend-lama="1" >
         <b>Backend lama${serverTerdeteksi ? ' v' + esc(serverTerdeteksi) : ''} terdeteksi.</b>
         Angka Kunjungan hari ini, 7 hari terakhir, 30 hari terakhir, grafik harian,
         halaman terpopuler, dan perangkat di bawah ini tampil dari data yang tersedia.
@@ -6005,7 +6310,7 @@ async function stafStatistikPengunjung(seq) {
     const maks = Math.max(1, ...rows.map(r => r[1]));
     return `<section class="kartu panel"><div class="panel-kepala"><h2>${esc(judul)}</h2></div><div class="panel-isi">
       ${rows.length ? rows.map(([k, v]) => `<div class="bar-stat" data-baca-teks="1"><span>${esc(labeler ? labeler(k) : k)}</span><b>${formatAngkaID(v)}</b>
-        <span class="rel"><i style="width:${Math.round(v / maks * 100)}%"></i></span></div>`).join('')
+        <span class="rel"><i data-lebar-persen="${Math.round(v / maks * 100)}"></i></span></div>`).join('')
         : '<p class="catatan">Belum ada data kunjungan pada bagian ini.</p>'}
     </div></section>`;
   };
@@ -6016,7 +6321,7 @@ async function stafStatistikPengunjung(seq) {
       : 'Kunjungan halaman publik, dicatat anonim per sesi.', `
     <div class="isi-pad"${unik ? ' data-pengunjung-unik="1"' : ''}>
       ${bannerBackendLama}
-      <div class="kpi kpi-pengunjung" style="margin-top:0">
+      <div class="kpi kpi-pengunjung u-mt-0" >
         <div class="kartu sorot" data-baca-teks="1"><div class="label">Hari Ini</div><div class="nilai">${formatAngkaID(totalHariIni)}</div><div class="ket">${unik ? 'Pengunjung unik, perangkat berbeda' : 'Kunjungan per sesi'}</div></div>
         <div class="kartu" data-baca-teks="1"><div class="label">7 hari terakhir</div><div class="nilai">${formatAngkaID(total7)}</div><div class="ket">${unik ? 'Perangkat berbeda, termasuk hari ini' : 'Termasuk hari ini'}</div></div>
         <div class="kartu" data-baca-teks="1"><div class="label">30 hari terakhir</div><div class="nilai">${formatAngkaID(total30)}</div><div class="ket">${unik ? 'Perangkat berbeda, termasuk hari ini' : 'Termasuk hari ini'}</div></div>
@@ -6024,18 +6329,18 @@ async function stafStatistikPengunjung(seq) {
         <div class="kartu" data-baca-teks="1"><div class="label">Tahun Ini</div><div class="nilai">${tampilOpsional(tahunIni)}</div><div class="ket">${tahunIni == null ? 'Perlu backend v1.8.1' : unik ? 'Perangkat berbeda tahun berjalan' : 'Tahun kalender berjalan'}</div></div>
         <div class="kartu sorot" data-baca-teks="1"><div class="label">${unik ? 'Total Pengunjung Unik' : 'Total Pengunjung'}</div><div class="nilai">${tampilOpsional(totalPengunjung)}</div><div class="ket">${totalPengunjung == null ? 'Perlu backend v1.8.1' : unik ? 'Seluruh perangkat berbeda tercatat' : 'Seluruh kunjungan tercatat'}</div></div>
       </div>
-      <p class="catatan" style="margin-top:12px" data-mulai-dicatat>${esc(unik
+      <p class="catatan u-mt-12px"  data-mulai-dicatat>${esc(unik
         ? keteranganPengunjungUnik(mulaiUnik, true)
         : keteranganMulaiDicatat(d.mulaiDicatat))} ${backendLama
         ? 'Angka hari ini dan 7 hari terakhir sama dengan panel publik.'
         : 'Angka sama dengan panel Statistik Pengunjung di halaman publik.'}</p>
-      ${kosong ? `<div style="margin-top:16px">${kosongKotak('Belum ada kunjungan tercatat',
+      ${kosong ? `<div class="u-mt-16px">${kosongKotak('Belum ada kunjungan tercatat',
         'Pencatatan mulai berjalan sesudah frontend dan backend pendukung statistik pengunjung sama-sama aktif. Kunjungan halaman publik berikutnya akan tampil di sini.')}</div>` : ''}
-      <section class="kartu panel" style="margin-top:16px">
+      <section class="kartu panel u-mt-16px" >
         <div class="panel-kepala"><h2>${unik ? 'Pengunjung unik harian' : 'Kunjungan harian'} — 30 hari terakhir</h2></div>
         <div class="panel-isi">
           <div class="grafik-kunjungan" role="img" aria-label="Grafik batang ${satuan} harian 30 hari terakhir. Total ${formatAngkaID(total30)} ${satuan}. Hari tertinggi ${tglTampil(tertinggi.tanggal)} dengan ${formatAngkaID(tertinggi.jumlah)} ${satuan}. Data lengkap tersedia pada tabel di bawah grafik.">
-            ${harian.map(h => `<span class="batang-kunjungan${h.jumlah ? '' : ' nol'}" style="height:${h.jumlah ? Math.max(4, Math.round(h.jumlah / maksHarian * 100)) : 2}%" title="${esc(tglTampil(h.tanggal))}: ${h.jumlah} ${satuan}" aria-hidden="true"></span>`).join('')}
+            ${harian.map(h => `<span class="batang-kunjungan${h.jumlah ? '' : ' nol'}" data-tinggi-persen="${h.jumlah ? Math.max(4, Math.round(h.jumlah / maksHarian * 100)) : 2}" title="${esc(tglTampil(h.tanggal))}: ${h.jumlah} ${satuan}" aria-hidden="true"></span>`).join('')}
           </div>
           <div class="grafik-kunjungan-label" aria-hidden="true">
             <span>${esc(tglPendek(harian[0].tanggal))}</span><span>${esc(tglPendek(harian[14].tanggal))}</span><span>${esc(tglPendek(harian[29].tanggal))}</span>
@@ -6051,10 +6356,10 @@ async function stafStatistikPengunjung(seq) {
         </div>
       </section>
       <div class="stat-kisi">
-        ${panelDaftar('Halaman terpopuler', halaman, k => LABEL_HALAMAN_KUNJUNGAN[k] || k)}
+        ${panelDaftar('Halaman terpopuler', halaman, k => ambilPeta(LABEL_HALAMAN_KUNJUNGAN, k) || k)}
         ${panelDaftar('Perangkat pengunjung', perangkat)}
       </div>
-      <p class="catatan" style="margin-top:14px">Halaman Ruang Petugas tidak dicatat.</p>
+      <p class="catatan u-mt-14px" >Halaman Ruang Petugas tidak dicatat.</p>
     </div>`);
   pasangKeluar();
   } catch (e) {
@@ -6146,7 +6451,17 @@ const GRUP_PENGATURAN = [
      'Site Key Cloudflare Turnstile untuk pemeriksaan keamanan pada formulir janji publik. Kosongkan untuk menonaktifkan pemeriksaan itu. Site Key memang publik; Secret Key Turnstile jangan diisi di sini — secret hanya disimpan admin di Script Properties backend.']]],
   ['Masuk dengan Google', [
     ['GOOGLE_OAUTH_CLIENT_ID','Google OAuth Client ID','penuh',
-     'Client ID dari Google Cloud Console untuk tombol Masuk dengan Google di halaman Masuk Petugas. Kosongkan untuk menonaktifkan tombol itu. Client ID bukan rahasia; jangan isi Client Secret di sini. Alamat Google tiap petugas diisi pada menu Pengguna (kolom Email Google).']]],
+     'Client ID dari Google Cloud Console untuk tombol Masuk dengan Google di halaman Masuk Petugas. Kosongkan untuk menonaktifkan tombol itu. Client ID bukan rahasia; jangan isi Client Secret di sini. Alamat Google tiap petugas diisi pada menu Pengguna (kolom Email Google).'],
+    ['GOOGLE_NONCE_WAJIB','Nonce Google wajib','saklar',
+     'Nyalakan hanya sesudah frontend pengirim nonce (v2.5.6) live dan login Google terperiksa. Bawaan mati selama masa transisi.']]],
+  ['Keamanan, Backup & Retensi', [
+    ['BACKUP_RETENSI_JUMLAH','Jumlah salinan backup yang disimpan (3–60)','number',
+     'Backup lebih tua dari jumlah ini ditrash beserta manifestnya setiap backup baru dibuat. Bawaan 14.'],
+    ['RETENSI_PURGE_AKTIF','Purge retensi aktif','saklar',
+     'Bawaan MATI. Nyalakan hanya sesudah kebijakan hari retensi diputuskan lembaga; purge tetap butuh hari eksplisit, konfirmasi PURGE-RETENSI, dan backup terbaru di bawah 7 hari.'],
+    ['RETENSI_JANJI_HARI','Retensi janji berstatus akhir (hari, 90–3650; kosong = belum diputuskan)','number'],
+    ['RETENSI_ANTRIAN_HARI','Retensi antrean notifikasi selesai/gagal (hari, 90–3650; kosong = belum diputuskan)','number'],
+    ['RETENSI_STATISTIK_HARI','Retensi statistik perangkat/harian (hari, 90–3650; kosong = belum diputuskan)','number']]],
   ['WhatsApp', [
     ['WA_LAYANAN_NOMOR','Nomor WhatsApp layanan'],['WA_PESAN_PEMBUKA','Pesan pembuka WhatsApp','textarea'],
     ['WA_PETUGAS_NOMOR','Nomor WhatsApp admin/petugas penerima notifikasi janji baru','tel',
@@ -6181,7 +6496,8 @@ async function stafPengaturan(seq) {
     .concat(['KARTU_BERANDA_JSON', 'HEADER_JSON', 'LOGO_URL', 'STRUKTUR_GAMBAR_JSON',
       'FOOTER_JSON', 'FOOTER_TEKS', 'KONTAK_ALAMAT', 'KONTAK_TELEPON', 'KONTAK_EMAIL', 'KONTAK_PETA_URL',
       'NOTIF_WA_AKTIF', 'NOTIF_MATRIKS_JSON']));
-  const ekstra = Object.keys(settings).filter(k => !dikenal.has(k));
+  const ekstra = Object.keys(settings).filter(k => !dikenal.has(k)
+    && !/(TOKEN|SECRET|SANDI|PASSWORD|PRIVATE|KUNCI_RAHASIA)/i.test(k));
   const grup = ekstra.length ? GRUP_PENGATURAN.concat([['Pengaturan Lain dari Server', ekstra.map(k => [k, k])]]) : GRUP_PENGATURAN;
   const rahasia = (d.rahasia || {}).FONNTE_TOKEN || {};
   let kesiapan = await janjiKesiapan;
@@ -6198,42 +6514,42 @@ async function stafPengaturan(seq) {
         ${grup.map(([judul, fields]) => `<section class="kartu panel grup-atur"><div class="panel-kepala"><h2>${esc(judul)}</h2></div>
           <div class="panel-isi">${fields.map(fieldSet).join('')}</div></section>`).join('')}
         <div id="pengaturan-galat"></div>
-        <div class="deret" style="margin-top:18px"><button class="btn btn-hijau" id="p-simpan">Simpan pengaturan</button>
+        <div class="deret u-mt-18px" ><button class="btn btn-hijau" id="p-simpan">Simpan pengaturan</button>
         <button type="button" class="btn btn-garis" id="btn-segar-cache">${ikon('segar')}Segarkan cache server</button>
         <span class="kecil">Segarkan sesudah edit langsung di Google Sheets.</span></div>
       </form>
       <section class="kartu panel grup-atur"><div class="panel-kepala"><h2>Rahasia Gateway WhatsApp</h2></div>
-        <div class="panel-isi" style="display:block">
-          <p class="catatan" style="margin:0 0 14px">Token Fonnte hanya disimpan di Script Properties backend dan tampil tersamar.
-            Keadaan: <b>${rahasia.terisi ? 'terisi (' + esc(rahasia.tersamar || 'tersamar') + ')' : 'belum terisi'}</b>. Kosong = tidak berubah.</p>
+        <div class="panel-isi u-display-block" >
+          <p class="catatan u-margin-0-0-14px" >Token Fonnte hanya disimpan di Script Properties backend; nilainya tidak pernah ditampilkan di sini.
+            Keadaan: <b>${rahasia.terisi ? 'terisi' : 'belum terisi'}</b>. Kosong = tidak berubah.</p>
           <form id="form-rahasia" class="deret">
-            <div class="field" style="margin:0;flex:1;min-width:240px"><label for="r-fonnte">Token Fonnte baru</label>
-              <input id="r-fonnte" type="password" autocomplete="off" placeholder="${rahasia.terisi ? esc(rahasia.tersamar || '••••••') : 'Belum terisi'}"></div>
-            <button class="btn btn-hijau" id="r-simpan" style="align-self:end">Simpan token</button>
+            <div class="field u-margin-0-flex-1-min-width-240px" ><label for="r-fonnte">Token Fonnte baru</label>
+              <input id="r-fonnte" type="password" autocomplete="off" placeholder="${rahasia.terisi ? 'Sudah terisi — isi hanya bila mengganti' : 'Belum terisi'}"></div>
+            <button class="btn btn-hijau u-align-self-end" id="r-simpan" >Simpan token</button>
           </form><div id="rahasia-galat"></div>
         </div></section>
       ${panelKesiapanNotifHtml(kesiapan)}
       ${panelUjiKirimNotifHtml()}
       <section class="kartu panel grup-atur"><div class="panel-kepala"><h2>Matriks Notifikasi WhatsApp</h2></div>
-        <div class="panel-isi" style="display:block">
+        <div class="panel-isi u-display-block" >
           ${galatMatriks ? galatNotifKotak(galatMatriks, true, 'notif.matriks') : `
-          <p class="catatan" style="margin:0 0 14px">Template ke <b>pemohon</b> dan template khusus ke <b>petugas</b> terpisah. Kejadian <b>Janji baru (ke petugas)</b> memakai teks petugasnya sendiri dan dikirim ke nomor WhatsApp petugas — mengubah teks pemohon tidak mengubah teks petugas, begitu pula sebaliknya.</p>
-          <p class="catatan" style="margin:0 0 14px" data-nomor-penerima-notif="1">Nomor penerima diatur satu kali pada field <b>Nomor WhatsApp admin/petugas penerima notifikasi janji baru</b> di grup WhatsApp (Pengaturan di atas), bukan di matriks ini. Notifikasi janji baru hanya terkirim bila saklar notifikasi WhatsApp aktif, token Fonnte terisi, dan trigger pengurasan antrean terpasang — status siapnya terlihat pada panel Status Kesiapan Notifikasi WhatsApp di atas.</p>
+          <p class="catatan u-margin-0-0-14px" >Template ke <b>pemohon</b> dan template khusus ke <b>petugas</b> terpisah. Kejadian <b>Janji baru (ke petugas)</b> memakai teks petugasnya sendiri dan dikirim ke nomor WhatsApp petugas — mengubah teks pemohon tidak mengubah teks petugas, begitu pula sebaliknya.</p>
+          <p class="catatan u-margin-0-0-14px"  data-nomor-penerima-notif="1">Nomor penerima diatur satu kali pada field <b>Nomor WhatsApp admin/petugas penerima notifikasi janji baru</b> di grup WhatsApp (Pengaturan di atas), bukan di matriks ini. Notifikasi janji baru hanya terkirim bila saklar notifikasi WhatsApp aktif, token Fonnte terisi, dan trigger pengurasan antrean terpasang — status siapnya terlihat pada panel Status Kesiapan Notifikasi WhatsApp di atas.</p>
           ${adaTemplatePetugas ? '' : `<div class="peringatan-kotak" role="alert" data-template-petugas="belum-tersedia"><b>Template khusus petugas belum tersedia dari backend.</b> Matriks yang diterima tidak memuat kejadian janji baru ke petugas maupun field template petugas, jadi belum ada teks petugas yang dapat diubah/disimpan di sini. Perbarui backend, lalu muat ulang halaman ini.</div>`}
           <form id="form-matriks">
-            <label class="saklar" style="margin-bottom:16px"><input type="checkbox" id="m-global" ${matriks.globalAktif ? 'checked' : ''}>Notifikasi WhatsApp aktif (saklar global)</label>
-            ${eventsMatriks.map((e,i) => { const kePetugas = eventKePetugas(e); const fp = fieldPesanPetugas(e); return `<div class="kartu" style="padding:16px;margin-bottom:12px" data-event="${esc(e.key)}" data-tujuan="${kePetugas ? 'petugas' : 'pemohon'}">
+            <label class="saklar u-mb-16px" ><input type="checkbox" id="m-global" ${matriks.globalAktif ? 'checked' : ''}>Notifikasi WhatsApp aktif (saklar global)</label>
+            ${eventsMatriks.map((e,i) => { const kePetugas = eventKePetugas(e); const fp = fieldPesanPetugas(e); return `<div class="kartu u-padding-16px-mb-12px"  data-event="${esc(e.key)}" data-tujuan="${kePetugas ? 'petugas' : 'pemohon'}">
               <label class="saklar"><input type="checkbox" data-ev-aktif="${i}" ${e.aktif ? 'checked' : ''}>${esc(e.label || e.key)} <span class="kode kecil">${esc(e.key)}</span>
               <span class="status-pil ${kePetugas ? 'st-jadwal' : 'st-konfirmasi'}">${kePetugas ? 'Ke petugas' : 'Ke pemohon'}</span></label>
-              ${kePetugas && fp ? '' : `<div class="field" style="margin:12px 0 0"><label for="ev-pesan-${i}">${kePetugas ? 'Template pesan khusus petugas (janji baru)' : 'Template pesan ke pemohon'}</label>
+              ${kePetugas && fp ? '' : `<div class="field u-margin-12px-0-0" ><label for="ev-pesan-${i}">${kePetugas ? 'Template pesan khusus petugas (janji baru)' : 'Template pesan ke pemohon'}</label>
               <textarea id="ev-pesan-${i}">${esc(e.pesan || '')}</textarea>
               <p class="bantu">${kePetugas ? 'Teks ini hanya untuk petugas, terpisah dari teks pemohon. ' : ''}Tanpa ringkasan kebutuhan, catatan internal, atau data sensitif.</p></div>`}
-              ${fp ? `<div class="field" style="margin:12px 0 0"><label for="ev-pesan-petugas-${i}">Template pesan khusus petugas (janji baru)</label>
+              ${fp ? `<div class="field u-margin-12px-0-0" ><label for="ev-pesan-petugas-${i}">Template pesan khusus petugas (janji baru)</label>
               <textarea id="ev-pesan-petugas-${i}">${esc(e[fp] || '')}</textarea>
               <p class="bantu">Teks petugas terpisah dari teks pemohon di atas. Tanpa ringkasan kebutuhan, catatan internal, atau data sensitif.</p></div>` : ''}
             </div>`; }).join('')}
-            ${fieldPetugasAtas ? `<div class="kartu" style="padding:16px;margin-bottom:12px" data-tujuan="petugas">
-              <div class="field" style="margin:0"><label for="m-template-petugas">Template pesan khusus petugas (janji baru)</label>
+            ${fieldPetugasAtas ? `<div class="kartu u-padding-16px-mb-12px"  data-tujuan="petugas">
+              <div class="field u-margin-0" ><label for="m-template-petugas">Template pesan khusus petugas (janji baru)</label>
               <textarea id="m-template-petugas">${esc(matriks[fieldPetugasAtas] || '')}</textarea>
               <p class="bantu">Teks petugas terpisah dari semua teks pemohon. Tanpa ringkasan kebutuhan, catatan internal, atau data sensitif.</p></div></div>` : ''}
             <div id="matriks-galat"></div>
@@ -6257,7 +6573,7 @@ async function stafPengaturan(seq) {
     try { await sibuk(e.currentTarget, () => API.panggil('sistem.segarkanCache', {}));
       API.kosongkanCachePublik(); S.boot = await API.panggil('publik.boot', {}, { segar:true });
       toast('Cache server disegarkan.'); rute();
-    } catch (err) { toast(klasifikasiGalatNotif(err, 'sistem.segarkanCache').judul + ': ' + (err.message || ''), true); }
+    } catch (err) { toast(klasifikasiGalatNotif(err, 'sistem.segarkanCache').judul + ': ' + pesanGalatAman(err), true); }
   };
   $('#form-rahasia').onsubmit = async e => {
     e.preventDefault();
@@ -6268,7 +6584,7 @@ async function stafPengaturan(seq) {
       return toast('Token kosong berarti tidak berubah.', true);
     }
     try { await sibuk($('#r-simpan'), () => API.panggil('rahasia.simpan', { rahasia: { FONNTE_TOKEN: v } }));
-      toast('Token tersimpan tersamar di backend.'); rute();
+      toast('Token tersimpan di backend.'); rute();
     } catch (err) { $('#rahasia-galat').innerHTML = galatNotifKotak(err, false, 'rahasia.simpan'); }
   };
   if ($('#form-matriks')) $('#form-matriks').onsubmit = async e => {
@@ -6333,7 +6649,7 @@ async function stafKartuBeranda(seq) {
             ${kartu === 'jam' ? '<p class="catatan lebar-penuh">Jadwal layanan dan badge status hari ini tidak dapat diubah di sini; keduanya mengikuti data jadwal backend.</p>' : ''}
           </div></section>`).join('')}
         <div id="kartu-beranda-galat"></div>
-        <div class="deret" style="margin-top:18px"><button class="btn btn-hijau" id="kb-simpan">Simpan kartu beranda</button>
+        <div class="deret u-mt-18px" ><button class="btn btn-hijau" id="kb-simpan">Simpan kartu beranda</button>
         <button type="button" class="btn btn-garis" id="kb-bawaan">Kembalikan teks bawaan</button>
         <span class="kecil">Tombol bawaan hanya mengisi ulang formulir; perubahan berlaku sesudah disimpan.</span></div>
       </form>
@@ -6413,13 +6729,13 @@ async function stafPengaturanHeader(seq) {
           </div></section>
         <section class="kartu panel grup-atur"><div class="panel-kepala"><h2>Menu Header</h2></div>
           <div class="panel-isi panel-isi-blok">
-            <p class="catatan" style="margin:0 0 14px">Urutan baris di bawah adalah urutan tampil di header dan Menu Lainnya. Gunakan tombol Naik/Turun untuk mengubah urutan.</p>
+            <p class="catatan u-margin-0-0-14px" >Urutan baris di bawah adalah urutan tampil di header dan Menu Lainnya. Gunakan tombol Naik/Turun untuk mengubah urutan.</p>
             <div class="daftar-menu-header" id="daftar-menu-header"></div>
           </div></section>
         <section class="kartu panel grup-atur"><div class="panel-kepala"><h2>Pratinjau Header</h2></div>
           <div class="panel-isi panel-isi-blok"><div class="pratinjau-header" id="pratinjau-header"></div></div></section>
         <div id="header-galat"></div>
-        <div class="deret" style="margin-top:18px"><button class="btn btn-hijau" id="hd-simpan">Simpan header</button>
+        <div class="deret u-mt-18px" ><button class="btn btn-hijau" id="hd-simpan">Simpan header</button>
         <button type="button" class="btn btn-garis" id="hd-bawaan">Kembalikan bawaan</button>
         <span class="kecil">Tombol bawaan hanya mengisi ulang formulir dengan nilai bawaan, termasuk mengosongkan URL lambang resmi di formulir. URL lambang yang tersimpan baru ikut terhapus bila Anda menekan Simpan header sesudahnya; sebelum disimpan, header publik tidak berubah.</span></div>
       </form>
@@ -6565,7 +6881,7 @@ async function stafPengaturanFooter(seq) {
   if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('footer', 'Pengaturan Footer',
     'Ubah footer publik tanpa mengubah kode. Pengaturan kontak dan footer lama kini ada di menu ini; nilai kontak lama menjadi nilai awal alamat, telepon, dan email. Bagian yang disembunyikan tidak tampil di footer, halamannya tetap dapat dibuka dari tautan lain.', `
     <div class="isi-pad">
-      ${d && d.tersimpan ? '' : '<div class="peringatan-kotak" role="status" style="margin:0 0 16px">Footer masih memakai nilai bawaan. Perubahan baru tersimpan sesudah Anda menekan Simpan footer.</div>'}
+      ${d && d.tersimpan ? '' : '<div class="peringatan-kotak u-margin-0-0-16px" role="status" >Footer masih memakai nilai bawaan. Perubahan baru tersimpan sesudah Anda menekan Simpan footer.</div>'}
       <form id="form-footer" novalidate>
         <section class="kartu panel grup-atur"><div class="panel-kepala"><h2>Footer</h2></div>
           <div class="panel-isi">
@@ -6590,7 +6906,7 @@ async function stafPengaturanFooter(seq) {
           <div class="panel-isi panel-isi-blok">
             ${saklar('layanan-tampil', 'Tampilkan bagian Layanan', nilai.layanan.tampil)}
             ${fieldTeks('layanan-judul', 'Judul bagian Layanan', nilai.layanan.judul, BATAS_FOOTER.judulBagian, { wajib: true })}
-            <p class="catatan" style="margin:0 0 14px">Tujuan hanya dapat dipilih dari halaman SIPANKUM yang dikenal. Gulir seksi hanya untuk Jam Layanan di Beranda dan Tentang POSBAKUM di Informasi.</p>
+            <p class="catatan u-margin-0-0-14px" >Tujuan hanya dapat dipilih dari halaman SIPANKUM yang dikenal. Gulir seksi hanya untuk Jam Layanan di Beranda dan Tentang POSBAKUM di Informasi.</p>
             <div class="daftar-tautan-footer" id="daftar-tautan-layanan"></div>
           </div></section>
         <section class="kartu panel grup-atur"><div class="panel-kepala"><h2>Bantuan</h2></div>
@@ -6603,9 +6919,9 @@ async function stafPengaturanFooter(seq) {
           <div class="panel-isi panel-isi-blok">
             ${saklar('luar-tampil', 'Tampilkan bagian tautan luar resmi', nilai.luar.tampil)}
             ${fieldTeks('luar-judul', 'Judul bagian tautan luar', nilai.luar.judul, BATAS_FOOTER.judulBagian, { wajib: true })}
-            <p class="catatan" style="margin:0 0 14px">Paling banyak ${MAKS_TAUTAN_LUAR_FOOTER} tautan, hanya http:// atau https://, dan dibuka di tab baru. Bagian ini hanya tampil bila ada tautan yang ditampilkan.</p>
+            <p class="catatan u-margin-0-0-14px" >Paling banyak ${MAKS_TAUTAN_LUAR_FOOTER} tautan, hanya http:// atau https://, dan dibuka di tab baru. Bagian ini hanya tampil bila ada tautan yang ditampilkan.</p>
             <div class="daftar-tautan-footer" id="daftar-tautan-luar"></div>
-            <div class="deret" style="margin-top:14px"><button type="button" class="btn btn-garis btn-kecil" id="ft-tambah-luar">Tambah tautan luar</button></div>
+            <div class="deret u-mt-14px" ><button type="button" class="btn btn-garis btn-kecil" id="ft-tambah-luar">Tambah tautan luar</button></div>
           </div></section>
         <section class="kartu panel grup-atur"><div class="panel-kepala"><h2>Akses &amp; Jam Layanan</h2></div>
           <div class="panel-isi">
@@ -6631,11 +6947,11 @@ async function stafPengaturanFooter(seq) {
           </div></section>
         <section class="kartu panel grup-atur"><div class="panel-kepala"><h2>Pratinjau Footer</h2></div>
           <div class="panel-isi panel-isi-blok">
-            <p class="catatan" style="margin:0 0 14px">Pratinjau sama dengan footer publik, berubah langsung mengikuti isian formulir, dan menyesuaikan lebar panel. Tautan di pratinjau tidak dapat diklik.</p>
+            <p class="catatan u-margin-0-0-14px" >Pratinjau sama dengan footer publik, berubah langsung mengikuti isian formulir, dan menyesuaikan lebar panel. Tautan di pratinjau tidak dapat diklik.</p>
             <div id="pratinjau-footer"></div>
           </div></section>
         <div id="footer-galat"></div>
-        <div class="deret" style="margin-top:18px"><button class="btn btn-hijau" id="ft-simpan">Simpan footer</button>
+        <div class="deret u-mt-18px" ><button class="btn btn-hijau" id="ft-simpan">Simpan footer</button>
         <button type="button" class="btn btn-garis" id="ft-bawaan">Kembalikan bawaan</button>
         <span class="kecil">Kembalikan bawaan langsung mengganti pengaturan footer tersimpan dengan nilai bawaan sesudah konfirmasi.</span></div>
       </form>
@@ -6839,12 +7155,12 @@ function stafMigrasi(seq) {
           <button class="btn btn-garis" id="mg-dry">2 · Dry-run</button>
           <button class="btn btn-merah" id="mg-jalan">3 · Jalankan migrasi…</button>
         </div>
-        <div id="mg-hasil" style="margin-top:18px"></div>
+        <div id="mg-hasil" class="u-mt-18px"></div>
       </div></section></div>`);
   pasangKeluar();
   const isi = () => ({ spreadsheetId: $('#f-spreadsheetId').value.trim(), sheet: $('#f-sheet').value.trim(), jenis: $('#f-jenis').value.trim() });
   const tampil = (judul, d) => { $('#mg-hasil').innerHTML = `<b>${esc(judul)}</b>
-    <pre class="kartu" style="padding:16px;overflow:auto;font-size:13px;white-space:pre-wrap">${esc(JSON.stringify(d, null, 2))}</pre>`; };
+    <pre class="kartu u-padding-16px-overflow-auto-font-size-13px-white-space-pre-wrap" >${esc(JSON.stringify(d, null, 2))}</pre>`; };
   const jalan = async (b, action, payload, judul) => {
     const p = isi();
     if (!p.spreadsheetId || !p.jenis) return toast('Isi ID spreadsheet dan jenis dulu.', true);
@@ -6865,27 +7181,499 @@ async function stafAudit(seq) {
   const d = await API.panggil('audit.list', F);
   const totalHal = Math.max(1, Math.ceil((d.total||0) / F.perHalaman));
   const cfg = { id:'audit', judul:'Jejak Audit', items:d.items || [], tambah:false, ubah:false,
-    catatan:'Audit tidak memuat sandi, token, kode lengkap, atau nomor WhatsApp lengkap.',
+    catatan:'Audit tidak memuat sandi, token, kode lengkap, atau nomor WhatsApp lengkap. Hash rantai ditampilkan sebagian untuk pemeriksaan.',
     kolom: [['Waktu','Waktu',r=>waktuTampil(r.Waktu)],['PelakuID','Pelaku'],['PelakuPeran','Peran'],
-      ['Action','Aksi'],['Entitas','Entitas'],['Ringkasan','Ringkasan'],['Hasil','Hasil']], fields:[] };
+      ['Action','Aksi'],['Entitas','Entitas'],['Ringkasan','Ringkasan'],['Hasil','Hasil'],
+      ['Hash','Hash rantai',r=>esc(String(r.Hash || r.hash || '—').slice(0, 12))]], fields:[] };
   if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('audit','Audit','Login, perubahan, ekspor, dan tindakan admin tercatat.', `
-    <div class="isi-pad">${panelCrud(cfg)}
+    <div class="isi-pad">${panelVerifikasiAuditHtml()}${panelCrud(cfg)}
       <div class="halaman-nav"><span class="kecil">${esc(d.total ?? 0)} catatan · halaman ${F.halaman} dari ${totalHal}</span>
       <button class="btn btn-garis btn-kecil kanan-auto" id="au-sebelum" ${F.halaman<=1?'disabled':''}>Sebelumnya</button>
       <button class="btn btn-garis btn-kecil" id="au-berikut" ${F.halaman>=totalHal?'disabled':''}>Berikutnya</button></div>
     </div>`);
-  pasangKeluar();
+  pasangKeluar(); pasangPanelVerifikasiAudit();
   $('#au-sebelum').onclick = () => { F.halaman--; rute(); };
   $('#au-berikut').onclick = () => { F.halaman++; rute(); };
 }
+/* ---------- Keamanan, sesi perangkat, backup, retensi (v2.5.6) ----------
+   Kontrak PERSIS backend v1.8.9 (Kode.gs), tanpa action cadangan
+   atau tebakan:
+   - Sesi: auth.sesiList {} -> {items:[{idSesi, saatIni, dibuatPada,
+     terakhirAktifPada, kedaluwarsaPada, perangkat, metode}],
+     idleMenit, absolutJam}; auth.sesiCabut {idSesi} -> {dicabut,
+     ada}; auth.sesiCabutLain {} -> {dicabut:jumlah};
+     auth.sesiCabutSemua {} -> {dicabutSemua:true}.
+   - Backup (ADMIN): backup.status {} -> {folderTerisi,
+     jumlahBackup, backupTerbaru, terakhirPada, retensiJumlah,
+     triggerTerpasang, purgeAktif, kebijakanHari:{janji, antrian,
+     statistik}}; backup.buat {} -> {nama, manifestNama, dibuatPada,
+     jumlahBarisPerTab, retensi:{disimpan, dihapus, batas}};
+     backup.pasangTrigger {} dan backup.hapusTrigger {} ->
+     statusBackup yang sama; backup.validasiRestore {nama} ->
+     {nama, valid, tab:{<tab>:{ada, baris, headerKurang}},
+     langkahManual:[...]}. Validasi TIDAK menimpa data apa pun;
+     restore sungguhan adalah langkah manual pemilik di Drive.
+   - Retensi (ADMIN): retensi.laporan {hari:{janji, antrian,
+     statistik, crm, audit}} (hari opsional per kategori) ->
+     {purgeAktif, kategori:{<kunci>:{label, hari, perluKebijakan,
+     dapatPurge, kandidat, keterangan?}}, catatan};
+     retensi.purge {hari:{janji|antrian|statistik}, konfirmasi:
+     "PURGE-RETENSI", setuju:true} -> {terhapus, sisaKandidat,
+     catatan}. Purge mati bawaan di backend
+     (RETENSI_PURGE_AKTIF=0, diatur lewat pengaturan.simpan di menu
+     Pengaturan); CRM dan Audit hanya dilaporkan, tidak di-purge.
+   - audit.verifikasi {} -> {valid, totalBaris, barisBerantai,
+     barisLegacy, rusakPada:{indeks, auditId, waktu, action}|null,
+     hashTerakhir, cocokPenandaServer}.
+   - sistem.statusKeamanan {} -> {versi, sesiIdleMenit,
+     sesiAbsolutJam, googleNonceWajib, googleTeratur,
+     fonnteTokenTerisi, turnstileWajib, backup:{statusBackup}}.
+     Token Fonnte hanya boolean terisi/tidak. */
+/* Konfirmasi kuat: pengguna mengetik kata persis sebelum tindakan
+   berbahaya (hapus kontak CRM, cabut semua sesi) berjalan. */
+function konfirmasiKetik(judul, teks, kata, labelYa) {
+  return new Promise(selesai => {
+    modal(judul, `<p>${esc(teks)}</p>
+      <form id="form-konfirmasi-ketik">
+        <div class="field u-mt-14px"><label for="kk-input">Ketik <b>${esc(kata)}</b> untuk melanjutkan</label>
+        <input id="kk-input" autocomplete="off" autocapitalize="characters"></div>
+        <div id="kk-galat"></div>
+        <div class="aksi"><button class="btn btn-merah" id="kk-ya" disabled>${esc(labelYa || 'Ya, Lanjutkan')}</button>
+        <button type="button" class="btn btn-garis" id="kk-tidak">Batal</button></div>
+      </form>`, { fokusAman: true });
+    const input = $('#kk-input'), ya = $('#kk-ya');
+    input.addEventListener('input', () => { ya.disabled = input.value.trim() !== kata; });
+    $('#kk-tidak').onclick = () => { tutupModal(); selesai(false); };
+    $('#form-konfirmasi-ketik').onsubmit = e => {
+      e.preventDefault();
+      if (input.value.trim() !== kata) {
+        $('#kk-galat').innerHTML = galatKotak(
+          new Error('Kata konfirmasi belum sama persis.'), false);
+        return;
+      }
+      tutupModal(); selesai(true);
+    };
+  });
+}
+function panelVerifikasiAuditHtml() {
+  return `<section class="kartu panel u-mt-16px" aria-labelledby="audit-rantai-judul">
+    <div class="panel-kepala"><h2 id="audit-rantai-judul">Verifikasi Rantai Audit</h2></div>
+    <div class="panel-isi u-display-block">
+      <p class="catatan u-margin-0-0-14px">Memeriksa hash-chain catatan audit di server: bila ada catatan lama yang diubah atau dihapus, verifikasi akan gagal dan menunjuk titik rusaknya. Baris audit lama sebelum backend v1.8.9 dihitung legacy tak berantai.</p>
+      <div class="deret"><button type="button" class="btn btn-hijau" id="btn-verifikasi-audit" data-label-proses="Memverifikasi…">Verifikasi rantai audit</button></div>
+      <div id="hasil-verifikasi-audit" class="u-mt-14px" aria-live="polite"></div>
+    </div></section>`;
+}
+function pasangPanelVerifikasiAudit() {
+  const tombol = $('#btn-verifikasi-audit');
+  if (!tombol) return;
+  tombol.onclick = async e => {
+    const wadah = $('#hasil-verifikasi-audit');
+    try {
+      const d = await sibuk(e.currentTarget,
+        () => API.panggil('audit.verifikasi', {})) || {};
+      const rusak = d.rusakPada && typeof d.rusakPada === 'object' ? d.rusakPada : null;
+      wadah.innerHTML = `<div class="${d.valid ? 'sukses-kotak' : 'galat-kotak'}" role="status" data-verifikasi-audit="${d.valid ? 'utuh' : 'rusak'}">
+        <b>${d.valid ? 'Rantai audit utuh.' : 'Rantai audit TIDAK utuh.'}</b>
+        Total ${esc(d.totalBaris ?? 0)} baris: ${esc(d.barisBerantai ?? 0)} berantai,
+        ${esc(d.barisLegacy ?? 0)} legacy pra-1.8.9.
+        ${d.hashTerakhir ? 'Hash terakhir: ' + esc(d.hashTerakhir) + '….' : ''}
+        ${d.cocokPenandaServer === false ? ' Penanda hash server tidak cocok.' : ''}
+        ${rusak ? ' Titik rusak: baris ke-' + esc((+rusak.indeks || 0) + 1)
+          + (rusak.waktu ? ' pada ' + esc(waktuTampil(rusak.waktu)) : '')
+          + (rusak.action ? ' (' + esc(rusak.action) + ')' : '')
+          + '. Berhenti, jangan mengedit tab Audit manual; simpan salinan spreadsheet saat ini dan periksa editornya.' : ''}
+      </div>`;
+    } catch (err) {
+      wadah.innerHTML = galatActionTidakDikenal(err)
+        ? '<div class="peringatan-kotak" role="status">Verifikasi rantai audit belum tersedia pada backend yang terpasang. Perbarui backend ke v1.8.9, lalu coba lagi.</div>'
+        : galatKotak(err, false);
+    }
+  };
+}
+/* Daftar sesi perangkat Akun Saya: idSesi hanya dipakai tombol
+   cabut, tidak ditampilkan. */
+async function muatPanelSesi() {
+  const wadah = $('#panel-sesi-isi');
+  if (!wadah) return;
+  let d;
+  try {
+    d = await API.panggil('auth.sesiList', {}) || {};
+  } catch (e) {
+    if (!wadah.isConnected) return;
+    wadah.innerHTML = galatActionTidakDikenal(e)
+      ? '<p class="catatan">Daftar sesi perangkat belum tersedia pada backend yang terpasang. Sesi tetap berakhir otomatis sesudah 60 menit tanpa aktivitas atau 12 jam sejak masuk, dan Keluar mencabut sesi perangkat ini.</p>'
+      : galatKotak(e, false);
+    return;
+  }
+  if (!wadah.isConnected) return;
+  const daftar = Array.isArray(d.items) ? d.items : [];
+  if (!daftar.length) {
+    wadah.innerHTML = '<p class="catatan">Tidak ada sesi tercatat selain yang sedang Anda pakai.</p>';
+    return;
+  }
+  wadah.innerHTML = `<ul class="daftar-sesi">${daftar.map((x, i) => `<li>
+      <span class="janji-teks"><b>${esc(x.perangkat || 'Perangkat tidak dikenal')}${x.saatIni ? ' <span class="status-pil st-konfirmasi">Perangkat ini</span>' : ''}</b>
+      <small>${x.metode ? esc(x.metode) + ' · ' : ''}${x.dibuatPada ? 'Masuk ' + esc(waktuTampil(x.dibuatPada)) : 'Waktu masuk tidak dilaporkan'}${x.terakhirAktifPada ? ' · terakhir aktif ' + esc(waktuTampil(x.terakhirAktifPada)) : ''}${x.kedaluwarsaPada ? ' · berakhir ' + esc(waktuTampil(x.kedaluwarsaPada)) : ''}</small></span>
+      ${x.saatIni || !x.idSesi ? '' : `<button type="button" class="btn btn-garis btn-kecil" data-cabut-sesi="${i}">Cabut sesi</button>`}
+    </li>`).join('')}</ul>
+    <div class="deret u-mt-14px">
+      <button type="button" class="btn btn-garis" id="btn-cabut-lain">Cabut sesi lain</button>
+      <button type="button" class="btn btn-merah" id="btn-cabut-semua">Cabut semua sesi</button>
+    </div>
+    <div id="sesi-galat" class="u-mt-12px"></div>`;
+  const galatEl = $('#sesi-galat');
+  const jalan = async (action, muatan, pesan, keluarSesudah) => {
+    try {
+      const hasil = await API.panggil(action, muatan) || {};
+      if (keluarSesudah) {
+        API.bersihkanSesiTotal();
+        pesanSesiHabis = 'Semua sesi telah dicabut. Silakan masuk lagi.';
+        S.pengguna = null; S.badge = {};
+        location.hash = '#login';
+        return;
+      }
+      toast(typeof pesan === 'function' ? pesan(hasil) : pesan);
+      muatPanelSesi();
+    } catch (err) {
+      if (galatEl) galatEl.innerHTML = galatKotak(err, false);
+    }
+  };
+  $$('[data-cabut-sesi]').forEach(b => b.onclick = async () => {
+    const x = daftar[+b.dataset.cabutSesi];
+    if (!x || !x.idSesi) return;
+    if (!await konfirmasi('Cabut sesi perangkat ini?',
+      'Perangkat "' + (x.perangkat || 'tidak dikenal') + '" akan dikeluarkan dan harus masuk lagi.',
+      'Ya, Cabut Sesi', 'Batal')) return;
+    jalan('auth.sesiCabut', { idSesi: x.idSesi }, 'Sesi perangkat dicabut.', false);
+  });
+  $('#btn-cabut-lain').onclick = async () => {
+    if (!await konfirmasi('Cabut semua sesi lain?',
+      'Semua perangkat lain akan dikeluarkan. Perangkat yang sedang Anda pakai ini tetap masuk.',
+      'Ya, Cabut Sesi Lain', 'Batal')) return;
+    jalan('auth.sesiCabutLain', {},
+      h => (h.dicabut != null ? h.dicabut + ' sesi lain dicabut.' : 'Sesi perangkat lain dicabut.'), false);
+  };
+  $('#btn-cabut-semua').onclick = async () => {
+    if (!await konfirmasi('Cabut semua sesi?',
+      'Semua perangkat termasuk yang sedang Anda pakai ini akan dikeluarkan dan harus masuk lagi.',
+      'Ya, Cabut Semua', 'Batal')) return;
+    jalan('auth.sesiCabutSemua', {}, '', true);
+  };
+}
+function panelSesiHtml() {
+  return `<section class="kartu panel u-mt-16px" aria-labelledby="sesi-judul">
+    <div class="panel-kepala"><h2 id="sesi-judul">Sesi Perangkat</h2></div>
+    <div class="panel-isi u-display-block">
+      <p class="catatan u-margin-0-0-14px">Sesi berakhir otomatis sesudah 60 menit tanpa aktivitas atau 12 jam sejak masuk. Cabut sesi perangkat yang tidak Anda kenali.</p>
+      <div id="panel-sesi-isi" aria-live="polite"><p class="catatan">Memuat daftar sesi…</p></div>
+    </div></section>`;
+}
+/* Menu admin Keamanan & Backup: status/buat/trigger/validasi
+   restore backup, laporan + purge retensi, verifikasi audit,
+   status keamanan. Semua action persis backend v1.8.9. */
+function stafKeamanan(seq) {
+  if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('keamanan',
+    'Keamanan & Backup',
+    'Backup, validasi restore, retensi data, dan verifikasi audit. Khusus admin; semua tindakan tercatat di audit.',
+    `<div class="isi-pad">
+      <section class="kartu panel u-mt-16px" aria-labelledby="backup-judul">
+        <div class="panel-kepala"><h2 id="backup-judul">Backup Data</h2></div>
+        <div class="panel-isi u-display-block">
+          <div id="backup-status" aria-live="polite"><p class="catatan">Memuat status backup…</p></div>
+          <div class="deret u-mt-14px">
+            <button type="button" class="btn btn-hijau" id="btn-backup-buat" data-label-proses="Membuat backup…" disabled>Buat backup sekarang</button>
+            <button type="button" class="btn btn-garis" id="btn-backup-trigger-pasang" data-label-proses="Memasang trigger…" disabled>Pasang trigger harian</button>
+            <button type="button" class="btn btn-garis" id="btn-backup-trigger-hapus" data-label-proses="Menghapus trigger…" disabled>Hapus trigger</button>
+          </div>
+          <div id="backup-galat" class="u-mt-12px"></div>
+          <h3 class="u-margin-20px-0-12px">Validasi Restore dari Backup</h3>
+          <p class="catatan u-margin-0-0-14px">Validasi hanya membuka salinan backup dan memeriksa tab, header, serta jumlah barisnya — <b>tidak menimpa data apa pun</b>. Restore sungguhan adalah langkah manual pemilik di Drive sesudah validasi, mengikuti langkah yang ditampilkan hasil validasi.</p>
+          <div class="field"><label for="backup-nama">Nama backup (persis dari status backup di atas)</label>
+            <input id="backup-nama" autocomplete="off" placeholder="SIPANKUM-BACKUP-…" disabled></div>
+          <div class="deret"><button type="button" class="btn btn-garis" id="btn-backup-validasi" data-label-proses="Memvalidasi…" disabled>Validasi salinan restore</button></div>
+          <div id="backup-validasi-hasil" class="u-mt-14px" aria-live="polite"></div>
+        </div></section>
+      <section class="kartu panel u-mt-16px" aria-labelledby="retensi-judul">
+        <div class="panel-kepala"><h2 id="retensi-judul">Retensi & Purge Data</h2></div>
+        <div class="panel-isi u-display-block">
+          <div id="retensi-isi" aria-live="polite"><p class="catatan">Memuat laporan retensi…</p></div>
+        </div></section>
+      ${panelVerifikasiAuditHtml()}
+      <section class="kartu panel u-mt-16px" aria-labelledby="keamanan-status-judul">
+        <div class="panel-kepala"><h2 id="keamanan-status-judul">Status Keamanan</h2></div>
+        <div class="panel-isi u-display-block">
+          <div id="status-keamanan-isi" aria-live="polite"><p class="catatan">Memuat status keamanan…</p></div>
+        </div></section>
+    </div>`);
+  pasangKeluar(); pasangPanelVerifikasiAudit();
+  muatPanelBackup(); muatPanelRetensi(); muatStatusKeamanan();
+}
+async function muatStatusKeamanan() {
+  const wadah = $('#status-keamanan-isi');
+  if (!wadah) return;
+  try {
+    const d = await API.panggil('sistem.statusKeamanan', {}) || {};
+    if (!wadah.isConnected) return;
+    const yaTidak = v => v === true ? 'Ya' : v === false ? 'Tidak' : 'Tidak dilaporkan';
+    wadah.innerHTML = `<dl class="rincian">
+      <dt>Versi backend</dt><dd>${esc(d.versi || 'Tidak dilaporkan')}</dd>
+      <dt>Sesi petugas</dt><dd>Berakhir sesudah ${esc(d.sesiIdleMenit ?? 60)} menit tanpa aktivitas atau ${esc(d.sesiAbsolutJam ?? 12)} jam sejak masuk. Daftar dan pencabutan sesi ada di <a class="tautan-aksi" href="#staf-akun">Akun Saya</a>.</dd>
+      <dt>Masuk dengan Google</dt><dd>${d.googleTeratur ? 'Teratur' : 'Belum teratur'}; nonce ${d.googleNonceWajib ? 'wajib' : 'belum wajib (masa transisi)'}.</dd>
+      <dt>Token Fonnte</dt><dd id="status-token-fonnte">${d.fonnteTokenTerisi ? 'Terisi' : 'Belum terisi'} di backend (nilai tidak ditampilkan). Ubah di <a class="tautan-aksi" href="#staf-pengaturan">Pengaturan</a>.</dd>
+      <dt>Turnstile form janji</dt><dd>${yaTidak(d.turnstileWajib)}</dd>
+    </dl>`;
+  } catch (e) {
+    if (!wadah.isConnected) return;
+    wadah.innerHTML = galatActionTidakDikenal(e)
+      ? '<div class="peringatan-kotak" role="status">Status keamanan belum tersedia pada backend yang terpasang. Perbarui backend ke v1.8.9, lalu coba lagi.</div>'
+      : galatKotak(e, false);
+  }
+}
+function htmlStatusBackup(st) {
+  const kh = st.kebijakanHari || {};
+  const hari = v => v === '' || v == null ? 'belum diputuskan' : esc(v) + ' hari';
+  return `<dl class="rincian">
+      <dt>Folder backup privat</dt><dd>${st.folderTerisi ? 'Ada' : 'Belum ada (dibuat saat backup pertama)'}</dd>
+      <dt>Backup terakhir</dt><dd>${st.backupTerbaru ? esc(st.backupTerbaru) : 'Belum pernah'}${st.terakhirPada ? ' · ' + esc(waktuTampil(st.terakhirPada)) : ''}</dd>
+      <dt>Jumlah backup</dt><dd>${esc(st.jumlahBackup ?? 0)} salinan (disimpan ${esc(st.retensiJumlah ?? 14)} terbaru)</dd>
+      <dt>Trigger berkala harian</dt><dd>${st.triggerTerpasang === true ? 'Terpasang (±02.00 WIB)'
+        : st.triggerTerpasang === false ? 'Belum terpasang' : 'Tidak dapat diperiksa'}</dd>
+      <dt>Purge retensi</dt><dd>${st.purgeAktif ? 'AKTIF' : 'Mati (bawaan aman)'}</dd>
+      <dt>Kebijakan hari retensi</dt><dd>Janji ${hari(kh.janji)} · antrean notifikasi ${hari(kh.antrian)} · statistik ${hari(kh.statistik)}</dd>
+    </dl>`;
+}
+async function muatPanelBackup() {
+  const wadah = $('#backup-status');
+  const tombolBuat = $('#btn-backup-buat');
+  const tombolPasang = $('#btn-backup-trigger-pasang');
+  const tombolHapus = $('#btn-backup-trigger-hapus');
+  const namaEl = $('#backup-nama'), tombolValidasi = $('#btn-backup-validasi');
+  const galatEl = $('#backup-galat'), hasilEl = $('#backup-validasi-hasil');
+  if (!wadah) return;
+  let status;
+  try {
+    status = await API.panggil('backup.status', {}) || {};
+  } catch (e) {
+    if (!wadah.isConnected) return;
+    wadah.innerHTML = galatActionTidakDikenal(e)
+      ? '<div class="peringatan-kotak" role="status">Backup bawaan belum tersedia pada backend yang terpasang. Perbarui backend ke v1.8.9; sementara itu buat salinan cadangan spreadsheet secara manual berkala.</div>'
+      : galatKotak(e, false);
+    return;
+  }
+  if (!wadah.isConnected) return;
+  wadah.innerHTML = htmlStatusBackup(status);
+  const segarkanDariStatus = st => {
+    if (st && typeof st === 'object' && wadah.isConnected)
+      wadah.innerHTML = htmlStatusBackup(st);
+  };
+  if (tombolBuat) {
+    tombolBuat.disabled = false;
+    tombolBuat.onclick = async e => {
+      try {
+        const hasil = await sibuk(e.currentTarget,
+          () => API.panggil('backup.buat', {})) || {};
+        const ret = hasil.retensi || {};
+        toast('Backup dibuat: ' + (hasil.nama || '')
+          + (ret.disimpan != null ? ' (menyimpan ' + ret.disimpan + ' salinan, '
+            + (ret.dihapus || 0) + ' lama ditrash)' : '') + '.');
+        muatPanelBackup();
+      } catch (err) { if (galatEl) galatEl.innerHTML = galatKotak(err, false); }
+    };
+  }
+  if (tombolPasang) {
+    tombolPasang.disabled = status.triggerTerpasang === true;
+    tombolPasang.onclick = async e => {
+      if (!await konfirmasi('Pasang trigger backup harian?',
+        'Backend akan membuat backup otomatis setiap hari sekitar pukul 02.00 WIB, menyimpan '
+        + (status.retensiJumlah ?? 14) + ' salinan terbaru.',
+        'Ya, Pasang Trigger', 'Batal')) return;
+      try {
+        const st = await sibuk(e.currentTarget,
+          () => API.panggil('backup.pasangTrigger', {}));
+        toast('Trigger backup harian terpasang.');
+        segarkanDariStatus(st); muatPanelBackup();
+      } catch (err) { if (galatEl) galatEl.innerHTML = galatKotak(err, false); }
+    };
+  }
+  if (tombolHapus) {
+    tombolHapus.disabled = status.triggerTerpasang !== true;
+    tombolHapus.onclick = async e => {
+      if (!await konfirmasi('Hapus trigger backup harian?',
+        'Backup otomatis harian berhenti. Backup manual tetap dapat dibuat dari halaman ini.',
+        'Ya, Hapus Trigger', 'Batal')) return;
+      try {
+        const st = await sibuk(e.currentTarget,
+          () => API.panggil('backup.hapusTrigger', {}));
+        toast('Trigger backup harian dihapus.');
+        segarkanDariStatus(st); muatPanelBackup();
+      } catch (err) { if (galatEl) galatEl.innerHTML = galatKotak(err, false); }
+    };
+  }
+  if (namaEl && tombolValidasi) {
+    if (status.backupTerbaru && !namaEl.value) namaEl.value = status.backupTerbaru;
+    namaEl.disabled = false;
+    tombolValidasi.disabled = !namaEl.value.trim();
+    namaEl.addEventListener('input', () => {
+      tombolValidasi.disabled = !namaEl.value.trim();
+    });
+    tombolValidasi.onclick = async e => {
+      const nama = namaEl.value.trim();
+      if (!nama) return;
+      try {
+        const d = await sibuk(e.currentTarget,
+          () => API.panggil('backup.validasiRestore', { nama })) || {};
+        const tab = d.tab && typeof d.tab === 'object' ? d.tab : {};
+        const barisTab = Object.keys(tab).map(t => {
+          const x = tab[t] || {};
+          const kurang = Array.isArray(x.headerKurang) ? x.headerKurang : [];
+          return `<li><b>${esc(t)}</b>: ${x.ada ? esc(x.baris ?? 0) + ' baris' : 'tab tidak ada'}`
+            + `${kurang.length ? ' · header kurang: ' + esc(kurang.join(', ')) : ''}</li>`;
+        }).join('');
+        const langkah = Array.isArray(d.langkahManual) ? d.langkahManual : [];
+        if (hasilEl) hasilEl.innerHTML = `<div class="${d.valid ? 'sukses-kotak' : 'peringatan-kotak'}" role="status" data-validasi-restore="${d.valid ? 'valid' : 'kurang'}">
+          <b>${d.valid ? 'Salinan backup lengkap.' : 'Salinan backup belum lengkap.'}</b>
+          Validasi ini tidak menimpa data apa pun.
+          ${barisTab ? '<ul>' + barisTab + '</ul>' : ''}
+          ${langkah.length ? '<b>Langkah manual restore:</b><ol>'
+            + langkah.map(l => '<li>' + esc(l) + '</li>').join('') + '</ol>' : ''}
+        </div>`;
+      } catch (err) {
+        if (hasilEl) hasilEl.innerHTML = galatKotak(err, false);
+      }
+    };
+  }
+}
+/* Retensi: laporan kandidat + purge berpayload eksplisit.
+   Hari kebijakan diisi admin di sini untuk laporan/purge sesaat,
+   dan/atau disimpan sebagai pengaturan RETENSI_*_HARI di menu
+   Pengaturan (pengaturan.simpan). Kosong = kebijakan lembaga
+   belum diputuskan, tidak dikarang frontend. */
+const KATEGORI_RETENSI_PURGE = [
+  ['janji', 'Janji berstatus akhir'],
+  ['antrian', 'Antrean notifikasi selesai/gagal'],
+  ['statistik', 'Statistik perangkat/harian']];
+function bacaHariRetensi(wadah) {
+  const hari = {};
+  for (const [kunci, label] of KATEGORI_RETENSI_PURGE) {
+    const el = wadah.querySelector('#ret-hari-' + kunci);
+    const teks = el ? el.value.trim() : '';
+    if (!teks) continue;
+    const n = Number(teks);
+    if (!Number.isInteger(n) || n < 90 || n > 3650)
+      throw new Error('Hari retensi ' + label + ' harus bilangan 90–3650, atau kosongkan bila belum diputuskan.');
+    hari[kunci] = n;
+  }
+  return hari;
+}
+async function muatPanelRetensi(hariAwal) {
+  const wadah = $('#retensi-isi');
+  if (!wadah) return;
+  let d;
+  try {
+    d = await API.panggil('retensi.laporan',
+      hariAwal && Object.keys(hariAwal).length ? { hari: hariAwal } : {}) || {};
+  } catch (e) {
+    if (!wadah.isConnected) return;
+    wadah.innerHTML = galatActionTidakDikenal(e)
+      ? '<div class="peringatan-kotak" role="status">Laporan retensi belum tersedia pada backend yang terpasang. Perbarui backend ke v1.8.9. Penghapusan berkala (purge) tetap mati.</div>'
+      : galatKotak(e, false);
+    return;
+  }
+  if (!wadah.isConnected) return;
+  const kategori = d.kategori && typeof d.kategori === 'object' ? d.kategori : {};
+  const purgeAktif = d.purgeAktif === true;
+  const nilaiHari = kunci => {
+    const dariForm = hariAwal && hariAwal[kunci];
+    if (dariForm) return dariForm;
+    const dariServer = kategori[kunci] && kategori[kunci].hari;
+    return dariServer ? dariServer : '';
+  };
+  const barisKategori = Object.keys(kategori).map(kunci => {
+    const x = kategori[kunci] || {};
+    return `<li><b>${esc(x.label || kunci)}</b>: `
+      + (x.perluKebijakan
+        ? 'kebijakan hari belum diputuskan'
+        : esc(x.hari) + ' hari · ' + esc(x.kandidat ?? 0) + ' kandidat')
+      + (x.dapatPurge ? '' : ' · hanya dilaporkan, tidak di-purge')
+      + (x.keterangan ? ' · ' + esc(x.keterangan) : '') + '</li>';
+  }).join('');
+  wadah.innerHTML = `
+    <p class="catatan u-margin-0-0-14px">Laporan menghitung kandidat per kategori; hari kosong berarti kebijakan lembaga belum diputuskan. <b>Purge ${purgeAktif ? 'AKTIF di backend' : 'mati di backend (bawaan aman)'}</b>${purgeAktif ? '' : ' — menyalakannya lewat saklar Purge retensi di <a class="tautan-aksi" href="#staf-pengaturan">Pengaturan</a> sesudah kebijakan diputuskan'}. CRM dan Audit hanya dilaporkan, tidak di-purge kode. Purge juga ditolak backend bila backup terbaru berumur 7 hari atau lebih, dan menghapus maks 500 baris utama per kategori per jalan.</p>
+    ${barisKategori ? '<ul>' + barisKategori + '</ul>' : ''}
+    ${d.catatan ? '<p class="catatan">' + esc(d.catatan) + '</p>' : ''}
+    <form id="form-retensi">
+      <div class="field-dua">
+        ${KATEGORI_RETENSI_PURGE.map(([kunci, label]) => `
+        <div class="field"><label for="ret-hari-${kunci}">${esc(label)} (hari, 90–3650)</label>
+          <input id="ret-hari-${kunci}" type="number" min="90" max="3650" step="1"
+            value="${esc(nilaiHari(kunci))}" placeholder="Kosong = belum diputuskan"></div>`).join('')}
+      </div>
+      <div class="field"><label class="saklar"><input type="checkbox" id="ret-setuju" ${purgeAktif ? '' : 'disabled'}>
+        Saya menyetujui purge kategori berhari di atas (tidak dapat dibatalkan selain dari backup)</label></div>
+      <div class="field"><label for="ret-konfirmasi">Ketik <b>PURGE-RETENSI</b> untuk mengaktifkan tombol purge</label>
+        <input id="ret-konfirmasi" autocomplete="off" autocapitalize="characters" ${purgeAktif ? '' : 'disabled'}></div>
+      <div id="retensi-galat"></div>
+      <div id="retensi-hasil" class="u-mt-12px" aria-live="polite"></div>
+      <div class="deret">
+        <button type="button" class="btn btn-garis" id="ret-laporan" data-label-proses="Memuat laporan…">Muat laporan kandidat</button>
+        <button type="button" class="btn btn-merah" id="ret-purge-sekarang" data-label-proses="Menjalankan purge…" disabled>Jalankan purge sekarang…</button>
+      </div>
+      ${purgeAktif ? '' : '<p class="catatan u-mt-12px">Tombol purge nonaktif selama purge mati di backend.</p>'}
+    </form>`;
+  const galatEl = $('#retensi-galat'), hasilEl = $('#retensi-hasil');
+  const tombolPurge = $('#ret-purge-sekarang');
+  const segarkanTombolPurge = () => {
+    let adaHari = false;
+    try { adaHari = Object.keys(bacaHariRetensi(wadah)).length > 0; } catch (e) { adaHari = false; }
+    tombolPurge.disabled = !(purgeAktif && adaHari
+      && $('#ret-setuju').checked
+      && $('#ret-konfirmasi').value.trim() === 'PURGE-RETENSI');
+  };
+  if (purgeAktif) {
+    wadah.querySelectorAll('#form-retensi input').forEach(el =>
+      el.addEventListener('input', segarkanTombolPurge));
+    wadah.querySelector('#ret-setuju').addEventListener('change', segarkanTombolPurge);
+  }
+  $('#ret-laporan').onclick = () => {
+    let hari;
+    try { hari = bacaHariRetensi(wadah); }
+    catch (err) { galatEl.innerHTML = galatKotak(err, false); return; }
+    muatPanelRetensi(hari);
+  };
+  tombolPurge.onclick = async e => {
+    let hari;
+    try { hari = bacaHariRetensi(wadah); }
+    catch (err) { galatEl.innerHTML = galatKotak(err, false); return; }
+    if (!Object.keys(hari).length) {
+      galatEl.innerHTML = galatKotak(new Error(
+        'Isi hari kebijakan minimal satu kategori sebelum purge.'), false);
+      return;
+    }
+    try {
+      const hasil = await sibuk(e.currentTarget, () => API.panggil('retensi.purge',
+        { hari, konfirmasi: 'PURGE-RETENSI', setuju: true })) || {};
+      const terhapus = hasil.terhapus || {}, sisa = hasil.sisaKandidat || {};
+      const rincian = Object.keys(terhapus).map(k =>
+        esc(k) + ': ' + esc(terhapus[k]) + ' baris terhapus'
+        + (sisa[k] ? ', sisa kandidat ' + esc(sisa[k]) : '')).join('; ');
+      toast('Purge retensi selesai.');
+      if (hasilEl) hasilEl.innerHTML = `<div class="sukses-kotak" role="status" data-purge-selesai="1">
+        <b>Purge selesai.</b> ${rincian ? esc(rincian) + '.' : ''}
+        ${hasil.catatan ? esc(hasil.catatan) : ''}</div>`;
+      muatPanelRetensi(hari);
+    } catch (err) { galatEl.innerHTML = galatKotak(err, false); }
+  };
+}
 function stafAkun(seq) {
   if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('akun','Akun Saya','', `
-    <div class="isi-pad" style="max-width:560px">
+    <div class="isi-pad u-max-width-560px" >
       <section class="kartu panel"><div class="panel-kepala"><h2>${esc(S.pengguna.nama || S.pengguna.username)}</h2></div>
         <div class="panel-isi"><dl class="rincian">
           <dt>Nama pengguna</dt><dd>${esc(S.pengguna.username)}</dd>
           <dt>Peran</dt><dd>${esc(S.pengguna.peran)}</dd></dl></div></section>
-      <section class="kartu panel" style="margin-top:16px"><div class="panel-kepala"><h2>Ganti Kata Sandi</h2></div>
+      ${panelSesiHtml()}
+      <section class="kartu panel u-mt-16px" ><div class="panel-kepala"><h2>Ganti Kata Sandi</h2></div>
         <div class="panel-isi"><form id="form-sandi">
           ${fieldHtml({k:'sandiLama',label:'Kata sandi lama',jenis:'password',wajib:true}, '')}
           ${fieldHtml({k:'sandiBaru',label:'Kata sandi baru',jenis:'password',wajib:true}, '')}
@@ -6893,7 +7681,7 @@ function stafAkun(seq) {
           <button class="btn btn-hijau" id="sd-simpan">Ganti sandi</button>
         </form></div></section>
     </div>`);
-  pasangKeluar();
+  pasangKeluar(); muatPanelSesi();
   $('#form-sandi').onsubmit = async e => {
     e.preventDefault();
     try { await sibuk($('#sd-simpan'), () => API.panggil('auth.gantiSandi',
@@ -6964,7 +7752,7 @@ function dataHalaman(nama) {
     'staf-jadwal': [['jadwal.list', {}]], 'staf-template': [['template.listStaf', {}]],
     'staf-kategori': [['template.listStaf', {}]], 'staf-konten': [['konten.listStaf', {}]],
     'staf-profil': [['profil.listStaf', {}]],
-    'staf-crm': [['crm.list', { q: (stafCrm._f || {}).q || '' }]],
+    'staf-crm': [['crm.list', { q: (stafCrm._f || {}).q || '', halaman: (stafCrm._f || {}).halaman || 1, perHalaman: (stafCrm._f || {}).perHalaman || 20 }]],
     'staf-statistik-pengunjung': [['statistikPengunjung.data', {}]],
     'staf-statistik': [['statistik.data', stafStatistik._f || { dari: new Date(Date.now() - 29*864e5).toISOString().slice(0,10), sampai: new Date().toISOString().slice(0,10) }]],
     'staf-notifikasi': [['notif.list', {}], ['notif.status', {}]], 'staf-pengguna': [['pengguna.list', {}]],
@@ -6973,7 +7761,7 @@ function dataHalaman(nama) {
     'staf-header': [['pengaturan.get', {}]],
     'staf-footer': [['footer.get', {}]],
     'staf-audit': [['audit.list', stafAudit._f || { halaman:1, perHalaman:30 }]] };
-  return peta[nama] || [];
+  return ambilPeta(peta, nama) || [];
 }
 API.sesudahHalaman = action => {
   if (/^(auth\.|janji\.(buat|batalPublik|jadwalUlangPublik|tanggapiUsulan)|migrasi\.|sistem\.)/.test(action)) return undefined;
@@ -7013,7 +7801,7 @@ const RUTE = { 'beranda':layarBeranda, 'layanan':layarLayanan, 'janji':layarJanj
   'staf-profil':stafProfil, 'staf-crm':stafCrm, 'staf-statistik':stafStatistik, 'staf-statistik-pengunjung':stafStatistikPengunjung,
   'staf-notifikasi':stafNotifikasi, 'staf-pengguna':stafPengguna, 'staf-pengaturan':stafPengaturan,
   'staf-kartu':stafKartuBeranda, 'staf-header':stafPengaturanHeader, 'staf-footer':stafPengaturanFooter,
-  'staf-migrasi':stafMigrasi, 'staf-audit':stafAudit, 'staf-akun':stafAkun };
+  'staf-migrasi':stafMigrasi, 'staf-audit':stafAudit, 'staf-keamanan':stafKeamanan, 'staf-akun':stafAkun };
 const JUDUL_TAB = { beranda:'SIPANKUM — Pos Bantuan Hukum PTUN Palembang', layanan:'Layanan Bantuan Hukum — SIPANKUM',
   janji:'Buat Janji Temu — SIPANKUM', template:'Contoh Dokumen — SIPANKUM', status:'Lihat Status Janji — SIPANKUM',
   informasi:'Informasi POSBAKUM — SIPANKUM', 'struktur-organisasi':'Struktur Organisasi — SIPANKUM',
@@ -7021,8 +7809,10 @@ const JUDUL_TAB = { beranda:'SIPANKUM — Pos Bantuan Hukum PTUN Palembang', lay
   'staf-kartu':'Pengaturan Kartu Beranda — Ruang Petugas SIPANKUM',
   'staf-header':'Pengaturan Header — Ruang Petugas SIPANKUM',
   'staf-statistik-pengunjung':'Statistik Pengunjung — Ruang Petugas SIPANKUM',
-  'staf-footer':'Pengaturan Footer — Ruang Petugas SIPANKUM' };
-const HANYA_ADMIN = ['staf-kategori','staf-konten','staf-profil','staf-notifikasi','staf-pengguna','staf-pengaturan','staf-kartu','staf-header','staf-footer','staf-migrasi','staf-audit','staf-statistik-pengunjung'];
+  'staf-footer':'Pengaturan Footer — Ruang Petugas SIPANKUM',
+  'staf-keamanan':'Keamanan & Backup — Ruang Petugas SIPANKUM',
+  'staf-audit':'Audit — Ruang Petugas SIPANKUM', 'staf-akun':'Akun Saya — Ruang Petugas SIPANKUM' };
+const HANYA_ADMIN = ['staf-kategori','staf-konten','staf-profil','staf-notifikasi','staf-pengguna','staf-pengaturan','staf-kartu','staf-header','staf-footer','staf-migrasi','staf-audit','staf-keamanan','staf-statistik-pengunjung'];
 const namaRute = () => (location.hash || '#beranda').slice(1).split(/[?/]/)[0] || 'beranda';
 let seqRute = 0, fokusJudulBerikut = false;
 /* Router konkuren anti-balapan (Turbo2 §4.5): klik menu langsung merespons —
@@ -7042,10 +7832,10 @@ function tandaiMenuAktif(nama) {
 async function rute(opsi) { return ruteSekali(opsi || {}); }
 async function ruteSekali(opsi) {
   const seq = ++seqRute;
-  const nama = RUTE[namaRute()] ? namaRute() : 'beranda';
+  const nama = ambilPeta(RUTE, namaRute()) ? namaRute() : 'beranda';
   document.body.dataset.rute = nama;
   segarkanGulirHalus();
-  document.title = JUDUL_TAB[nama] || (nama.replace('staf-','').replace(/-/g,' ') + ' — Ruang Petugas SIPANKUM');
+  document.title = ambilPeta(JUDUL_TAB, nama) || (nama.replace('staf-','').replace(/-/g,' ') + ' — Ruang Petugas SIPANKUM');
   const bootSegar = API.dariCache('publik.boot', {}); if (bootSegar) S.boot = bootSegar;
   if (/^staf-/.test(nama) && !S.pengguna) { location.hash = '#login'; return; }
   if (nama === 'login' && S.pengguna) { location.hash = '#staf-dashboard'; return; }
@@ -7064,14 +7854,14 @@ async function ruteSekali(opsi) {
     if (seq === seqRute && /^staf-/.test(nama)) pasangKeluar();
   }, 90);
   try {
-    await RUTE[nama](seq);
+    await ambilPeta(RUTE, nama)(seq);
     if (seq !== seqRute) return;
     catatKunjunganPublik(nama); // latar/idle, sekali per halaman per sesi
     selesaiRender(nama, seq, opsi);
   } catch (e) {
     if (seq !== seqRute || opsi.diam) return; // segarkan diam gagal: isi lama tetap tampil
-    const isi = `<div class="isi-pad" style="max-width:680px">${galatKotak(e, true, 'publik')}
-      <p class="catatan" style="margin-top:14px">Janji tidak pernah dinyatakan berhasil tanpa jawaban petugas. Isian formulir yang belum terkirim tidak disimpan sebagai permohonan.</p></div>`;
+    const isi = `<div class="isi-pad u-max-width-680px" >${galatKotak(e, true, 'publik')}
+      <p class="catatan u-mt-14px" >Janji tidak pernah dinyatakan berhasil tanpa jawaban petugas. Isian formulir yang belum terkirim tidak disimpan sebagai permohonan.</p></div>`;
     $('#app').innerHTML = /^staf-/.test(nama) && S.pengguna
       ? kerangkaStaf(nama.replace('staf-',''), 'Belum Berhasil Dimuat', '', isi)
       : kerangkaPublik(nama, judulLayar('POSBAKUM PTUN PALEMBANG','Belum Berhasil Dimuat', '', 'band-pendek')
@@ -7107,7 +7897,7 @@ let tundaSegarkanDiam = null;
 document.addEventListener('sipankum:data-segar', e => {
   const aksi = e.detail && e.detail.action;
   if (aksi === 'publik.boot') { const b = API.dariCache('publik.boot', {}); if (b) S.boot = b; }
-  if (aksi === 'auth.boot') { const b = API.dariCache('auth.boot', {});
+  if (aksi === 'auth.boot' && API.token()) { const b = API.dariCache('auth.boot', {});
     if (b) { S.pengguna = b.pengguna || S.pengguna; S.badge = b.badge || S.badge; } }
   const nama = namaRute();
   const relevan = aksi === 'publik.boot' || aksi === 'auth.boot'
@@ -7154,7 +7944,7 @@ document.addEventListener('click', e => {
   e.preventDefault();
   const TUJUAN_GULIR = { jam:'judul-jam-layanan', 'tentang-informasi':'judul-tentang-informasi',
     'bantuan-hukum':'judul-bantuan-hukum-cuma-cuma' };
-  const idTujuan = TUJUAN_GULIR[a.dataset.gulir] || 'judul-tentang-informasi';
+  const idTujuan = ambilPeta(TUJUAN_GULIR, a.dataset.gulir) || 'judul-tentang-informasi';
   const gulir = () => { const el = document.getElementById(idTujuan);
     if (el) { /* Fokus dulu, baru gulir: focus() sesudah gulir halus
          dimulai dapat membatalkan animasi gulirnya. */
@@ -7184,9 +7974,9 @@ function layarSetup() {
   document.body.dataset.rute = 'setup';
   $('#app').innerHTML = `${bilahIdentitas('')}<main class="wrap" id="isi" tabindex="-1"><div class="kartu setup">
     <p class="remah">Penyiapan SIPANKUM</p>
-    <h1 tabindex="-1" style="font-size:28px">Backend belum dikonfigurasi</h1>
+    <h1 tabindex="-1" class="u-font-size-28px">Backend belum dikonfigurasi</h1>
     <p class="teks-isi">Aplikasi ini sengaja tidak punya mode demo. Untuk menjalankannya:</p>
-    <ol style="color:var(--redup);line-height:1.9">
+    <ol class="u-color-var-redup-line-height-1-9">
       <li>Deploy backend Google Apps Script sebagai Web App (Execute as: Me, Access: Anyone), jalankan <code>setupAppEnvironment</code> dari editor.</li>
       <li>Salin URL <code>/exec</code> ke <code>GAS_URL</code> di <code>js/config.js</code>.</li>
       <li>Push frontend ini ke GitHub Pages (struktur folder dipertahankan, path relatif aman di subfolder repo), lalu muat ulang.</li>
@@ -7215,6 +8005,9 @@ function layarSetup() {
     Promise.allSettled([API.panggil('publik.boot', {}), API.panggil('auth.boot', {})])
       .then(([b, sesi]) => {
         if (b.status === 'fulfilled' && b.value) S.boot = b.value;
+        /* Sesi yang keburu berakhir/dicabut selama revalidasi tidak
+           dihidupkan lagi oleh jawaban boot yang terlambat. */
+        if (!API.token()) return;
         if (sesi.status === 'fulfilled' && sesi.value) {
           S.pengguna = sesi.value.pengguna || S.pengguna;
           S.badge = sesi.value.badge || S.badge;
@@ -7236,13 +8029,13 @@ function layarSetup() {
       API.prefetch(dataHalaman(ruteAwal), true);
     const [boot, sesi] = await Promise.all([janjiBoot, janjiSesi]);
     S.boot = boot;
-    if (sesi) { S.pengguna = sesi.pengguna; S.badge = sesi.badge || {}; }
+    if (sesi && API.token()) { S.pengguna = sesi.pengguna; S.badge = sesi.badge || {}; }
   } catch (e) {
     $('#app').innerHTML = `${bilahIdentitas('')}<main class="wrap" id="isi" tabindex="-1"><div class="kartu setup">
-      <p class="remah">SIPANKUM</p><h1 tabindex="-1" style="font-size:26px">Informasi belum dapat dimuat</h1>
+      <p class="remah">SIPANKUM</p><h1 tabindex="-1" class="u-font-size-26px">Informasi belum dapat dimuat</h1>
       ${galatKotak(e, false, 'publik')}
-      <div style="margin-top:16px"><button class="btn btn-hijau" id="btn-coba-lagi-boot">Coba Lagi</button></div>
-      <p class="catatan" style="margin-top:14px">Kerangka aplikasi tersimpan untuk dibuka tanpa sambungan, tetapi informasi terbaru, janji, dan status memerlukan sambungan internet.</p>
+      <div class="u-mt-16px"><button class="btn btn-hijau" id="btn-coba-lagi-boot">Coba Lagi</button></div>
+      <p class="catatan u-mt-14px" >Kerangka aplikasi tersimpan untuk dibuka tanpa sambungan, tetapi informasi terbaru, janji, dan status memerlukan sambungan internet.</p>
     </div></main>`;
     const btnBoot = $('#btn-coba-lagi-boot');
     if (btnBoot) btnBoot.onclick = () => location.reload();

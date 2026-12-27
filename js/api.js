@@ -1,5 +1,18 @@
-/* API SIPANKUM Modern v2.5.5 — pengerasan keamanan P1 (pasangan
-   backend v1.8.8): cache sessionStorage ber-allowlist ketat —
+/* API SIPANKUM Modern v2.5.6 — keamanan lanjutan (pasangan
+   backend v1.8.9, kontrak persis tanpa action cadangan/tebakan):
+   login Google action auth.googleLogin {credential, nonce,
+   perangkat} membawa nonce kriptografis sekali pakai dari app.js;
+   sesi idle 60 menit / absolut 12 jam ditegakkan
+   server — kode sesi kedaluwarsa membersihkan token + seluruh
+   cache sesi lalu menyiarkan sipankum:sesi-habis beralasan;
+   pesan galat server disanitasi (tanpa nama internal/URL/token)
+   sebelum tampil; lookup peta memakai hasOwnProperty; payload
+   raksasa ditolak klien sebelum fetch; Origin tidak pernah
+   diklaim/dipalsukan klien (browser yang mengisinya). Action
+   sesi/backup/retensi/audit-verifikasi/status-keamanan/
+   ekspor-hapus CRM tidak ikut
+   _sesudah dan tidak memicu kuras WA. Sebelumnya v2.5.5/
+   v2.5.4 — pengerasan keamanan P1 (pasangan backend v1.8.8): cache sessionStorage ber-allowlist ketat —
    hanya token sesi tab, uid, boot staf tereduksi (nama/peran/
    hitungan badge), penanda hangatkan, dan ID sesi kunjungan
    publik; hasil baca staf sensitif (janji, CRM, pengguna,
@@ -75,18 +88,22 @@
 const API = (() => {
   const CFG = window.SIPANKUM_CONFIG || {};
   const SEGAR = 30000; // SWR 30 detik (Turbo2)
-  const PUBLIK_PERSISTEN = { 'publik.boot': 1, 'publik.konten': 1, 'publik.templateList': 1 };
-  const BACA = {};
+  const petaKosong = isi => Object.assign(Object.create(null), isi || {});
+  const punya = (peta, kunci) => Object.prototype.hasOwnProperty.call(peta, kunci);
+  const PUBLIK_PERSISTEN = petaKosong({ 'publik.boot': 1, 'publik.konten': 1, 'publik.templateList': 1 });
+  const BACA = petaKosong();
   ('publik.boot publik.konten publik.templateList janji.slot auth.boot dash.data janji.list ' +
    'jadwal.list template.listStaf konten.listStaf profil.listStaf pengaturan.get pengguna.list ' +
    'statistik.data statistikPengunjung.data statistikSitus.data notif.list notif.matriks notif.status crm.list crm.interaksiList audit.list footer.get')
     .split(' ').forEach(a => { BACA[a] = 1; });
   // Baca sensitif: langsung ke server, tidak di-cache, tidak digabung batch.
-  const BACA_SENSITIF = { 'janji.status': 1, 'janji.detail': 1, 'laporan.janjiCsv': 1 };
+  const BACA_SENSITIF = petaKosong({ 'janji.status': 1, 'janji.detail': 1, 'laporan.janjiCsv': 1,
+    'auth.sesiList': 1, 'backup.status': 1, 'retensi.laporan': 1,
+    'audit.verifikasi': 1, 'sistem.statusKeamanan': 1 });
   // Aksi yang tidak boleh tampil basi: lewat TTL ini wajib menunggu data baru.
-  const TTL_SEGAR = { 'janji.slot': 5000 };
+  const TTL_SEGAR = petaKosong({ 'janji.slot': 5000 });
   // Tulis ringan statistik: tidak mengubah data layar, jangan membatalkan cache.
-  const TULIS_RINGAN = { 'publik.konsultasiKlik': 1, 'publik.templateUnduh': 1, 'kunjungan.catat': 1, 'auth.logout': 1 };
+  const TULIS_RINGAN = petaKosong({ 'publik.konsultasiKlik': 1, 'publik.templateUnduh': 1, 'kunjungan.catat': 1, 'auth.logout': 1 });
   const cache = new Map();     // kunci -> {d, t, h, basi, tulis}
   const inflight = new Map();  // kunci -> Promise
   let antre = null, epoch = 0, msTerakhir = null, versiServer = '', cachedTerakhir = false;
@@ -195,10 +212,10 @@ const API = (() => {
   function simpan(a, p, d) {
     if (d == null) return; // jawaban kosong bukan data: jangan di-cache
     cache.set(kunci(a, p), { d, t: Date.now(), h: hashData(d) });
-    if (PUBLIK_PERSISTEN[a] && !Object.keys(p || {}).length) {
+    if (punya(PUBLIK_PERSISTEN, a) && !Object.keys(p || {}).length) {
       try { localStorage.setItem('sipankum_cache_' + a, JSON.stringify({ waktu: Date.now(), data: d })); } catch (e) {}
     } else if (a === 'auth.boot') simpanBootStaf(d);
-    if (!PUBLIK_PERSISTEN[a]) simpanSesi();
+    if (!punya(PUBLIK_PERSISTEN, a)) simpanSesi();
   }
 
   async function kirimMentah(action, payload, bolehUlang) {
@@ -207,14 +224,22 @@ const API = (() => {
       let res = null, galatJaringan = null;
       const ctrl = window.AbortController ? new AbortController() : null;
       const batas = setTimeout(() => { if (ctrl) ctrl.abort(); }, 45000);
+      const badan = JSON.stringify({ action, token: token(), payload: payload || {} });
+      if (badan.length > 9 * 1024 * 1024) { // base64 berkas 5 MB ~6,7 MB; di atas ini pasti keliru
+        const err = new Error('Berkas atau isian terlalu besar untuk dikirim. Kecilkan berkasnya, lalu coba lagi.');
+        err.code = 'VALIDATION'; throw err;
+      }
       try {
+        /* Origin/Referer tidak disetel manual: browser mengisi Origin
+           sebenarnya; klien tidak mengklaim asal lain. */
         const r = await fetch(url(), { method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow',
+          referrerPolicy: 'strict-origin-when-cross-origin',
           signal: ctrl ? ctrl.signal : undefined,
-          body: JSON.stringify({ action, token: token(), payload: payload || {} }) });
+          body: badan });
         const teks = await r.text();
         try { res = JSON.parse(teks); }
-        catch (e) { const err = new Error('Jawaban server bukan JSON (HTTP ' + r.status + '). Periksa URL /exec dan akses Web App.'); err.code = 'SERVER'; throw err; }
+        catch (e) { const err = new Error('Server belum dapat dihubungi. Coba lagi beberapa saat lagi.'); err.code = 'SERVER'; throw err; }
       } catch (e) {
         if (e.code) galatJaringan = e;
         else { galatJaringan = new Error(e && e.name === 'AbortError' ? 'Server tidak merespons (batas waktu). Coba lagi.'
@@ -233,14 +258,37 @@ const API = (() => {
       return res;
     }
   }
+  const AKSI_MASUK = petaKosong({ 'auth.login': 1, 'auth.googleLogin': 1 });
+  const KODE_SESI_HABIS = petaKosong({ AUTH_REQUIRED: 'kedaluwarsa',
+    SESSION_EXPIRED: 'kedaluwarsa', SESI_KEDALUWARSA: 'kedaluwarsa',
+    SESSION_IDLE_TIMEOUT: 'idle', SESI_IDLE: 'idle', IDLE_TIMEOUT: 'idle' });
+  /* Pesan server disanitasi sebelum tampil: token/URL/nama internal
+     (tab sheet, Script Properties, fungsi berakhiran _) tidak pernah
+     diteruskan ke layar; pesan validasi awam tetap lewat. */
+  function sanitasiPesanGalat(pesan, kode) {
+    let t = String(pesan || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    if (!t) return 'Permintaan belum berhasil. Coba lagi.';
+    if (/script properties|spreadsheet|sheet\b|tab\s|apps script|stack|exception|referenceerror|typeerror|\b\w+_\b|https?:\/\//i.test(t))
+      return 'Permintaan belum berhasil diproses server. Coba lagi, atau hubungi admin bila berulang.';
+    t = t.replace(/[A-Za-z0-9_-]{32,}/g, '[tersamar]');
+    if (kode === 'SERVER' && t.length > 160)
+      return 'Permintaan belum berhasil diproses server. Coba lagi, atau hubungi admin bila berulang.';
+    return t;
+  }
   function lemparBilaGalat(res, action) {
     if (res && res.ok === false) {
       const g = res.error || {};
-      const err = new Error(g.message || 'Permintaan ditolak server.');
-      err.code = g.code || 'SERVER'; err.fields = g.fields || null;
-      if (err.code === 'AUTH_REQUIRED' && action !== 'auth.login' && action !== 'auth.googleLogin') {
-        setToken(''); hapusCacheSesi();
-        document.dispatchEvent(new CustomEvent('sipankum:sesi-habis'));
+      const kode = String(g.code || 'SERVER');
+      const err = new Error(sanitasiPesanGalat(g.message, kode));
+      err.code = kode; err.fields = g.fields || null;
+      err.pesanMentahAda = !!g.message;
+      const alasanSesi = punya(KODE_SESI_HABIS, kode) ? KODE_SESI_HABIS[kode] : '';
+      if (alasanSesi && !punya(AKSI_MASUK, action)) {
+        const idle = alasanSesi === 'idle'
+          || /idle|tidak ada aktivitas|tidak aktif/i.test(String(g.message || ''));
+        bersihkanSesiTotal();
+        document.dispatchEvent(new CustomEvent('sipankum:sesi-habis',
+          { detail: { alasan: idle ? 'idle' : 'kedaluwarsa' } }));
       }
       throw err;
     }
@@ -270,7 +318,7 @@ const API = (() => {
         if (!Array.isArray(hasil)) throw Object.assign(new Error('Batch tidak didukung server.'), { code: 'BATCH_TIDAK_DIDUKUNG' });
         paket.forEach((j, i) => { try {
           if (!hasil[i]) throw Object.assign(
-            new Error('Jawaban batch server tidak lengkap untuk action ' + j.a + '.'),
+            new Error('Jawaban server tidak lengkap. Coba lagi.'),
             { code: 'SERVER' });
           j.ok(lemparBilaGalat(hasil[i], j.a));
         } catch (e) { j.gagal(e); } });
@@ -315,10 +363,10 @@ const API = (() => {
       cache.delete(kunci(a, p));
       return jaringanBaca(a, p, false);
     }
-    const ttl = TTL_SEGAR[a] != null ? TTL_SEGAR[a] : (o.ttl == null ? SEGAR : o.ttl);
+    const ttl = punya(TTL_SEGAR, a) ? TTL_SEGAR[a] : (o.ttl == null ? SEGAR : o.ttl);
     if (e && !o.segar && !e.tulis) {
       if (e.basi || Date.now() - e.t >= ttl) {
-        if (TTL_SEGAR[a] != null) return jaringanBaca(a, p, false); // slot: tidak tampil basi
+        if (punya(TTL_SEGAR, a)) return jaringanBaca(a, p, false); // slot: tidak tampil basi
         jaringanBaca(a, p, true); // SWR: segarkan di latar, tampilkan yang ada
         return Promise.resolve(e.d && typeof e.d === 'object' && !Array.isArray(e.d)
           ? Object.assign({}, e.d, { _dariCache: true }) : e.d);
@@ -332,7 +380,7 @@ const API = (() => {
     cache.forEach(e => { e.basi = true; e.tulis = true; });
     (hasil || []).forEach((r, i) => {
       const q = minta && minta[i];
-      if (r && r.ok && q && BACA[q[0]]) simpan(q[0], q[1] || {}, r.data);
+      if (r && r.ok && q && punya(BACA, q[0])) simpan(q[0], q[1] || {}, r.data);
     });
     simpanSesi();
   }
@@ -342,7 +390,7 @@ const API = (() => {
      menghapus token juga lewat bersihkanSesiTotal/setToken). */
   function hapusCacheSesi() {
     epoch++;
-    [...cache.keys()].forEach(k => { if (!PUBLIK_PERSISTEN[k.split('|')[0]]) cache.delete(k); });
+    [...cache.keys()].forEach(k => { if (!punya(PUBLIK_PERSISTEN, k.split('|')[0])) cache.delete(k); });
     kunciStorageSesi(true).forEach(k => {
       if (k !== 'sipankum_token') { try { sessionStorage.removeItem(k); } catch (e) {} } });
     kurasTerakhir = null;
@@ -358,13 +406,15 @@ const API = (() => {
   async function panggil(action, payload, opsi) {
     opsi = opsi || {}; payload = payload || {};
     if (!siap()) { const e = new Error('Backend belum dikonfigurasi.'); e.code = 'BELUM_SETUP'; throw e; }
-    if (BACA[action]) return ambilBaca(action, payload, opsi);
-    if (BACA_SENSITIF[action]) return lemparBilaGalat(await kirimMentah(action, payload, false), action);
-    if (TULIS_RINGAN[action]) return lemparBilaGalat(await kirimMentah(action, payload, false), action);
-    const aksiMasuk = action === 'auth.login' || action === 'auth.googleLogin';
+    if (punya(BACA, action)) return ambilBaca(action, payload, opsi);
+    if (punya(BACA_SENSITIF, action)) return lemparBilaGalat(await kirimMentah(action, payload, false), action);
+    if (punya(TULIS_RINGAN, action)) return lemparBilaGalat(await kirimMentah(action, payload, false), action);
+    const aksiMasuk = punya(AKSI_MASUK, action);
     if (aksiMasuk) { hapusCacheSesi(); setToken(''); } // ganti pengguna: bersih dulu
-    let sesudah = opsi.sesudah;
-    if (!sesudah && typeof API.sesudahHalaman === 'function') {
+    const tanpaSesudah = opsi.tanpaSesudah
+      || /^(auth\.sesi|backup\.|retensi\.|audit\.verifikasi|sistem\.statusKeamanan|crm\.(eksporCsv|hapus))/.test(action);
+    let sesudah = tanpaSesudah ? undefined : opsi.sesudah;
+    if (!sesudah && !tanpaSesudah && typeof API.sesudahHalaman === 'function') {
       try { sesudah = API.sesudahHalaman(action) || undefined; } catch (e) {}
     }
     if (sesudahTidakDidukung) sesudah = undefined;
@@ -384,7 +434,7 @@ const API = (() => {
     // Kegagalan TIDAK senyap: dicatat + disiarkan agar panel admin
     // (Notifikasi WA/Pengaturan) menampilkannya.
     const aksiPublik = /^(publik\.|kunjungan\.|janji\.(buat|status|batalPublik|jadwalUlangPublik|tanggapiUsulan)$)/.test(action);
-    if (res && res.nq > 0 && token() && !aksiPublik)
+    if (res && res.nq > 0 && token() && !aksiPublik && !tanpaSesudah)
       setTimeout(() => { kurasSekarang().catch(() => {}); }, 300);
     return data;
   }
@@ -393,7 +443,7 @@ const API = (() => {
     // Backend lama tanpa batch: prefetch idle dibatasi agar tidak membanjiri GAS.
     if (batchTidakDidukung && !segera) daftar = (daftar || []).slice(0, 4);
     const f = () => (daftar || []).forEach(([a, p]) => {
-      if (!BACA[a]) return;
+      if (!punya(BACA, a)) return;
       const k = kunci(a, p || {}), e = cache.get(k);
       const perlu = !e || e.d == null || e.tulis || e.basi || Date.now() - e.t >= SEGAR;
       if (perlu && !inflight.has(k)) jaringanBaca(a, p || {}, true);
