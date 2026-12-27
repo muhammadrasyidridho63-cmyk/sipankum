@@ -1,4 +1,20 @@
-/* API SIPANKUM Modern v2.5.3 — Masuk dengan Google (Google
+/* API SIPANKUM Modern v2.5.4 — pengerasan keamanan P1 (pasangan
+   backend v1.8.8): cache sessionStorage ber-allowlist ketat —
+   hanya token sesi tab, uid, boot staf tereduksi (nama/peran/
+   hitungan badge), penanda hangatkan, dan ID sesi kunjungan
+   publik; hasil baca staf sensitif (janji, CRM, pengguna,
+   pengaturan, notif, audit, statistik rinci, dashboard, konten/
+   profil/template staf) HANYA cache memori SWR dan tidak pernah
+   dirender dari sessionStorage sesudah refresh; sisa cache sesi
+   versi lama dibuang saat muat; logout/sesi habis membersihkan
+   semua kunci sesi. notif.kuras hanya sesudah aksi staf yang
+   sudah login (tidak dari aksi publik/boot); token Turnstile
+   janji diteruskan app.js sebagai payload turnstileToken bila
+   TURNSTILE_SITE_KEY terisi. Sisa risiko token di sessionStorage:
+   skrip jahat yang berhasil jalan di origin ini (XSS) masih bisa
+   membacanya selama tab terbuka — CSP v2.5.4 mempersempit jalur
+   XSS itu, token tidak masuk localStorage dan hilang saat tab
+   ditutup. Sebelumnya v2.5.3 — Masuk dengan Google (Google
    Identity Services): action auth.googleLogin {credential}
    diperlakukan persis auth.login (cache sesi dibersihkan dulu,
    token + pengguna dari balasan {token, pengguna} disimpan,
@@ -38,8 +54,9 @@
      disiarkan lewat event 'sipankum:data-segar' bila berubah (segarkan diam).
    - localStorage HANYA data publik aman (publik.boot/konten/templateList)
      + perangkatId konsultasi WA acak anonim dari app.js (bukan data staf).
-     Data staf hanya memori + sessionStorage PER PENGGUNA (F5 tampil seketika,
-     lalu revalidasi diam); dibersihkan saat logout/ganti pengguna/sesi habis.
+     Data staf hanya cache MEMORI (v2.5.4; tidak lagi sessionStorage,
+     jadi F5 mengambil data staf segar dari server); dibersihkan saat
+     logout/ganti pengguna/sesi habis.
      Status janji, detail pemohon, dan CSV tidak di-cache sama sekali.
      Slot janji tidak pernah ditampilkan basi: lewat 5 detik wajib ambil baru.
    - Dedupe in-flight (kunci payload stabil); semua baca pada tik yang sama
@@ -90,16 +107,38 @@ const API = (() => {
   const hashData = d => { const s = JSON.stringify(d) || ''; let h = 5381;
     for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h; };
 
-  /* --- Sesi staf per pengguna di sessionStorage (bukan localStorage) --- */
+  /* --- Sesi staf di sessionStorage: ALLOWLIST ketat (v2.5.4) ---
+     Yang boleh persisten per tab HANYA: token sesi
+     (sipankum_token), uid (sipankum_uid), boot staf tereduksi
+     (sipankum_boot_staf_<uid>: username/nama/peran + hitungan
+     badge angka saja, untuk kerangka sidebar saat refresh),
+     penanda hangatkan (sipankum_warm_*), dan ID sesi kunjungan
+     publik (sipankum_sesi_kunjungan/_kunjungan_tercatat, ditulis
+     app.js). Hasil baca staf — janji.list/detail, crm.*,
+     pengguna.list, pengaturan.get, notif.*, audit.list,
+     statistik*.data, dash.data, konten/profil/template staf,
+     jadwal, footer — TIDAK PERNAH ditulis ke sessionStorage;
+     cache-nya hanya memori SWR 30 detik, jadi sesudah refresh
+     data sensitif selalu diambil segar dan tidak dirender dari
+     penyimpanan. Sisa cache sesi versi lama (sipankum_swr_*)
+     dibuang saat berkas ini dimuat. Token tetap di
+     sessionStorage tab (bukan localStorage): hilang saat tab
+     ditutup; sisa risikonya XSS di origin ini selama tab
+     terbuka, dipersempit CSP — lihat kepala berkas. */
   const uid = () => sessionStorage.getItem('sipankum_uid') || '';
-  function kunciStorageSesi() {
+  const KUNCI_SESI_DIIZINKAN = /^sipankum_(token|uid|sesi_kunjungan|kunjungan_tercatat)$|^sipankum_(boot_staf_|warm_)/;
+  function kunciStorageSesi(semua) {
     const hasil = [];
     try { for (let i = 0; i < sessionStorage.length; i++) {
       const k = sessionStorage.key(i);
-      if (k && /^sipankum_(swr_|boot_staf_|warm_|uid$)/.test(k)) hasil.push(k);
+      if (!k || k.indexOf('sipankum_') !== 0) continue;
+      if (semua || !KUNCI_SESI_DIIZINKAN.test(k)) hasil.push(k);
     } } catch (e) {}
     return hasil;
   }
+  // Naik versi: buang sisa cache data staf versi lama seketika.
+  kunciStorageSesi(false).forEach(k => {
+    try { sessionStorage.removeItem(k); } catch (e) {} });
   function setPengguna(pengguna) {
     const id = pengguna && (pengguna.username || pengguna.id || pengguna.PenggunaID);
     if (!id) return;
@@ -107,46 +146,42 @@ const API = (() => {
     if (lama && lama !== String(id)) hapusCacheSesi(); // ganti pengguna: data lama dibuang
     try { sessionStorage.setItem('sipankum_uid', String(id)); } catch (e) {}
   }
-  let tundaSimpanSesi = null;
-  function simpanSesi() {
-    if (!uid() || !token() || tundaSimpanSesi) return; // throttle, bukan debounce
-    tundaSimpanSesi = setTimeout(() => { tundaSimpanSesi = null;
-      if (!uid() || !token()) return;
-      try {
-        const entri = [...cache.entries()]
-          .filter(([k, e]) => e.d != null && !PUBLIK_PERSISTEN[k.split('|')[0]] && k.split('|')[0] !== 'janji.slot' && !e.tulis)
-          .sort((a, b) => b[1].t - a[1].t).slice(0, 30);
-        const o = {}; let total = 0;
-        for (const [k, e] of entri) {
-          const s = JSON.stringify({ d: e.d, t: e.t });
-          if (s.length > 131072 || total + s.length > 524288) continue; // batas aman sessionStorage
-          o[k] = { d: e.d, t: e.t }; total += s.length;
-        }
-        sessionStorage.setItem('sipankum_swr_' + uid(), JSON.stringify(o));
-      } catch (e) {}
-    }, 400);
-  }
+  /* Kompatibilitas pemanggil lama: tidak ada lagi yang disimpan
+     ke sessionStorage dari cache baca, jadi ini sengaja kosong. */
+  function simpanSesi() {}
   function pulihkanSesiStaf() {
-    if (!uid() || !token()) return false;
-    try {
-      const o = JSON.parse(sessionStorage.getItem('sipankum_swr_' + uid()) || '{}');
-      Object.keys(o).forEach(k => { if (o[k] && o[k].d !== undefined && o[k].d !== null)
-        cache.set(k, { d: o[k].d, t: o[k].t || 0, h: hashData(o[k].d), basi: true }); });
-      return Object.keys(o).length > 0;
-    } catch (e) { return false; }
+    // Data staf tidak dipulihkan dari penyimpanan (v2.5.4):
+    // bersihkan sisa lama lalu laporkan tidak ada yang dipulihkan.
+    kunciStorageSesi(false).forEach(k => {
+      try { sessionStorage.removeItem(k); } catch (e) {} });
+    return false;
+  }
+  /* Boot staf tereduksi: hanya identitas tampil + badge angka.
+     Field lain dari server (email, dsb.) tidak ikut disimpan. */
+  function bootStafReduksi(d) {
+    if (!d || !d.pengguna) return null;
+    const p = d.pengguna, badge = {};
+    Object.keys(d.badge || {}).forEach(k => {
+      const n = Number((d.badge || {})[k]);
+      if (Number.isFinite(n)) badge[k] = n;
+    });
+    return { pengguna: { username: String(p.username || p.id || ''),
+      nama: String(p.nama || ''), peran: String(p.peran || '') }, badge };
   }
   function bootStafTersimpan() {
     if (!uid() || !token()) return null;
     try {
       const b = JSON.parse(sessionStorage.getItem('sipankum_boot_staf_' + uid()) || 'null');
-      return b && b.pengguna ? b : null;
+      const r = bootStafReduksi(b); // data lama berlebih ikut tereduksi
+      return r && r.pengguna.username ? r : null;
     } catch (e) { return null; }
   }
   function simpanBootStaf(d) {
-    if (!d || !d.pengguna) return;
+    const r = bootStafReduksi(d);
+    if (!r) return;
     setPengguna(d.pengguna);
     try { sessionStorage.setItem('sipankum_boot_staf_' + uid(),
-      JSON.stringify({ pengguna: d.pengguna, badge: d.badge || {} })); } catch (e) {}
+      JSON.stringify(r)); } catch (e) {}
   }
 
   // Pulihkan cache publik persisten (ditandai basi: tampil seketika, segarkan di latar).
@@ -301,11 +336,19 @@ const API = (() => {
     });
     simpanSesi();
   }
+  /* Bersihkan cache memori staf + SEMUA kunci sesi kecuali token
+     (token dipertahankan hanya agar ganti pengguna saat login
+     tidak menghapus token barunya; pemanggil logout/sesi-habis
+     menghapus token juga lewat bersihkanSesiTotal/setToken). */
   function hapusCacheSesi() {
     epoch++;
     [...cache.keys()].forEach(k => { if (!PUBLIK_PERSISTEN[k.split('|')[0]]) cache.delete(k); });
-    kunciStorageSesi().forEach(k => { try { sessionStorage.removeItem(k); } catch (e) {} });
+    kunciStorageSesi(true).forEach(k => {
+      if (k !== 'sipankum_token') { try { sessionStorage.removeItem(k); } catch (e) {} } });
+    kurasTerakhir = null;
   }
+  /* Logout: tidak ada sisa sesi sama sekali di tab ini. */
+  function bersihkanSesiTotal() { hapusCacheSesi(); setToken(''); }
 
   /* panggil(action, payload, opsi)
      opsi.sesudah = [[actionBaca, payload], …] -> payload._sesudah (Turbo2 §3.10)
@@ -333,11 +376,16 @@ const API = (() => {
       sesudahTidakDidukung = true; // backend lama: berikutnya tanpa _sesudah
     if (aksiMasuk && data) { if (data.token) setToken(data.token); setPengguna(data.pengguna); }
     setelahTulis(sesudah, res && res.sesudah);
-    // nq: antrean WA baru — kuras di latar (tidak ditunggu layar; trigger 5
-    // menit tetap jalur utama bila klien ini pergi). Dibatasi laju server.
+    // nq: antrean WA baru — kuras di latar HANYA sesudah aksi staf
+    // yang sudah login (v2.5.4; backend v1.8.8 notif.kuras khusus
+    // STAF/ADMIN). Aksi publik (janji warga, klik WA, kunjungan)
+    // dan boot tidak pernah memicu kuras dari klien ini; trigger
+    // backend tetap jalur utama untuk antrean dari publik.
     // Kegagalan TIDAK senyap: dicatat + disiarkan agar panel admin
     // (Notifikasi WA/Pengaturan) menampilkannya.
-    if (res && res.nq > 0) setTimeout(() => { kurasSekarang().catch(() => {}); }, 300);
+    const aksiPublik = /^(publik\.|kunjungan\.|janji\.(buat|status|batalPublik|jadwalUlangPublik|tanggapiUsulan)$)/.test(action);
+    if (res && res.nq > 0 && token() && !aksiPublik)
+      setTimeout(() => { kurasSekarang().catch(() => {}); }, 300);
     return data;
   }
   function prefetch(daftar, segera) {
@@ -358,6 +406,9 @@ const API = (() => {
      maks 1x/4 menit per lingkup; backend lama yang tidak mengenalnya tetap aman. */
   function hangatkan(lingkup) {
     if (!siap()) return;
+    // Lingkup staf hanya sesudah login: sebelum itu cukup publik,
+    // agar data staf tidak dihangatkan tanpa autentikasi.
+    if (lingkup === 'staf' && !token()) lingkup = 'publik';
     try {
       const k = 'sipankum_warm_' + (lingkup || 'publik');
       const t = +sessionStorage.getItem(k) || 0;
@@ -372,6 +423,10 @@ const API = (() => {
      disiarkan lewat event 'sipankum:notif-kuras' supaya panel admin dapat
      menampilkannya; tidak pernah ditelan diam-diam. */
   async function kurasSekarang() {
+    if (!token()) { // tanpa sesi staf: jangan panggil server sama sekali
+      const e = new Error('Pengurasan antrean hanya untuk petugas yang sudah masuk.');
+      e.code = 'AUTH_REQUIRED'; throw e;
+    }
     try {
       const data = lemparBilaGalat(await kirimMentah('notif.kuras', {}, false), 'notif.kuras');
       kurasTerakhir = { waktu: new Date().toISOString(), ok: true,
@@ -388,7 +443,7 @@ const API = (() => {
     return kurasTerakhir;
   }
 
-  return { panggil, prefetch, hangatkan, dariCache, siap, token, setToken, hapusCacheSesi,
+  return { panggil, prefetch, hangatkan, dariCache, siap, token, setToken, hapusCacheSesi, bersihkanSesiTotal,
     setPengguna, bootStafTersimpan, pulihkanSesiStaf,
     kurasSekarang, kurasTerakhir: () => kurasTerakhir,
     kosongkanCachePublik: () => { cache.clear(); Object.keys(PUBLIK_PERSISTEN).forEach(a => { try { localStorage.removeItem('sipankum_cache_' + a); } catch (e) {} }); },

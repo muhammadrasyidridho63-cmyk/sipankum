@@ -1,4 +1,4 @@
-/* SIPANKUM Modern v2.5.3 — Masuk dengan Google di halaman Masuk
+/* SIPANKUM Modern v2.5.4 — pengerasan keamanan P1 (blok Turnstile di akhir berkas). Sebelumnya v2.5.3 — Masuk dengan Google di halaman Masuk
    Petugas: tombol resmi GIS di atas form lama dengan pemisah
    "atau", keadaan nonaktif/belum termuat/sibuk terang-gelap-HP
    (blok akhir berkas). Sebelumnya Bantuan Hukum Cuma-Cuma: card lebar
@@ -4210,3 +4210,14 @@ body[data-rute="login"] .kaki-publik{margin-top:0}
 @media (max-width:640px){
   .seksi-syarat{margin-bottom:48px}
 }
+
+/* ================= v2.5.4: pemeriksaan keamanan Turnstile =================
+   Widget opsional form janji tampil normal di dalam kartu
+   langkah 3 (tidak melayang/sticky), mengikuti lebar kartu,
+   tidak meluber di HP sempit, tema terang/gelap dari widget. */
+.turnstile-blok{margin-top:18px;padding-top:16px;border-top:1px solid var(--garis)}
+.turnstile-judul{font-weight:700;margin:0 0 6px}
+.turnstile-wadah{margin-top:12px;max-width:100%;overflow:hidden}
+.turnstile-wadah iframe{max-width:100%}
+.turnstile-wadah:focus-visible{outline:3px solid var(--emas);outline-offset:3px;border-radius:8px}
+#status-turnstile{margin-top:10px}

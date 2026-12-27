@@ -1,4 +1,18 @@
-/* SIPANKUM Modern v2.5.3 — Masuk dengan Google di halaman Masuk
+/* SIPANKUM Modern v2.5.4 — pengerasan keamanan P1 (pasangan
+   backend v1.8.8, deploy frontend sesudah backend): cache sesi
+   ber-allowlist (data staf sensitif hanya memori, lihat api.js),
+   CSP meta + header Vercel tanpa mematahkan GIS/font/aset/API
+   GAS/Lenis/Baca Audio (skrip tema awal jadi berkas luar,
+   handler inline dihapus), URL unduhan template divalidasi
+   https host Drive/Google sebelum diklik, unggah/ganti berkas/
+   publish Contoh Dokumen khusus ADMIN (PETUGAS hanya melihat
+   daftar + keterangan), notif.kuras hanya sesudah aksi staf
+   login, Turnstile opsional di form janji publik bila setting
+   TURNSTILE_SITE_KEY terisi (token dikirim sebagai
+   turnstileToken, kosong = form seperti sebelumnya), dan pesan
+   batas laju/anti-spam janji+status berbahasa awam. UI, header,
+   login Google personalized, bottom nav, tanpa FAB, dan fitur
+   lama dipertahankan. Sebelumnya v2.5.3 — Masuk dengan Google di halaman Masuk
    Petugas (Google Identity Services dimuat malas hanya di
    halaman login; tombol resmi GIS di atas form nama pengguna/
    kata sandi lama dengan pemisah "atau", login lama tetap utuh;
@@ -209,7 +223,7 @@ function segarkanTombolTema() {
   if (document.getElementById('google-tombol') && clientIdGoogle()) pasangTombolGoogle();
   $$('img[data-logo-tema]').forEach(img => {
     img.src = './assets/' + (gelap
-      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.5.3';
+      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.5.4';
   });
 }
 function terapkanTema(tema, simpan) {
@@ -580,7 +594,7 @@ function muatLenisLaluHidupkan() {
        jangan unduh vendor; segarkan berikutnya mencoba lagi. */
     if (!syaratGulirHalus()) { lenisMemuat = false; return; }
     const s = document.createElement('script');
-    s.src = './js/vendor/lenis-' + VERSI_LENIS + '.min.js?v=2.5.3';
+    s.src = './js/vendor/lenis-' + VERSI_LENIS + '.min.js?v=2.5.4';
     s.async = true;
     s.onload = () => { lenisMemuat = false; buatGulirHalus(); };
     s.onerror = () => { lenisMemuat = false; lenisGagal = true; };
@@ -862,6 +876,24 @@ function urlLuarAman(nilai) {
     return (u.protocol === 'http:' || u.protocol === 'https:') && !u.username && !u.password ? u.href : '';
   } catch (e) { return ''; }
 }
+/* URL unduhan Contoh Dokumen dari server divalidasi sebelum
+   diklik (v2.5.4): hanya https ke host Google Drive/Docs yang
+   memang dipakai backend (drive.google.com uc?export=download,
+   docs.google.com, drive.usercontent.google.com/download).
+   Skema javascript:/data:, http, host lain, dan URL ber-
+   username/password ditolak; pemanggil menampilkan pesan aman
+   tanpa membuka apa pun. */
+const HOST_UNDUHAN_TEMPLATE = { 'drive.google.com': 1, 'docs.google.com': 1,
+  'drive.usercontent.google.com': 1 };
+function urlUnduhanTemplateAman(nilai) {
+  const teks = String(nilai == null ? '' : nilai).trim();
+  if (!teks || /\s/.test(teks)) return '';
+  try {
+    const u = new URL(teks);
+    return u.protocol === 'https:' && !u.username && !u.password
+      && HOST_UNDUHAN_TEMPLATE[u.hostname.toLowerCase()] ? u.href : '';
+  } catch (e) { return ''; }
+}
 const emailFooterSah = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
 const teleponFooterSah = v => { const t = String(v || '').trim();
   return /^[+()\-.\s\d]+$/.test(t) && t.replace(/\D/g, '').length >= 6; };
@@ -1086,7 +1118,7 @@ function strukturGambarDari(mentah) {
 function htmlGambarStruktur(sumber, tautanPenuh, alt, kelasImg, urlThumbnail) {
   const cadangan = urlThumbnail && urlThumbnail !== sumber ? urlThumbnail : '';
   return `<div class="struktur-gambar-wadah">
-      <a class="struktur-gambar-tautan" href="${esc(tautanPenuh)}" target="_blank" rel="noopener noreferrer" aria-label="Buka gambar struktur organisasi ukuran penuh di tab baru"><img class="${esc(kelasImg)}" data-gambar-struktur${cadangan ? ` data-url-thumbnail="${esc(cadangan)}"` : ''} src="${esc(sumber)}" alt="${esc(alt || ALT_STRUKTUR_BAWAAN)}" decoding="async" onerror="gambarStrukturGagal(this,event)"></a>
+      <a class="struktur-gambar-tautan" href="${esc(tautanPenuh)}" target="_blank" rel="noopener noreferrer" aria-label="Buka gambar struktur organisasi ukuran penuh di tab baru"><img class="${esc(kelasImg)}" data-gambar-struktur${cadangan ? ` data-url-thumbnail="${esc(cadangan)}"` : ''} src="${esc(sumber)}" alt="${esc(alt || ALT_STRUKTUR_BAWAAN)}" decoding="async"></a>
       <div class="struktur-gambar-gagal" hidden role="status">
         <p>Gambar struktur organisasi belum dapat dimuat.</p>
         <a class="btn btn-garis btn-kecil" href="${esc(tautanPenuh)}" target="_blank" rel="noopener noreferrer">Buka gambar</a>
@@ -1296,7 +1328,7 @@ function htmlFotoProfil(p, kelasWadah, opsi) {
   const cadanganLain = sumber && cadangan && cadangan !== sumber ? cadangan : '';
   const inisial = `<div class="profil-foto-inisial" ${sumber ? 'hidden ' : ''}aria-hidden="true"><span>${esc(inisialProfil(nama))}</span></div>`;
   if (!sumber) return `<div class="profil-foto-wadah ${esc(kelasWadah || '')}">${inisial}</div>`;
-  const img = `<img class="profil-foto" data-foto-profil${cadanganLain ? ` data-url-cadangan="${esc(cadanganLain)}"` : ''} src="${esc(sumber)}" alt="${esc(opsi.alt != null ? opsi.alt : 'Foto ' + (nama || 'petugas POSBAKUM'))}" loading="lazy" decoding="async" onerror="fotoProfilGagal(this,event)">`;
+  const img = `<img class="profil-foto" data-foto-profil${cadanganLain ? ` data-url-cadangan="${esc(cadanganLain)}"` : ''} src="${esc(sumber)}" alt="${esc(opsi.alt != null ? opsi.alt : 'Foto ' + (nama || 'petugas POSBAKUM'))}" loading="lazy" decoding="async">`;
   const penuh = opsi.tautanPenuh ? urlGambarAman(p && p.FotoPenuhUrl) : '';
   const isi = penuh
     ? `<a class="profil-foto-tautan" href="${esc(penuh)}" target="_blank" rel="noopener noreferrer" aria-label="Buka foto ${esc(nama || 'petugas')} ukuran penuh di tab baru">${img}</a>`
@@ -1369,8 +1401,31 @@ function toast(pesan, galat) {
 }
 /* Galat backend dipetakan ke bahasa warga (copy Dita §7.4/§8.1/§11);
    pesan mentah server tidak diteruskan ke permukaan publik. */
+/* Klasifikasi galat batas laju/anti-spam backend (kode dapat
+   RATE_LIMITED atau sejenisnya) ke bahasa awam; pesan mentah
+   server tidak diteruskan. */
+function jenisGalatBatas(e) {
+  const kode = String((e && e.code) || '').toUpperCase();
+  if (/TURNSTILE|CAPTCHA|VERIFIKASI_KEAMANAN|ANTI_?BOT/.test(kode)) return 'pemeriksaan';
+  if (/RATE|LIMIT|TERLALU|SPAM|BATAS/.test(kode)) return 'batas';
+  return '';
+}
 function pesanRamah(e, konteks) {
   const kode = e && e.code;
+  const batas = jenisGalatBatas(e);
+  if (batas === 'pemeriksaan')
+    return konteks === 'janji'
+      ? 'Permohonan belum terkirim karena pemeriksaan keamanan belum lolos. Selesaikan pemeriksaan keamanan pada formulir, lalu kirim lagi. Isian Anda tetap tersimpan di halaman ini.'
+      : 'Pemeriksaan keamanan belum lolos. Selesaikan pemeriksaan keamanan, lalu coba lagi.';
+  if (batas === 'batas') {
+    if (konteks === 'janji')
+      return 'Permohonan belum terkirim karena terlalu banyak percobaan dalam waktu singkat. Tunggu beberapa menit, lalu kirim lagi. Isian Anda tetap tersimpan di halaman ini.';
+    if (konteks === 'status')
+      return 'Status belum dapat diperiksa karena terlalu banyak percobaan dalam waktu singkat. Tunggu beberapa menit, lalu coba lagi dengan kode yang sama.';
+    if (konteks === 'masuk' || konteks === 'masuk-google')
+      return 'Belum dapat masuk karena terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.';
+    return 'Permintaan terlalu sering. Tunggu beberapa menit, lalu coba lagi.';
+  }
   if (konteks === 'status' && (kode === 'NOT_FOUND' || kode === 'VALIDATION'))
     return 'Status tidak ditemukan. Periksa kembali kode permohonan dan empat digit terakhir nomor WhatsApp Anda.';
   if (konteks === 'status' && kode === 'JARINGAN')
@@ -1389,7 +1444,6 @@ function pesanRamah(e, konteks) {
   }
   if (konteks === 'masuk') return 'Nama pengguna atau kata sandi belum benar. Periksa kembali.';
   if (kode === 'JARINGAN') return 'Informasi belum dapat dimuat. Periksa sambungan internet Anda, lalu coba lagi.';
-  if (kode === 'RATE_LIMITED') return 'Permintaan terlalu sering. Silakan coba lagi beberapa saat.';
   if (kode === 'BELUM_SETUP') return 'Layanan belum dapat dibuka. Silakan periksa kembali beberapa saat lagi.';
   if (/action tidak dikenal|unknown action/i.test(String((e && e.message) || '')))
     return 'Fitur ini belum didukung backend yang terpasang. Perbarui backend ke versi terbaru, lalu coba lagi.';
@@ -1811,7 +1865,7 @@ function penandaDari(huruf, logoUrl, varian) {
   const ikutTema = varian !== 'gelap' && varian !== 'terang';
   const gelap = varian === 'gelap' || (ikutTema && temaAktif() === 'gelap');
   const berkas = gelap ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg';
-  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.5.3" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
+  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.5.4" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
 }
 function penanda(varian) {
   return penandaDari(headerAktif().logo, set_('LOGO_URL'), varian);
@@ -3185,8 +3239,8 @@ async function layarBeranda(seq) {
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.5.3">
-        <img src="./assets/hero-posbakum.webp?v=2.5.3" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.5.4">
+        <img src="./assets/hero-posbakum.webp?v=2.5.4" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -3299,6 +3353,30 @@ async function ambilSlot(cara, tanggal, wadah, pilih, terpilihJam) {
     return { galat: true };
   }
 }
+/* Turnstile opsional form janji (v2.5.4): hanya bila setting
+   publik TURNSTILE_SITE_KEY terisi (Site Key memang publik;
+   Secret Key hanya di backend). Kosong = tidak ada skrip,
+   tidak ada widget, payload janji.buat persis seperti
+   sebelumnya. Skrip Cloudflare dimuat malas hanya di halaman
+   janji; token dikirim sebagai turnstileToken dan direset
+   sesudah kirim gagal maupun berhasil. */
+const URL_TURNSTILE = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+let turnstileJanji = null;
+const siteKeyTurnstile = () => set_('TURNSTILE_SITE_KEY').trim();
+function muatTurnstile() {
+  if (window.turnstile && typeof window.turnstile.render === 'function')
+    return Promise.resolve();
+  if (turnstileJanji) return turnstileJanji;
+  turnstileJanji = new Promise((selesai, gagal) => {
+    const skrip = document.createElement('script');
+    skrip.src = URL_TURNSTILE; skrip.async = true; skrip.defer = true;
+    skrip.onload = () => (window.turnstile && typeof window.turnstile.render === 'function')
+      ? selesai() : (turnstileJanji = null, skrip.remove(), gagal(new Error('Turnstile tidak tersedia')));
+    skrip.onerror = () => { turnstileJanji = null; skrip.remove(); gagal(new Error('Turnstile gagal dimuat')); };
+    document.head.appendChild(skrip);
+  });
+  return turnstileJanji;
+}
 function layarJanji(seq) {
   /* Cara tersedia = fitur aktif menurut status satu sumber (saklar +
      statusLayanan server). Tutup hari ini/di luar jam TIDAK menutup
@@ -3319,7 +3397,7 @@ function layarJanji(seq) {
       + '</div>' + blokKontak() + '</div>', { bleed: true });
     return;
   }
-  const J = { cara: caraTersedia[0], tanggal: '', jamMulai: '', mulaiIsi: Date.now(), langkah: 1, slotMemuat: false };
+  const J = { cara: caraTersedia[0], tanggal: '', jamMulai: '', mulaiIsi: Date.now(), langkah: 1, slotMemuat: false, turnstileToken: '', turnstileWidget: null };
   const kategori = (S.boot.kategoriKebutuhan || []);
   const namaLangkah = ['Pilih waktu','Isi data','Periksa & kirim'];
   /* Hanya cara yang aktif ditampilkan ke publik: cara yang belum dibuka
@@ -3411,6 +3489,13 @@ function layarJanji(seq) {
             <button type="button" class="btn btn-garis btn-kecil" id="ubah-waktu">Ubah cara, hari, dan jam</button>
             <button type="button" class="btn btn-garis btn-kecil" id="ubah-data">Ubah data Anda</button>
           </div>
+          ${siteKeyTurnstile() ? `<div class="turnstile-blok" id="blok-turnstile">
+            <p class="turnstile-judul" id="judul-turnstile">Pemeriksaan keamanan</p>
+            <p class="bantuan" id="bantuan-turnstile">Selesaikan pemeriksaan singkat ini sebelum mengirim, agar permohonan tidak disalahgunakan robot. Pemeriksaan ini tidak meminta kata sandi.</p>
+            <div class="turnstile-wadah" id="turnstile-wadah" role="group" aria-labelledby="judul-turnstile" aria-describedby="bantuan-turnstile status-turnstile" tabindex="-1"></div>
+            <p class="bantuan" id="status-turnstile" role="status" aria-live="polite">Menyiapkan pemeriksaan keamanan…</p>
+            <div id="galat-turnstile"></div>
+          </div>` : ''}
           <div id="janji-galat"></div>
           <p class="bantuan" style="margin-top:14px">Sesudah terkirim, Anda menerima kode permohonan. Simpan kode itu dan jangan dibagikan kepada orang lain.</p>
         </div>
@@ -3577,6 +3662,56 @@ function layarJanji(seq) {
     }
     return true;
   }
+  /* Widget Turnstile: tampil normal di dalam kartu langkah 3
+     (tidak melayang), tema mengikuti tema aplikasi, bahasa
+     Indonesia. Token hanya di memori formulir ini. */
+  function statusTurnstile(teks) {
+    const el = $id('status-turnstile');
+    if (el) el.textContent = teks;
+  }
+  function resetTurnstile() {
+    J.turnstileToken = '';
+    if (J.turnstileWidget != null && window.turnstile
+        && typeof window.turnstile.reset === 'function') {
+      try { window.turnstile.reset(J.turnstileWidget); } catch (e) {}
+    }
+    if (siteKeyTurnstile())
+      statusTurnstile('Selesaikan pemeriksaan keamanan untuk mengirim permohonan.');
+  }
+  async function pasangTurnstile() {
+    const siteKey = siteKeyTurnstile();
+    const wadah = $id('turnstile-wadah');
+    if (!siteKey || !wadah) return;
+    try {
+      await muatTurnstile();
+      if (!wadah.isConnected || J.turnstileWidget != null) return;
+      J.turnstileWidget = window.turnstile.render(wadah, {
+        sitekey: siteKey,
+        theme: temaAktif() === 'gelap' ? 'dark' : 'light',
+        language: 'id',
+        callback: token => {
+          J.turnstileToken = String(token || '');
+          tandaiGalat(null, 'galat-turnstile', '');
+          statusTurnstile('Pemeriksaan keamanan selesai. Anda dapat mengirim permohonan.');
+        },
+        'expired-callback': () => {
+          J.turnstileToken = '';
+          statusTurnstile('Pemeriksaan keamanan kedaluwarsa. Selesaikan pemeriksaan sekali lagi.');
+        },
+        'error-callback': () => {
+          J.turnstileToken = '';
+          statusTurnstile('Pemeriksaan keamanan belum dapat diselesaikan. Periksa sambungan internet Anda, lalu coba lagi.');
+        }
+      });
+      statusTurnstile('Selesaikan pemeriksaan keamanan untuk mengirim permohonan.');
+    } catch (e) {
+      if (!wadah.isConnected) return;
+      statusTurnstile('Pemeriksaan keamanan belum dapat dimuat. Periksa sambungan internet Anda.');
+      wadah.innerHTML = '<button type="button" class="btn btn-garis btn-kecil" id="turnstile-coba-lagi">Muat ulang pemeriksaan keamanan</button>';
+      const coba = $id('turnstile-coba-lagi');
+      if (coba) coba.onclick = () => { wadah.innerHTML = ''; pasangTurnstile(); };
+    }
+  }
   $id('btn-lanjut').onclick = () => {
     if (J.langkah === 1 && !validasiLangkah1()) return;
     if (J.langkah === 2 && !validasiLangkah2()) return;
@@ -3589,14 +3724,24 @@ function layarJanji(seq) {
   $id('j-kirim').onclick = async () => {
     if (!validasiLangkah1()) { J.langkah = 1; gambarLangkah(false); validasiLangkah1(); return; }
     if (!validasiLangkah2()) { J.langkah = 2; gambarLangkah(false); validasiLangkah2(); return; }
+    if (siteKeyTurnstile() && !J.turnstileToken) {
+      tandaiGalat(null, 'galat-turnstile',
+        'Pemeriksaan keamanan belum selesai. Selesaikan pemeriksaan keamanan di atas, lalu tekan Kirim Permohonan Janji lagi.');
+      const wadahTs = $id('turnstile-wadah');
+      if (wadahTs) wadahTs.focus({ preventScroll: false });
+      return;
+    }
     $id('janji-galat').innerHTML = '';
     try {
-      const d = await sibuk($id('j-kirim'), () => API.panggil('janji.buat', {
+      const muatanJanji = {
         nama: $id('j-nama').value.trim(), noWA: $id('j-wa').value.trim(), cara: J.cara,
         kategoriId: $id('j-kategori').value, tanggal: J.tanggal, jamMulai: J.jamMulai,
         ringkasan: $id('j-ringkasan').value.trim(), persetujuan: true,
         versiPersetujuan: set_('VERSI_PERSETUJUAN','1'),
-        honeypot: $id('j-honeypot').value, mulaiIsi: J.mulaiIsi }));
+        honeypot: $id('j-honeypot').value, mulaiIsi: J.mulaiIsi };
+      if (siteKeyTurnstile()) muatanJanji.turnstileToken = J.turnstileToken;
+      const d = await sibuk($id('j-kirim'), () => API.panggil('janji.buat', muatanJanji));
+      resetTurnstile(); // token sekali pakai: reset juga sesudah berhasil
       document.body.dataset.rute = 'janji-sukses';
       if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('janji', `
         <div class="kartu sukses" style="max-width:640px;margin:26px auto 0">
@@ -3627,6 +3772,7 @@ function layarJanji(seq) {
           toast('Kode belum dapat disalin otomatis. Catat kode yang tampil di layar ini.', true); }
       };
     } catch (err) {
+      resetTurnstile(); // token sekali pakai: wajib pemeriksaan baru
       if (err.code === 'SLOT_PENUH' || err.code === 'SLOT_TIDAK_TERSEDIA') {
         const jamLama = String(J.jamMulai).replace(':','.');
         J.langkah = 1; gambarLangkah(true);
@@ -3636,24 +3782,31 @@ function layarJanji(seq) {
         tandaiGalat(null, 'galat-jam', 'Jam ' + jamLama + ' WIB sudah penuh. Silakan pilih jam atau hari lain.');
       } else if (err.code === 'VALIDATION' && err.fields && typeof err.fields === 'object') {
         const peta = { nama: ['j-nama','galat-nama',2], noWA: ['j-wa','galat-wa',2],
-          kategoriId: ['j-kategori','galat-kategori',2], persetujuan: ['j-setuju','galat-setuju',2] };
+          kategoriId: ['j-kategori','galat-kategori',2], persetujuan: ['j-setuju','galat-setuju',2],
+          turnstileToken: [null,'galat-turnstile',3] };
         const kunci = Object.keys(err.fields).find(k => peta[k]);
         if (kunci) {
           J.langkah = peta[kunci][2]; gambarLangkah(false);
-          tandaiGalat(peta[kunci][0], peta[kunci][1], 'Isian ini belum benar. Periksa kembali.');
-          $id(peta[kunci][0]).focus();
+          tandaiGalat(peta[kunci][0], peta[kunci][1], kunci === 'turnstileToken'
+            ? 'Pemeriksaan keamanan belum lolos. Selesaikan pemeriksaan keamanan sekali lagi, lalu kirim lagi.'
+            : 'Isian ini belum benar. Periksa kembali.');
+          const fokusGalat = peta[kunci][0] ? $id(peta[kunci][0]) : $id('turnstile-wadah');
+          if (fokusGalat) fokusGalat.focus();
         } else {
           $id('janji-galat').innerHTML = `<div class="galat" role="alert">Permohonan belum terkirim. Periksa kembali isian Anda, lalu coba lagi. Isian Anda tetap tersimpan di halaman ini.</div>`;
         }
       } else {
-        $id('janji-galat').innerHTML = `<div class="galat" role="alert">${err.code === 'JARINGAN'
-          ? 'Permohonan belum terkirim. Periksa sambungan internet Anda, lalu coba lagi. Isian Anda tetap tersimpan di halaman ini.'
-          : 'Permohonan belum terkirim. Silakan coba lagi beberapa saat. Isian Anda tetap tersimpan di halaman ini.'}</div>`;
+        $id('janji-galat').innerHTML = `<div class="galat" role="alert">${esc(jenisGalatBatas(err)
+          ? pesanRamah(err, 'janji')
+          : err.code === 'JARINGAN'
+            ? 'Permohonan belum terkirim. Periksa sambungan internet Anda, lalu coba lagi. Isian Anda tetap tersimpan di halaman ini.'
+            : 'Permohonan belum terkirim. Silakan coba lagi beberapa saat. Isian Anda tetap tersimpan di halaman ini.')}</div>`;
         const g = $('#janji-galat .galat'); if (g) { g.setAttribute('tabindex','-1'); g.focus({ preventScroll: false }); }
       }
     }
   };
   gambarLangkah(false);
+  pasangTurnstile(); // hanya bila TURNSTILE_SITE_KEY terisi
 }
 
 /* ---------- Status Janji ---------- */
@@ -3712,7 +3865,8 @@ function layarStatus(seq) {
     const jalankan = async (tombol, action, payload, pesan) => {
       try { const hasil = await sibuk(tombol, () => API.panggil(action, Object.assign({}, kredensial, payload)));
         toast(pesan); tampil(hasil && hasil.status ? hasil : await API.panggil('janji.status', kredensial)); }
-      catch (e) { toast('Tindakan belum berhasil. Periksa sambungan internet Anda, lalu coba lagi.', true); }
+      catch (e) { toast(jenisGalatBatas(e) ? pesanRamah(e, 'status')
+        : 'Tindakan belum berhasil. Periksa sambungan internet Anda, lalu coba lagi.', true); }
     };
     if ($('#a-terima')) $('#a-terima').onclick = e => jalankan(e.currentTarget, 'janji.tanggapiUsulan', { terima: true }, 'Jadwal baru diterima. Menunggu konfirmasi petugas.');
     if ($('#a-tolak')) $('#a-tolak').onclick = e => jalankan(e.currentTarget, 'janji.tanggapiUsulan', { terima: false }, 'Usulan jadwal ditolak. Petugas akan meninjau kembali permohonan Anda.');
@@ -3808,10 +3962,18 @@ async function layarTemplate(seq) {
       $$('#t-saringan button').forEach(x => x.setAttribute('aria-pressed', x.dataset.kat === '' ? 'true' : 'false')); render(); };
     $$('[data-unduh]').forEach(b => b.onclick = async () => {
       try { const h = await sibuk(b, () => API.panggil('publik.templateUnduh', { templateId: b.dataset.unduh }));
-        if (!h.url) throw new Error('tanpa tautan');
-        const a = document.createElement('a'); a.href = h.url; a.target = '_blank'; a.rel = 'noopener';
+        /* Validasi sebelum klik: hanya https host Drive/Docs
+           Google; tautan lain tidak pernah dibuka. */
+        const urlAman = urlUnduhanTemplateAman(h && h.url);
+        if (!urlAman) {
+          toast('Dokumen belum dapat diunduh karena tautannya tidak aman. Silakan tanyakan kepada petugas POSBAKUM.', true);
+          return;
+        }
+        const a = document.createElement('a'); a.href = urlAman; a.target = '_blank'; a.rel = 'noopener noreferrer';
         if (h.namaBerkas) a.download = h.namaBerkas; document.body.appendChild(a); a.click(); a.remove();
-      } catch (e) { toast('Dokumen belum dapat diunduh. Periksa sambungan internet Anda, lalu coba lagi.', true); }
+      } catch (e) { toast(jenisGalatBatas(e)
+        ? pesanRamah(e, 'publik')
+        : 'Dokumen belum dapat diunduh. Periksa sambungan internet Anda, lalu coba lagi.', true); }
     });
   };
   $('#t-cari').oninput = render; $('#t-urut').onchange = render;
@@ -4024,7 +4186,7 @@ function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
       <div class="sisi-kop">${penanda('gelap')}<div class="sisi-kop-teks">
         <div class="nama">${esc(set_('NAMA_APLIKASI','SI-PANKUM'))}</div>
         <div class="unit">Ruang Petugas POSBAKUM</div>
-        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.5.3')}</div></div></div>
+        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.5.4')}</div></div></div>
       <nav class="sisi-nav" aria-label="Menu petugas">${menuHtml}</nav>
       <div class="sisi-bawah">
         <a class="profil-petugas${aktif==='akun'?' aktif':''}" href="#staf-akun" aria-label="Akun Saya: ${esc(nama)}" title="Akun Saya">
@@ -4061,7 +4223,7 @@ function pasangKeluar() {
   if (b) b.onclick = async e => { e.preventDefault();
     KEADAAN_STAF.laciTerbuka = false; document.body.classList.remove('laci-terbuka');
     try { await API.panggil('auth.logout', {}); } catch (err) { /* sesi lokal tetap dibuang */ }
-    API.setToken(''); API.hapusCacheSesi(); S.pengguna = null; S.badge = {}; location.hash = '#beranda'; };
+    API.bersihkanSesiTotal(); S.pengguna = null; S.badge = {}; location.hash = '#beranda'; };
   // Pencarian bilah atas: saringan Janji Temu direset, hanya q yang diisi
   // (janji.list q = kode/nama, fungsi yang sudah ada).
   const formCari = $('#form-cari-petugas'), inputCari = $('#cari-petugas');
@@ -4250,7 +4412,7 @@ async function pasangTombolGoogle() {
   }
 }
 function layarLogin(seq) {
-  API.hangatkan('staf'); // mesin GAS bangun selagi pengguna mengetik
+  API.hangatkan('publik'); // sebelum login cukup lingkup publik; staf sesudah masuk
   const clientId = clientIdGoogle();
   if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('login', `
     <form class="kartu login-kotak" id="form-login" novalidate>
@@ -4409,12 +4571,12 @@ function panelCrud(cfg) {
     <div class="panel-kepala"><h2>${esc(cfg.judul)}</h2>
       ${cfg.tombolEkstra ? `<div class="panel-aksi">${cfg.tombolEkstra}${tombolTambah}</div>` : tombolTambah}</div>
     ${cfg.catatan ? `<p class="catatan">${esc(cfg.catatan)}</p>` : ''}
-    ${cfg.items.length ? `<div class="tabel-gulir"><table><thead><tr>${cfg.kolom.map(k => `<th>${esc(k[1])}</th>`).join('')}<th>Tindakan</th></tr></thead>
+    ${cfg.items.length ? `<div class="tabel-gulir"><table><thead><tr>${cfg.kolom.map(k => `<th>${esc(k[1])}</th>`).join('')}${cfg.tanpaTindakan ? '' : '<th>Tindakan</th>'}</tr></thead>
       <tbody>${cfg.items.map((r,i) => `<tr>${cfg.kolom.map(k => `<td data-label="${esc(k[1])}">${k[2] ? k[2](r) : esc(r[k[0]] == null || r[k[0]] === '' ? '—' : r[k[0]])}</td>`).join('')}
-        <td class="tanpa-label"><div class="deret">
+        ${cfg.tanpaTindakan ? '' : `<td class="tanpa-label"><div class="deret">
         ${cfg.ubah === false ? '' : `<button class="btn btn-garis btn-kecil" data-ubah="${id}:${i}">Ubah</button>`}
         ${(cfg.aksi || []).map((a,j) => (!a.tampil || a.tampil(r)) ? `<button class="btn ${a.merah?'btn-merah':'btn-garis'} btn-kecil" data-aksi-baris="${id}:${j}:${i}">${esc(a.label)}</button>` : '').join('')}
-        </div></td></tr>`).join('')}</tbody></table></div>`
+        </div></td>`}</tr>`).join('')}</tbody></table></div>`
       : `<p class="catatan">Belum ada data pada daftar ini. ${cfg.tambah === false ? '' : 'Gunakan tombol Tambah.'}</p>`}
   </section>`;
 }
@@ -4771,8 +4933,15 @@ async function stafTemplate(seq) {
   const d = await API.panggil('template.listStaf', {});
   const kategori = d.kategori || [];
   const namaKat = id => (kategori.find(k => k.KategoriID === id) || {}).Nama || id || '—';
+  /* Unggah/ganti berkas/publish (status AKTIF) khusus ADMIN
+     (v2.5.4, ditegakkan juga server backend v1.8.8): PETUGAS
+     hanya melihat daftar, tanpa tombol ubah/unggah/ganti. */
+  const adminTemplate = admin_();
   const cfg = { id:'template', judul:'Contoh Dokumen', items:d.template || [], tambah:false,
-    catatan:'Hanya contoh dokumen AKTIF yang tampil publik. Berkas baru lewat tombol Unggah (PDF/DOCX/XLSX, maks 5 MB); mengganti berkas menaikkan versi di server.',
+    ubah: adminTemplate, tanpaTindakan: !adminTemplate,
+    catatan: adminTemplate
+      ? 'Hanya contoh dokumen AKTIF yang tampil publik. Berkas baru lewat tombol Unggah (PDF/DOCX/XLSX, maks 5 MB); mengganti berkas menaikkan versi di server. Unggah, ganti berkas, dan menerbitkan contoh dokumen khusus admin.'
+      : 'Anda dapat melihat daftar contoh dokumen di sini. Mengunggah, mengganti berkas, mengubah, dan menerbitkan contoh dokumen hanya dapat dilakukan admin. Bila ada dokumen yang perlu diubah, sampaikan kepada admin.',
     kolom: [['Judul','Judul',r=>'<b>'+esc(r.Judul)+'</b>'],['KategoriID','Kategori',r=>esc(namaKat(r.KategoriID))],
       ['Format','Format'],['Versi','Versi'],['Status','Status'],['JumlahUnduh','Unduh'],
       ['DiperbaruiPada','Diperbarui',r=>waktuTampil(r.DiperbaruiPada)]],
@@ -4781,14 +4950,23 @@ async function stafTemplate(seq) {
       {k:'Keterangan',label:'Keterangan',jenis:'textarea'},{k:'KataKunci',label:'Kata kunci'},
       {k:'Unggulan',label:'Unggulan',jenis:'saklar'},
       {k:'Status',label:'Status',jenis:'select',opsi:[['AKTIF','Aktif (publik)'],['DRAF','Draf'],['ARSIP','Arsip']]} ],
-    simpan: data => API.panggil('template.simpan', { data }),
-    aksi: [{ label:'Ganti berkas', jalan: r => formUnggahTemplate(kategori, r) }] };
+    simpan: data => adminTemplate
+      ? API.panggil('template.simpan', { data })
+      : Promise.reject(new Error('Mengubah contoh dokumen hanya dapat dilakukan admin.')),
+    aksi: adminTemplate
+      ? [{ label:'Ganti berkas', jalan: r => formUnggahTemplate(kategori, r) }] : [] };
   if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaStaf('template','Contoh Dokumen','Contoh format dokumen non-sensitif di Google Drive.',
-    `<div class="isi-pad">${panelCrud(cfg)}</div>`, '<button class="btn btn-hijau" id="btn-unggah">Unggah contoh dokumen</button>');
+    `<div class="isi-pad">${panelCrud(cfg)}</div>`,
+    adminTemplate ? '<button class="btn btn-hijau" id="btn-unggah">Unggah contoh dokumen</button>' : '');
   pasangKeluar(); pasangCrud([cfg]);
-  $('#btn-unggah').onclick = () => formUnggahTemplate(kategori, null);
+  const btnUnggah = $('#btn-unggah');
+  if (btnUnggah) btnUnggah.onclick = () => formUnggahTemplate(kategori, null);
 }
 function formUnggahTemplate(kategori, lama) {
+  if (!admin_()) { // jaring pengaman UI; server tetap penjaga akhir
+    toast('Mengunggah contoh dokumen hanya dapat dilakukan admin.', true);
+    return;
+  }
   modal(lama ? 'Ganti Berkas Contoh Dokumen' : 'Unggah Contoh Dokumen', `<form id="form-unggah">
     ${fieldHtml({k:'judul',label:'Judul',wajib:true}, lama && lama.Judul)}
     ${fieldHtml({k:'kategoriId',label:'Kategori',jenis:'select',opsi:kategori.map(k=>[k.KategoriID,k.Nama])}, lama && lama.KategoriID)}
@@ -5963,6 +6141,9 @@ const GRUP_PENGATURAN = [
     ['BIAYA_LAYANAN','Biaya layanan','textarea'],['PETUNJUK_TATAP_MUKA','Petunjuk tatap muka','textarea'],
     ['PETUNJUK_ONLINE','Petunjuk online','textarea'],
     ['TEKS_PERSETUJUAN','Teks persetujuan privasi','textarea'],['VERSI_PERSETUJUAN','Versi persetujuan']]],
+  ['Keamanan Formulir Janji', [
+    ['TURNSTILE_SITE_KEY','Turnstile Site Key (pemeriksaan keamanan form janji)','penuh',
+     'Site Key Cloudflare Turnstile untuk pemeriksaan keamanan pada formulir janji publik. Kosongkan untuk menonaktifkan pemeriksaan itu. Site Key memang publik; Secret Key Turnstile jangan diisi di sini — secret hanya disimpan admin di Script Properties backend.']]],
   ['Masuk dengan Google', [
     ['GOOGLE_OAUTH_CLIENT_ID','Google OAuth Client ID','penuh',
      'Client ID dari Google Cloud Console untuk tombol Masuk dengan Google di halaman Masuk Petugas. Kosongkan untuk menonaktifkan tombol itu. Client ID bukan rahasia; jangan isi Client Secret di sini. Alamat Google tiap petugas diisi pada menu Pengguna (kolom Email Google).']]],
@@ -6717,7 +6898,7 @@ function stafAkun(seq) {
     e.preventDefault();
     try { await sibuk($('#sd-simpan'), () => API.panggil('auth.gantiSandi',
       { sandiLama: $('#f-sandiLama').value, sandiBaru: $('#f-sandiBaru').value }, { sesudah: [] }));
-      API.setToken(''); API.hapusCacheSesi(); S.pengguna = null; S.badge = {};
+      API.bersihkanSesiTotal(); S.pengguna = null; S.badge = {};
       toast('Kata sandi diganti. Semua sesi dicabut server — silakan masuk lagi.'); location.hash = '#login';
     } catch (err) { $('#sandi-galat').innerHTML = galatKotak(err, false); }
   };
@@ -7019,9 +7200,12 @@ function layarSetup() {
   }
   if (!API.siap()) { layarSetup(); return; }
   API.hangatkan('publik');
-  /* F5 dengan sesi staf (Turbo2 §4.3): tampil seketika dari sessionStorage
-     per pengguna (0 panggilan ditunggu), lalu revalidasi diam di latar.
-     Sesi tidak sah ditangani event sesi-habis dari lapisan API. */
+  /* F5 dengan sesi staf (v2.5.4): kerangka sidebar tampil dari
+     boot staf tereduksi sessionStorage (nama/peran/badge saja);
+     data staf sensitif TIDAK dipulihkan dari penyimpanan —
+     halaman mengambilnya segar dari server, lalu sesi
+     direvalidasi di latar. Sesi tidak sah ditangani event
+     sesi-habis dari lapisan API. */
   const bootStaf = API.token() ? API.bootStafTersimpan() : null;
   if (bootStaf) {
     API.pulihkanSesiStaf();
@@ -7057,9 +7241,11 @@ function layarSetup() {
     $('#app').innerHTML = `${bilahIdentitas('')}<main class="wrap" id="isi" tabindex="-1"><div class="kartu setup">
       <p class="remah">SIPANKUM</p><h1 tabindex="-1" style="font-size:26px">Informasi belum dapat dimuat</h1>
       ${galatKotak(e, false, 'publik')}
-      <div style="margin-top:16px"><button class="btn btn-hijau" onclick="location.reload()">Coba Lagi</button></div>
+      <div style="margin-top:16px"><button class="btn btn-hijau" id="btn-coba-lagi-boot">Coba Lagi</button></div>
       <p class="catatan" style="margin-top:14px">Kerangka aplikasi tersimpan untuk dibuka tanpa sambungan, tetapi informasi terbaru, janji, dan status memerlukan sambungan internet.</p>
     </div></main>`;
+    const btnBoot = $('#btn-coba-lagi-boot');
+    if (btnBoot) btnBoot.onclick = () => location.reload();
     return;
   }
   await rute();
