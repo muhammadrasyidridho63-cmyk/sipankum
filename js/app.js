@@ -1,4 +1,7 @@
-/* SIPANKUM Modern v2.5.6 — keamanan lanjutan (pasangan backend
+/* SIPANKUM Modern v2.5.7 — beranda publik langsung tampil (pasangan backend v1.8.9): rute publik dirender
+   segera dari cache publik atau kerangka awal tanpa menunggu jawaban GAS; boot, sesi, dan data halaman
+   diambil paralel lalu disegarkan diam-diam sesudahnya; Beranda/Layanan memakai publik.templateList dari
+   cache dan tidak memblokir render bila belum ada. Sebelumnya v2.5.6 — keamanan lanjutan (pasangan backend
    v1.8.9, deploy frontend sesudah backend; kontrak action persis
    backend, tanpa action cadangan/tebakan): nonce kriptografis
    sekali pakai per render tombol Google dikirim bersama
@@ -269,7 +272,7 @@ function segarkanTombolTema() {
   if (document.getElementById('google-tombol') && clientIdGoogle()) pasangTombolGoogle();
   $$('img[data-logo-tema]').forEach(img => {
     img.src = './assets/' + (gelap
-      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.5.6';
+      ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg') + '?v=2.5.7';
   });
 }
 function terapkanTema(tema, simpan) {
@@ -640,7 +643,7 @@ function muatLenisLaluHidupkan() {
        jangan unduh vendor; segarkan berikutnya mencoba lagi. */
     if (!syaratGulirHalus()) { lenisMemuat = false; return; }
     const s = document.createElement('script');
-    s.src = './js/vendor/lenis-' + VERSI_LENIS + '.min.js?v=2.5.6';
+    s.src = './js/vendor/lenis-' + VERSI_LENIS + '.min.js?v=2.5.7';
     s.async = true;
     s.onload = () => { lenisMemuat = false; buatGulirHalus(); };
     s.onerror = () => { lenisMemuat = false; lenisGagal = true; };
@@ -1995,7 +1998,7 @@ function penandaDari(huruf, logoUrl, varian) {
   const ikutTema = varian !== 'gelap' && varian !== 'terang';
   const gelap = varian === 'gelap' || (ikutTema && temaAktif() === 'gelap');
   const berkas = gelap ? 'logo-si-pankum-simbol-gelap.svg' : 'logo-si-pankum-simbol.svg';
-  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.5.6" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
+  return `<div class="penanda penanda-logo" aria-hidden="true"><img src="./assets/${berkas}?v=2.5.7" alt=""${ikutTema ? ' data-logo-tema="1"' : ''}></div>`;
 }
 function penanda(varian) {
   return penandaDari(headerAktif().logo, set_('LOGO_URL'), varian);
@@ -3362,15 +3365,18 @@ function stripLayanan(templateDiketahuiKosong) {
   </section>`;
 }
 async function layarBeranda(seq) {
-  const daftarDokumen = aktifNilai(set_('SAKLAR_TEMPLATE','1'))
-    ? await API.panggil('publik.templateList', {}).catch(() => null) : null;
+  /* v2.5.7: beranda tidak menunggu jawaban GAS. Daftar dokumen dipakai
+     dari cache bila ada; bila belum ada, kartu Contoh Dokumen tampil
+     dengan keadaan bawaan lalu disegarkan diam-diam begitu data tiba. */
+  const templateAktif = aktifNilai(set_('SAKLAR_TEMPLATE','1'));
+  const daftarDokumen = templateAktif ? API.dariCache('publik.templateList', {}) : null;
   const templateKosong = daftarDokumen ? !(daftarDokumen.template || []).length : false;
   if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('beranda', `
     ${S.boot && S.boot._dariCache ? '<div class="wrap"><div class="info-kotak info-cache">Menampilkan informasi terakhir. Periksa lagi beberapa saat untuk informasi terbaru.</div></div>' : ''}
     <section class="hero hero-posbakum" aria-labelledby="judul-hero">
       <picture class="hero-gambar">
-        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.5.6">
-        <img src="./assets/hero-posbakum.webp?v=2.5.6" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
+        <source media="(max-width: 900px)" srcset="./assets/hero-posbakum-mobile.webp?v=2.5.7">
+        <img src="./assets/hero-posbakum.webp?v=2.5.7" alt="Petugas POSBAKUM sedang melayani konsultasi para pencari keadilan" fetchpriority="high" decoding="async">
       </picture>
       <div class="hero-gradasi" aria-hidden="true"></div>
       <div class="wrap hero-in">
@@ -3389,10 +3395,17 @@ async function layarBeranda(seq) {
     ${blokKontak()}
     </div>
 `, { bleed: true });
+  if (templateAktif && !daftarDokumen && API.siap()) {
+    API.panggil('publik.templateList', {}).then(d => {
+      if (d && ruteAktif(seq)) segarkanKarenaData('publik.templateList', {});
+    }).catch(() => {});
+  }
 }
 async function layarLayanan(seq) {
-  const daftarDokumen = aktifNilai(set_('SAKLAR_TEMPLATE','1'))
-    ? await API.panggil('publik.templateList', {}).catch(() => null) : null;
+  /* v2.5.7: sama seperti beranda — pakai cache bila ada, jangan blokir
+     render menunggu publik.templateList dari GAS. */
+  const templateAktif = aktifNilai(set_('SAKLAR_TEMPLATE','1'));
+  const daftarDokumen = templateAktif ? API.dariCache('publik.templateList', {}) : null;
   if (!ruteAktif(seq)) return; $('#app').innerHTML = kerangkaPublik('layanan', `
     ${judulLayar('POSBAKUM PTUN PALEMBANG','Layanan Bantuan Hukum','Pos Bantuan Hukum (POSBAKUM) Pengadilan Tata Usaha Negara Palembang membantu masyarakat yang membutuhkan bantuan hukum. Layanan yang dapat dipakai sekarang adalah membuat janji temu datang langsung.')}
     <div class="wrap isi-halaman">
@@ -3406,6 +3419,11 @@ async function layarLayanan(seq) {
     ${blokAlur()}${blokKontak()}
     </div>
 `, { bleed: true });
+  if (templateAktif && !daftarDokumen && API.siap()) {
+    API.panggil('publik.templateList', {}).then(d => {
+      if (d && ruteAktif(seq)) segarkanKarenaData('publik.templateList', {});
+    }).catch(() => {});
+  }
 }
 
 /* ---------- Janji temu publik: wizard 3 langkah ---------- */
@@ -4317,7 +4335,7 @@ function kerangkaStaf(aktif, judul, antar, isi, aksiHtml) {
       <div class="sisi-kop">${penanda('gelap')}<div class="sisi-kop-teks">
         <div class="nama">${esc(set_('NAMA_APLIKASI','SI-PANKUM'))}</div>
         <div class="unit">Ruang Petugas POSBAKUM</div>
-        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.5.6')}</div></div></div>
+        <div class="sisi-versi">v${esc((window.SIPANKUM_CONFIG||{}).VERSI||'2.5.7')}</div></div></div>
       <nav class="sisi-nav" aria-label="Menu petugas">${menuHtml}</nav>
       <div class="sisi-bawah">
         <a class="profil-petugas${aktif==='akun'?' aktif':''}" href="#staf-akun" aria-label="Akun Saya: ${esc(nama)}" title="Akun Saya">
@@ -7893,6 +7911,14 @@ function selesaiRender(nama, seq, opsi) {
    halaman yang sedang tampil tanpa kedip dan tanpa menggeser gulir.
    Ditunda bila modal terbuka atau pengguna sedang mengisi formulir —
    isian tidak boleh hilang; data baru tampil pada navigasi berikutnya. */
+/* v2.5.7: picu segarkan diam dari kode (mis. boot/data pertama tiba
+   sesudah kerangka awal dirender). Dipakai listener di bawah. */
+function segarkanKarenaData(aksi, payload) {
+  try {
+    document.dispatchEvent(new CustomEvent('sipankum:data-segar',
+      { detail: { action: aksi, payload: payload || {} } }));
+  } catch (e) {}
+}
 let tundaSegarkanDiam = null;
 document.addEventListener('sipankum:data-segar', e => {
   const aksi = e.detail && e.detail.action;
@@ -8016,31 +8042,48 @@ function layarSetup() {
       });
     return;
   }
-  try {
-    /* Muat awal 1 perjalanan: boot + sesi + data halaman awal pada tik yang
-       sama digabung batcher menjadi 1 batch (backend lama: sejajar). */
-    const ruteAwal = namaRute();
-    const janjiBoot = API.panggil('publik.boot', {});
-    const janjiSesi = API.token()
-      ? API.panggil('auth.boot', {}).catch(() => null) : Promise.resolve(null);
-    if (!/^staf-/.test(ruteAwal))
-      API.prefetch(dataHalaman(ruteAwal).concat([['publik.konten', {}], ['publik.templateList', {}]]), true);
-    else if (API.token())
-      API.prefetch(dataHalaman(ruteAwal), true);
-    const [boot, sesi] = await Promise.all([janjiBoot, janjiSesi]);
-    S.boot = boot;
-    if (sesi && API.token()) { S.pengguna = sesi.pengguna; S.badge = sesi.badge || {}; }
-  } catch (e) {
-    $('#app').innerHTML = `${bilahIdentitas('')}<main class="wrap" id="isi" tabindex="-1"><div class="kartu setup">
-      <p class="remah">SIPANKUM</p><h1 tabindex="-1" class="u-font-size-26px">Informasi belum dapat dimuat</h1>
-      ${galatKotak(e, false, 'publik')}
-      <div class="u-mt-16px"><button class="btn btn-hijau" id="btn-coba-lagi-boot">Coba Lagi</button></div>
-      <p class="catatan u-mt-14px" >Kerangka aplikasi tersimpan untuk dibuka tanpa sambungan, tetapi informasi terbaru, janji, dan status memerlukan sambungan internet.</p>
-    </div></main>`;
-    const btnBoot = $('#btn-coba-lagi-boot');
-    if (btnBoot) btnBoot.onclick = () => location.reload();
-    return;
-  }
+  /* v2.5.7 — tampilkan rute publik lebih dulu (cache publik atau
+     kerangka awal) tanpa menunggu jawaban GAS yang bisa 2–3 detik.
+     Boot + sesi + data halaman tetap diambil paralel; begitu tiba,
+     tampilan disegarkan diam-diam tanpa menggeser gulir dan tanpa
+     mengganggu formulir/modal yang sedang dipakai. */
+  const ruteAwal = namaRute();
+  const bootCacheAwal = API.dariCache('publik.boot', {});
+  const perluBootAwal = !bootCacheAwal;
+  S.boot = bootCacheAwal || { settings: {}, kategoriKebutuhan: [] };
+  /* Muat awal 1 perjalanan: boot + sesi + data halaman awal pada tik yang
+     sama digabung batcher menjadi 1 batch (backend lama: sejajar). */
+  const janjiBoot = API.panggil('publik.boot', {});
+  const janjiSesi = API.token()
+    ? API.panggil('auth.boot', {}).catch(() => null) : Promise.resolve(null);
+  if (!/^staf-/.test(ruteAwal))
+    API.prefetch(dataHalaman(ruteAwal).concat([['publik.konten', {}], ['publik.templateList', {}]]), true);
+  else if (API.token())
+    API.prefetch(dataHalaman(ruteAwal), true);
   await rute();
-  prefetchPeran();
+  Promise.allSettled([janjiBoot, janjiSesi]).then(([hasilBoot, hasilSesi]) => {
+    if (hasilBoot.status === 'fulfilled' && hasilBoot.value) {
+      S.boot = hasilBoot.value;
+      if (perluBootAwal) segarkanKarenaData('publik.boot', {});
+    } else if (perluBootAwal) {
+      /* Tanpa cache dan GAS gagal: jangan biarkan kerangka awal seolah
+         data asli — tampilkan layar galat dengan tombol Coba Lagi. */
+      tampilkanGagalBoot(hasilBoot.reason);
+      return;
+    }
+    if (hasilSesi.status === 'fulfilled' && hasilSesi.value && API.token()) {
+      S.pengguna = hasilSesi.value.pengguna; S.badge = hasilSesi.value.badge || {};
+    }
+    prefetchPeran();
+  });
 })();
+function tampilkanGagalBoot(e) {
+  $('#app').innerHTML = `${bilahIdentitas('')}<main class="wrap" id="isi" tabindex="-1"><div class="kartu setup">
+    <p class="remah">SIPANKUM</p><h1 tabindex="-1" class="u-font-size-26px">Informasi belum dapat dimuat</h1>
+    ${galatKotak(e, false, 'publik')}
+    <div class="u-mt-16px"><button class="btn btn-hijau" id="btn-coba-lagi-boot">Coba Lagi</button></div>
+    <p class="catatan u-mt-14px" >Kerangka aplikasi tersimpan untuk dibuka tanpa sambungan, tetapi informasi terbaru, janji, dan status memerlukan sambungan internet.</p>
+  </div></main>`;
+  const btnBoot = $('#btn-coba-lagi-boot');
+  if (btnBoot) btnBoot.onclick = () => location.reload();
+}
